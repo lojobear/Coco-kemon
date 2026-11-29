@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { ArrowLeft, Check, CirclePlus, FlipHorizontal, Home, LockKeyhole, Pencil, Plus, Search, Share2, Sparkles, Star, Trash2, X, Undo2, Redo2, Grid3X3, FlaskConical, Gamepad2, Palette, Wand2, Maximize, Minimize, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Check, CirclePlus, FlipHorizontal, Home, LockKeyhole, Pencil, Plus, Search, Share2, Sparkles, Star, Trash2, X, Undo2, Redo2, Grid3X3, FlaskConical, Palette, Wand2, Maximize, Minimize, ChevronDown } from 'lucide-react';
 import { CraftSprite, CraftSprites } from './CraftSprite';
 import { RoomArtwork } from './RoomArtwork';
-import { RoomClaw } from './RoomClaw';
 import { StudioShop } from './StudioShop';
 import { STUDIO_FINISHES } from '../lib/studioShop';
 import { BoopOrders, useOrderSnapshot } from './BoopOrders';
@@ -24,7 +23,6 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
  const state=useOrderSnapshot(),reputation=orderReputation(state.wallet.orders??emptyOrderProgress());
  const [saved,setSaved]=useState(readPersonalRooms),[draft,setDraft]=useState(()=>saved),[editing,setEditing]=useState(false),[selected,setSelected]=useState(''),[query,setQuery]=useState(''),[tab,setTab]=useState<'sprites'|'decorations'|'styles'>('sprites'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[guides,setGuides]=useState(true);
  const [freeMode,setFreeMode]=useState(false),[zoom,setZoom]=useState(100);
- const [clawOpen,setClawOpen]=useState(false);
  const [fitRoom, setFitRoom] = useState(false);
  const roomViewport = useRef<HTMLDivElement>(null);
  const camera = useRef<HTMLDivElement>(null);
@@ -158,7 +156,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
    )}
   <div className="room-topline">{onBack?<button onClick={leave} disabled={busy}><ArrowLeft size={18}/> Profile</button>:<span className="room-studio-label"><Home size={16}/>Your studio</span>}<span><Sparkles size={15}/>{discovered.count} discoveries <Star size={15}/>{reputation} reputation</span></div>
   <header className="room-heading"><div><h1>{room.name}</h1></div><div className="room-actions">
-   {!editing?<><button type="button" disabled={busy} onClick={()=>setClawOpen(true)}><Gamepad2 size={17}/>Boop Claw</button><button className="room-primary" onClick={()=>beginEdit()}><Pencil size={17}/>Edit room</button><button aria-label="Choose room style" onClick={()=>beginEdit('styles')}><Palette size={17}/>Styles</button><button onClick={()=>void share()} disabled={exporting||styleLoading||!!styleError}>{exporting?'Preparing…':<><Share2 size={17}/>Share room</>}</button></>:<><button className="room-primary" disabled={busy||styleLoading||!!styleError} onClick={()=>void persist(draft)}><Check size={17}/>{busy?'Saving…':'Save room'}</button><button disabled={busy} onClick={cancel}>Cancel</button></>}
+   {!editing?<><button className="room-primary" onClick={()=>beginEdit()}><Pencil size={17}/>Edit room</button><button aria-label="Choose room style" onClick={()=>beginEdit('styles')}><Palette size={17}/>Styles</button><button onClick={()=>void share()} disabled={exporting||styleLoading||!!styleError}>{exporting?'Preparing…':<><Share2 size={17}/>Share room</>}</button></>:<><button className="room-primary" disabled={busy||styleLoading||!!styleError} onClick={()=>void persist(draft)}><Check size={17}/>{busy?'Saving…':'Save room'}</button><button disabled={busy} onClick={cancel}>Cancel</button></>}
   </div></header>
    {!editing && (
     <div className="room-camera-tools">
@@ -179,7 +177,6 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
   {message&&<p className="room-message" role="status">{message}</p>}{error&&<p className="room-error" role="alert">{error}</p>}{styleError&&<p className="room-error" role="alert">{styleError}<button onClick={()=>setStyleRetry(n=>n+1)}>Retry room style</button></p>}
    </div>
   </div>
-  {clawOpen&&<RoomClaw onClose={()=>setClawOpen(false)}/>}
   <div ref={details} className="room-details" tabIndex={-1} role="region" aria-label="Room details">
   <div className="room-selector"><label>Room<select aria-label="Choose room" disabled={editing||busy} value={draft.activeId} onChange={e=>void persist({...draft,activeId:e.target.value})}>{draft.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><span>{draft.rooms.length} / 3 rooms</span><button aria-label="New room" disabled={draft.rooms.length>=3||editing||busy} onClick={()=>{const id=uid();change({...draft,activeId:id,rooms:[...draft.rooms,{id,name:`My room ${draft.rooms.length+1}`,pieces:[]}]});setEditing(true);setSelected('');}}><Plus size={16}/><span>New room</span></button>{!editing && <div className="room-shop-entry"><StudioShop onPurchase={() => {
    const next = readPersonalRooms();

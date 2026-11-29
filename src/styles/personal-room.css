@@ -235,7 +235,7 @@
   .is-viewing .room-heading h1 { font-size: clamp(21px, 6vw, 32px); }
   .is-viewing .room-heading > .room-actions {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     inset: auto 12px 12px;
     gap: 5px;
   }

@@ -49,3 +49,16 @@ test('Tidy keeps every legacy piece and resolves duplicate shelf assignments wit
  const result=tidyRoomPieces(input);assert.equal(JSON.stringify(input),before);assert.equal(result.pieces.length,input.length);assert.deepEqual(result.pieces.map(p=>p.id),input.map(p=>p.id));assert.equal(result.unplaced.length,0);
  for(const p of result.pieces)assert.equal(placementOpen(p,p,result.pieces),true);
 });
+
+test('saved prize and purchased décor remain available after retiring the claw', () => {
+ const rooms = emptyPersonalRooms();
+ const fern: RoomPiece = {
+  ...sprite('won-fern'), kind: 'decoration', name: 'fern',
+ };
+ rooms.rooms[0].pieces.push(fern);
+ assert.deepEqual(sanitizePersonalRooms(rooms, [], 0).rooms[0].pieces, []);
+ rooms.clawPrizes = ['fern'];
+ assert.deepEqual(sanitizePersonalRooms(rooms, [], 0), rooms);
+ assert.equal(validPersonalRooms({ ...rooms, clawPrizes: ['unknown'] }), false);
+ assert.equal(validPersonalRooms({ ...rooms, clawPrizes: ['fern', 'fern'] }), false);
+});
