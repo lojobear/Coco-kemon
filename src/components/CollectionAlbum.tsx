@@ -7,11 +7,11 @@ import { discoveryIdentity } from '../lib/unifiedCollection';
 import { buildCollectionCategoryIndex, indexedCategory, collectionCategoryCounts } from '../lib/collectionCategories';
 import { mergeSharedDiscoveries } from '../lib/sharedDiscoveries';
 import { isProceduralDefault } from './ElementSprite';
-import { BookOpen, Search, Sparkles, GalleryVerticalEnd, LayoutGrid, ChevronRight, ArrowLeft, X, Lock, Plus, Trash2, Share2, Check, Star, GitBranch, Trophy, Shuffle, Upload } from 'lucide-react';
+import { BookOpen, Search, Sparkles, GalleryVerticalEnd, LayoutGrid, ChevronRight, ArrowLeft, X, Lock, Plus, Trash2, Share2, Check, Star, GitBranch, Trophy, Shuffle, Upload, Compass } from 'lucide-react';
 import type { InfiniteElement } from '../lib/infiniteCraftData';
 import { useGame } from '../lib/gameStore';
 import { readCraftElements, readCollectorRoom, saveCollectorRoom, SAVE_CHANGED_EVENT, SAVE_IMPORTED_EVENT } from '../lib/saveData';
-import { ALBUM_SETS, albumSetProgress, availableVariants, evolutionFor, type CollectorVariant, type FrameStyle, type TrophyRoom, type RoomTheme, SHINY_ODDS, CELESTIAL_ODDS } from '../lib/collectorData';
+import { availableVariants, evolutionFor, type CollectorVariant, type FrameStyle, type TrophyRoom, type RoomTheme, SHINY_ODDS, CELESTIAL_ODDS } from '../lib/collectorData';
 import { normalizeElementStats } from '../lib/elementStats';
 import { rarityInfo, rarityChanceLabel, rarityRank, HOLO_ODDS, GLITCH_ODDS } from '../lib/rarity';
 import { RarityBadges } from './RarityBadges';
@@ -22,9 +22,11 @@ import { buildCollectionPassport, passportTotals } from '../lib/collectionPasspo
 import { buildDiscoveryFamily } from '../lib/discoveryFamily';
 import { fileToSprite, persistSpriteEdit } from '../lib/customSpriteUpload';
 import type { Material, Oddkin } from '../types';
+import { ExplorerQuests } from './ExplorerQuests';
 
 const LegacyArchive = lazy(() => import('./ArchiveView').then(m=>({default:m.ArchiveView})));
-type AlbumTab = 'album'|'sets'|'room'|'foundry';
+type AlbumTab = 'album'|'sets'|'quests'|'room'|'foundry';
+const STICKER_PAGE_SIZE = 72;
 type AlbumFilter = 'all'|'shiny'|'celestial'|'holo'|'glitch'|'legendary'|'evolved';
 
 function CollectibleArt({ item, variant = 'normal', animateStarter = false }: {item: InfiniteElement; variant?: CollectorVariant; animateStarter?: boolean}) {
@@ -62,10 +64,12 @@ export function CollectionAlbum({
   const [tab,setTab]=useState<AlbumTab>('album');
   const [query,setQuery]=useState(initialSearch);
   const [filter,setFilter]=useState<AlbumFilter>('all');
-  const [passportFilter,setPassportFilter]=useState<'all'|'incomplete'|'completed'>('all');
+  const [passportFilter,setPassportFilter]=useState<'all'|'incomplete'|'completed'|'unstarted'>('all');
+  const [passportSearch,setPassportSearch]=useState('');
+  const [passportSort,setPassportSort]=useState<'book'|'closest'>('book');
   const [categoryFilter,setCategoryFilter]=useState('all');
   const [sort,setSort]=useState<'recent'|'az'|'crafted'|'value'|'category'>('recent');
-  const [visible,setVisible]=useState(72);
+  const [visible,setVisible]=useState(STICKER_PAGE_SIZE);
   const [selected,setSelected]=useState<InfiniteElement|null>(null);
   const [viewVariant,setViewVariant]=useState<CollectorVariant>('normal');
   const [slotPicker,setSlotPicker]=useState<number|null>(null);
@@ -94,7 +98,7 @@ export function CollectionAlbum({
 
   useEffect(()=>setQuery(initialSearch),[initialSearch]);
   useEffect(()=>{
-    const refresh=()=>{setElements([...readCraftElements()]);setRoom(readCollectorRoom());};
+    const refresh=()=>{setElements(readCraftElements());setRoom(readCollectorRoom());};
     window.addEventListener(SAVE_CHANGED_EVENT,refresh);
     window.addEventListener(SAVE_IMPORTED_EVENT,refresh);
     return()=>{window.removeEventListener(SAVE_CHANGED_EVENT,refresh);window.removeEventListener(SAVE_IMPORTED_EVENT,refresh);};
@@ -126,6 +130,16 @@ export function CollectionAlbum({
   const byName=useMemo(()=>new Map<string,InfiniteElement>(catalog.map(e=>[discoveryIdentity(e.name),e] as [string,InfiniteElement])),[catalog]);
   const passport=useMemo(()=>buildCollectionPassport(catalog),[catalog]);
   const passportStats=useMemo(()=>passportTotals(passport),[passport]);
+  const passportQuery = passportSearch.trim().toLowerCase();
+  const filteredPages = passport.filter(page => {
+    if (passportFilter === 'incomplete' && (page.complete || !page.count)) return false;
+    if (passportFilter === 'completed' && !page.complete) return false;
+    if (passportFilter === 'unstarted' && page.count) return false;
+    return !passportQuery || [page.title, page.subtitle, ...page.names].some(text => text.toLowerCase().includes(passportQuery));
+  });
+  if (passportSort === 'closest') {
+    filteredPages.sort((a, b) => Number(a.complete) - Number(b.complete) || b.percent - a.percent);
+  }
   const family=useMemo(()=>selected?buildDiscoveryFamily(selected.name,catalog):null,[selected,catalog]);
   const custom=useMemo(()=>new Map(catalog.flatMap(e=>e.customSpriteUrl
     ? [[e.name.toLowerCase(),e.customSpriteUrl] as const]:[])),[catalog]);
@@ -158,7 +172,7 @@ export function CollectionAlbum({
       ...entry, count:shown.filter(item=>indexedCategory(item,categoryIndex)===entry.name).length, items:grouped.get(entry.name)!,
     }));
   },[shown,visible,categoryCounts,sort,categoryIndex]);
-  useEffect(()=>setVisible(72),[query,sort,filter,categoryFilter]);
+  useEffect(()=>setVisible(STICKER_PAGE_SIZE),[query,sort,filter,categoryFilter]);
   useEffect(()=>{
     if(categoryFilter!=='all' && !categoryCounts.some(entry=>entry.name===categoryFilter))setCategoryFilter('all');
   },[categoryCounts,categoryFilter]);
@@ -281,7 +295,7 @@ export function CollectionAlbum({
       {repairStatus&&<p className="boop-album-repair-status" role="status">{repairStatus}</p>}
       {spriteUploadStatus&&<p className="boop-album-repair-status" role="status" aria-live="polite">{spriteUploadStatus}</p>}
       <nav className="boop-album-tabs" aria-label="Collection views">
-        {([{id:'album',label:'Sticker album',icon:LayoutGrid},{id:'sets',label:'Passport',icon:Sparkles},
+        {([{id:'album',label:'Sticker album',icon:LayoutGrid},{id:'sets',label:'Passport',icon:Sparkles},{id:'quests',label:'Quests',icon:Compass},
           {id:'room',label:'Trophy room',icon:Trophy},{id:'foundry',label:'Foundry archive',icon:GalleryVerticalEnd}] as const)
           .map(t=><button type="button" key={t.id} aria-current={tab===t.id?'page':undefined} onClick={()=>setTab(t.id)}><t.icon size={16}/>{t.label}</button>)}
       </nav>
@@ -324,38 +338,44 @@ export function CollectionAlbum({
           </section>
         )}</div>
           :<div className="boop-album-empty">No stickers match these filters. Choose another category or finish.</div>}
-        {shown.length>visible&&<button className="boop-album-load" onClick={()=>setVisible(n=>n+72)}>Show more stickers <ChevronRight size={15}/></button>}
+        {shown.length>visible&&<button className="boop-album-load" onClick={()=>setVisible(n=>n+STICKER_PAGE_SIZE)}>Show more stickers <ChevronRight size={15}/></button>}
       </>}
       {tab==='sets'&&<>
         <div className="boop-passport-header">
-          <div><small>THE BOOP COLLECTION PASSPORT</small><h2>Six worlds to discover.</h2>
+          <div><h2>{passportStats.total} worlds to discover</h2>
             <p>Earn bronze and silver stamps as you explore, gold for each completed set, and platinum when every sticker also has its shiny form. Existing progress counts automatically.</p></div>
           <div className="boop-passport-totals"><span><b>{passportStats.stamps}/{passportStats.total}</b>Stamped</span><span><b>{passportStats.completed}</b>Complete</span><span><b>{passportStats.platinum}</b>Platinum</span></div>
         </div>
-        <div className="boop-passport-filters" aria-label="Filter passport pages">
-          {([{id:'all',label:'All pages'},{id:'incomplete',label:'In progress'},{id:'completed',label:'Completed'}] as const).map(item=>
+        <div className="boop-passport-controls">
+          <label className="boop-album-search"><Search size={18} /><input aria-label="Search Passport pages" placeholder="Find a page or sticker…" value={passportSearch} onChange={event => setPassportSearch(event.target.value)} /></label>
+          <label className="boop-passport-sort">Sort pages
+            <select value={passportSort} onChange={event => setPassportSort(event.target.value === 'closest' ? 'closest' : 'book')}>
+              <option value="book">Passport order</option>
+              <option value="closest">Closest to gold</option>
+            </select>
+          </label>
+        </div>
+        <div className="boop-passport-filters" role="group" aria-label="Filter passport pages">
+          {([{id:'all',label:'All pages'},{id:'incomplete',label:'In progress'},{id:'unstarted',label:'Unstarted'},{id:'completed',label:'Completed'}] as const).map(item=>
             <button key={item.id} type="button" aria-pressed={passportFilter===item.id} onClick={()=>setPassportFilter(item.id)}>{item.label}</button>)}
         </div>
-        <div className="boop-album-set-list">{ALBUM_SETS.filter(set=>{
-          const page=passport.find(item=>item.id===set.id)!;
-          return passportFilter==='all'||(passportFilter==='completed'?page.complete:!page.complete);
-        }).map(set=>{
-          const progress=albumSetProgress(catalog,set.names);
-          const page=passport.find(item=>item.id===set.id)!;
-          return <section className="boop-album-set" key={set.id}>
-            <div className="boop-album-set-header"><span className="boop-set-icon">{set.emoji}</span><div><h2>{set.title}</h2><small>{set.subtitle}</small></div>
-              <span className={`boop-passport-medal level-${page.medal.toLowerCase()}`} aria-label={`${page.medal} passport medal`}>{page.medal==='Unstarted'?'○':page.medal==='Platinum'?'✦':'★'} {page.medal}</span><b>{progress.count}/{progress.total}</b></div>
+        {!filteredPages.length && <p className="boop-album-empty" role="status">No Passport pages match.</p>}
+        <div className="boop-album-set-list">{filteredPages.map(page => (
+          <section className="boop-album-set" key={page.id}>
+            <div className="boop-album-set-header"><span className="boop-set-icon">{page.emoji}</span><div><h2>{page.title}</h2><small>{page.subtitle}</small></div>
+              <span className={`boop-passport-medal level-${page.medal.toLowerCase()}`} aria-label={`${page.medal} passport medal`}>{page.medal==='Unstarted'?'○':page.medal==='Platinum'?'✦':'★'} {page.medal}</span><b>{page.count}/{page.total}</b></div>
             <p className="boop-passport-page-details">{page.percent}% collected · {page.shinyCount}/{page.total} shiny forms · {page.nextMissing?`Next target: ${page.nextMissing}`:'All stickers discovered!'}</p>
-            <div className="boop-album-set-meter"><i style={{width:`${progress.count/progress.total*100}%`}}/></div>
-            <div className="boop-sticker-grid boop-sticker-grid--set">{set.names.map((name,i)=>{
-              const item=byName.get(name.toLowerCase());
+            <div className="boop-album-set-meter"><i style={{width:`${page.percent}%`}}/></div>
+            <div className="boop-sticker-grid boop-sticker-grid--set">{page.names.map((name,i)=>{
+              const item=byName.get(discoveryIdentity(name));
               return item?<CollectorCard key={name} item={item} index={i} onOpen={()=>openItem(item)} onReplace={()=>openSpritePicker(item)} uploading={spriteUploading} valueBook={valueBook}/>
                 :<div key={name} className="boop-sticker-card boop-sticker-locked"><span className="boop-sticker-index">#{String(i+1).padStart(3,'0')}</span><span className="boop-sticker-missing"><Lock size={23}/><span>?</span></span><span className="boop-sticker-name">{name}</span><span className="boop-sticker-footer"><small>Not discovered</small></span></div>;
             })}</div>
-            {progress.complete&&<div className="boop-set-completed"><Check size={16}/> Gold completion stamp earned! {page.medal==='Platinum'?'Platinum mastery unlocked!':'Unlock all eight shiny forms for platinum.'}</div>}
-          </section>;
-        })}</div>
+            {page.complete&&<div className="boop-set-completed"><Check size={16}/> Gold completion stamp earned! {page.medal==='Platinum'?'Platinum mastery unlocked!':`Unlock all ${page.total} shiny forms for platinum.`}</div>}
+          </section>
+        ))}</div>
       </>}
+      {tab === 'quests' && <ExplorerQuests elements={catalog} goldPages={passportStats.completed} onCraft={() => setActiveTab('infinite-craft')} />}
       {tab==='room'&&<>
         <div className="boop-room-toolbar"><div><h2>Your trophy room</h2><p>Arrange 12 favourites. Tap a frame to choose a collectible, or drag frames to swap them.</p></div>
           <button disabled={exporting} className="boop-album-outline-button" onClick={()=>void shareRoom()}><Share2 size={16}/>{exporting?'Preparing…':'Share gallery'}</button>

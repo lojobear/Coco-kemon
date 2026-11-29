@@ -5,6 +5,7 @@ import { STARTER_ELEMENTS, type InfiniteElement, makePairKey } from '../src/lib/
 import { planAdvancedFusion, applyAdvancedFusion } from '../src/lib/advancedFusion';
 import { validateCraft } from '../src/lib/saveData';
 import { buildCollectionPassport, passportTotals } from '../src/lib/collectionPassport';
+import { discoveryStreaks, earnedDiscoveries, explorerQuests } from '../src/lib/explorerProgress';
 import { buildDiscoveryFamily } from '../src/lib/discoveryFamily';
 import { smartSpawnPool, smartSpawnCategories, chooseUntriedPair } from '../src/lib/smartRandomizer';
 
@@ -56,7 +57,7 @@ test('Advanced Fusion rejects unowned, incomplete or disconnected chains',()=>{
 
 test('Collection Passport awards earned medals from existing items with no save changes',()=>{
   const blank=buildCollectionPassport([]);
-  assert.equal(blank.length,6);
+  assert.equal(blank.length,12);
   assert.equal(blank[0].medal,'Unstarted');
   const ocean=['Water','Ocean','Sea','Coral','Fish','Shark','Whale','Pearl'];
   const bronze=buildCollectionPassport(ocean.slice(0,2).map(name=>el(name)));
@@ -69,8 +70,29 @@ test('Collection Passport awards earned medals from existing items with no save 
   const platinum=buildCollectionPassport(ocean.map(name=>el(name,{unlockedShiny:true})));
   assert.equal(platinum[0].medal,'Platinum');
   assert.equal(platinum[0].shinyCount,8);
-  assert.deepEqual(passportTotals(platinum),{stamps:1,completed:1,platinum:1,total:6});
+  assert.deepEqual(passportTotals(platinum),{stamps:1,completed:1,platinum:1,total:12});
+  assert.equal(buildCollectionPassport([el('Moon')]).find(page => page.id === 'space')?.nextMissing, 'Sun');
   assert.equal(ocean.length,8);
+});
+
+test('Explorer quests respect local day and week boundaries and exclude starter inventory', () => {
+  const monday = new Date(2026, 10, 30, 14).getTime();
+  const sunday = new Date(2026, 10, 29, 14).getTime();
+  const saturday = new Date(2026, 10, 28, 14).getTime();
+  const collection = earnedDiscoveries([
+    ...STARTER_ELEMENTS,
+    el('Ocean', { discoveredAt: saturday }),
+    el('Fox', { discoveredAt: sunday, rarityTier: 'rare' }),
+    el('Moon', { discoveredAt: monday, shinyDiscoveredAt: monday, unlockedShiny: true }),
+    el('moon', { discoveredAt: monday }),
+  ]);
+  const totals = { crafts: 29, recipes: 51, goldPages: 3, orders: 5 };
+  const [daily, weekly, lifetime] = explorerQuests(collection, totals, monday);
+  assert.equal(daily.quests[0].current, 1);
+  assert.deepEqual(weekly.quests.map(quest => quest.current), [1, 0, 1]);
+  assert.deepEqual(lifetime.quests.map(quest => quest.current), [29, 51, 1, 3, 5]);
+  assert.deepEqual(discoveryStreaks(collection, monday), { current: 3, best: 3, activeDays: 3 });
+  assert.deepEqual(discoveryStreaks(collection, new Date(2026, 11, 2, 14).getTime()), { current: 0, best: 3, activeDays: 3 });
 });
 
 test('Discovery Family Trees follow saved parents and descendants up to two generations',()=>{

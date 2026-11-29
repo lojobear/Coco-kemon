@@ -31,6 +31,12 @@ export const ALBUM_SETS = [
   { id:'cryptids', title:'Cryptids & Legends', subtitle:'The almost impossible', emoji:'🦄', names:['Dragon','Unicorn','Phoenix','Mermaid','Vampire','Werewolf','Ghost','Kraken'] },
   { id:'sky', title:'Above the Clouds', subtitle:'Weather and wonders', emoji:'☁️', names:['Wind','Cloud','Rain','Rainbow','Storm','Lightning','Snow','Aurora'] },
   { id:'nature', title:'Whispering Forest', subtitle:'Things that grow', emoji:'🌿', names:['Earth','Tree','Forest','Flower','Mushroom','Butterfly','Fox','Bear'] },
+  { id:'space', title:'Beyond Earth', subtitle:'Space travel and celestial sights', emoji:'🪐', names:['Moon','Sun','Star','Planet','Mars','Astronaut','Black Hole','Galaxy'] },
+  { id:'geology', title:'Below the Crust', subtitle:'Rocks, gems, and fiery landscapes', emoji:'💎', names:['Stone','Sand','Clay','Glass','Quartz','Diamond','Lava','Volcano'] },
+  { id:'workshop', title:'The Workshop', subtitle:'Tools and materials for making things', emoji:'🔨', names:['Wood','Metal','Iron','Steel','Hammer','Axe','Wheel','Engine'] },
+  { id:'creatures', title:'Backyard Wildlife', subtitle:'Small neighbours with big personalities', emoji:'🐝', names:['Ant','Bee','Spider','Snail','Frog','Bird','Squirrel','Rabbit'] },
+  { id:'sound', title:'Sound Studio', subtitle:'Make a little noise', emoji:'🎸', names:['Sound','Music','Song','Drum','Guitar','Piano','Radio','Microphone'] },
+  { id:'journeys', title:'Great Journeys', subtitle:'Things to take you places', emoji:'🚂', names:['Boat','Ship','Train','Car','Airplane','Bicycle','Submarine','Balloon'] },
 ] as const;
 
 /** Milestones are computed from existing persisted craft counts / recipe history. */

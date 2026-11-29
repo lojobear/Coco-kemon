@@ -1,13 +1,13 @@
 import type { InfiniteElement } from './infiniteCraftData';
 import { getCollectionStats, getElementMastery, normalizeElementStats } from './elementStats';
-import { isSuppliedStarter } from './starterIdentity';
 import { STARTER_ELEMENTS } from './infiniteCraftData';
 import { collectionCategoryCounts } from './collectionCategories';
 import { buildCollectionValueBook, elementValue } from './elementValue';
 import { availableVariants } from './collectorData';
 import { RARITY_TIERS, rarityInfo } from './rarity';
+import { discoveryStreaks, discoveryTime, earnedDiscoveries } from './explorerProgress';
+import { buildCollectionPassport, passportTotals } from './collectionPassport';
 
-const discoveryTime = (e: InfiniteElement) => e.discoveredAt || e.firstCraftedAt || 0;
 const localDay = (stamp: number) => { const d = new Date(stamp); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 
 /** Local-account collection metrics. Counts are explicitly not global leaderboard ranks. */
@@ -21,7 +21,7 @@ export function playerCraftStats(items: readonly InfiniteElement[], now = Date.n
   }).map(normalizeElementStats);
   const totals = getCollectionStats(elements);
   const starters = new Set(STARTER_ELEMENTS.map(e => e.name.toLowerCase()));
-  const discoveries = elements.filter(e => !isSuppliedStarter(e) && !starters.has(e.name.toLowerCase()));
+  const discoveries = earnedDiscoveries(elements).filter(e => !starters.has(e.name.toLowerCase()));
   const shinies = elements.filter(e => e.isShiny || e.unlockedShiny || (e.shinyCraftCount || 0) > 0);
   const firstFinds = discoveries.filter(e => e.isNew);
   const mostCrafted = [...elements].filter(e => (e.craftCount || 0) > 0)
@@ -47,6 +47,8 @@ export function playerCraftStats(items: readonly InfiniteElement[], now = Date.n
   const valued = discoveries.map(element => ({ element, coins: elementValue(element, 'best', valueBook).coins }))
     .sort((a,b) => b.coins-a.coins || a.element.name.localeCompare(b.element.name));
   const unlockedForms = discoveries.reduce((count,e) => count + availableVariants(e).length - 1, 0);
+  const streaks = discoveryStreaks(discoveries, now);
+  const passport = passportTotals(buildCollectionPassport(elements));
   const milestones = [
     { name: 'First discovery', target: 1, current: discoveries.length, unit: 'discoveries' },
     { name: 'Curious collector', target: 25, current: discoveries.length, unit: 'discoveries' },
@@ -54,8 +56,10 @@ export function playerCraftStats(items: readonly InfiniteElement[], now = Date.n
     { name: 'Across the shelves', target: 10, current: categories.length, unit: 'categories' },
     { name: 'Busy workshop', target: 100, current: totals.totalCrafts, unit: 'crafts' },
     { name: 'A little sparkle', target: 1, current: shinies.length, unit: 'shiny elements' },
+    { name: 'Three days running', target: 3, current: streaks.best, unit: 'days in a row' },
+    { name: 'Passport regular', target: 3, current: passport.completed, unit: 'completed pages' },
   ].map(m => ({ ...m, unlocked: m.current >= m.target }));
-  return { categories, rarities, unlockedForms, milestones,
+  return { categories, rarities, unlockedForms, milestones, streaks, passport,
     // A guide quote for one best unlocked form per discovery, not saleable inventory or wallet balance.
     collectionGuideValue: valued.reduce((sum,e) => sum+e.coins, 0),
     mostValuable: valued.slice(0,5), discoveries,

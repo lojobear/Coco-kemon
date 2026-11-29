@@ -5,32 +5,56 @@ import { ProfileSpriteSync } from './components/ProfileSpriteSync';
  * Mobile-First AI Crafting & Procedural Genome Sprite Collection Game
  */
 
-import React, { useState, useEffect, lazy, Suspense, startTransition } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense, startTransition } from 'react';
 import { GameProvider, useGame } from './lib/gameStore';
 import { CloudSaves } from './components/CloudSaves';
 import { Header, type SiteTheme } from './components/Header';
 import { DiscoveryModal } from './components/DiscoveryModal';
-import { BottomNav } from './components/BottomNav';
+import { BottomNav, type BottomTab } from './components/BottomNav';
+import { BACKGROUND_KEY, readBackgroundPreferences, type BackgroundPreferences } from './components/BackgroundControls';
 
-const loadWorkBench = () => import('./components/WorkBench');
-const WorkBench = lazy(() => loadWorkBench().then(module => ({ default: module.WorkBench })));
-const loadKitchenView = () => import('./components/KitchenView');
-const loadInfiniteCraftView = () => import('./components/InfiniteCraftView');
-const loadArchiveView = () => import('./components/CollectionAlbum');
-const loadSpriteLabModal = () => import('./components/SpriteLabModal');
+function preloadableView<P extends object>(load: () => Promise<React.ComponentType<P>>) {
+  let resolved: React.ComponentType<P> | undefined;
+  let pending: Promise<React.ComponentType<P>> | undefined;
+  const preload = () => pending ??= load().then(component => {
+    resolved = component;
+    return component;
+  });
+  function View(props: P) {
+    // Read a warmed module synchronously so the first visit doesn't suspend.
+    const Component = resolved ?? React.use(preload());
+    return <Component {...props} />;
+  }
+  return { View, preload };
+}
+
+const { View: WorkBench, preload: loadWorkBench } = preloadableView(() => import('./components/WorkBench').then(module => module.WorkBench));
+const { View: KitchenView, preload: loadKitchenView } = preloadableView(() => import('./components/KitchenView').then(module => module.KitchenView));
+const { View: InfiniteCraftView, preload: loadInfiniteCraftView } = preloadableView(() => import('./components/InfiniteCraftView').then(module => module.InfiniteCraftView));
+const { View: CollectionAlbum, preload: loadArchiveView } = preloadableView(() => import('./components/CollectionAlbum').then(module => module.CollectionAlbum));
+const { View: SpriteLabModal, preload: loadSpriteLabModal } = preloadableView(() => import('./components/SpriteLabModal').then(module => module.SpriteLabModal));
+const { View: PersonalRoom, preload: loadPersonalRoom } = preloadableView(() => import('./components/PersonalRoom').then(module => module.PersonalRoom));
+const { View: PlayerProfile, preload: loadPlayerProfile } = preloadableView(() => import('./components/PlayerProfile').then(module => module.PlayerProfile));
 const loadNotebookView = () => import('./components/NotebookView');
 const loadSeedsModal = () => import('./components/SeedsModal');
 const loadVoiceLabModal = () => import('./components/VoiceLabModal');
 
-const KitchenView = lazy(() => loadKitchenView().then(module => ({ default: module.KitchenView })));
-const InfiniteCraftView = lazy(() => loadInfiniteCraftView().then(module => ({ default: module.InfiniteCraftView })));
-const CollectionAlbum = lazy(() => loadArchiveView().then(module => ({ default: module.CollectionAlbum })));
-const SpriteLabModal = lazy(() => loadSpriteLabModal().then(module => ({ default: module.SpriteLabModal })));
+const tabLoaders = {
+  'rooms': loadPersonalRoom, 'infinite-craft': loadInfiniteCraftView,
+  'archive': loadArchiveView, 'sprite-lab': loadSpriteLabModal, 'profile': loadPlayerProfile,
+  'foundry': loadWorkBench, 'kitchen': loadKitchenView,
+};
+const warmedTabs = new Set<BottomTab>();
+function warmTab(tab: BottomTab) {
+  if (warmedTabs.has(tab)) return;
+  warmedTabs.add(tab);
+  void tabLoaders[tab]().catch(() => { warmedTabs.delete(tab); });
+}
+
 const NotebookView = lazy(() => loadNotebookView().then(module => ({ default: module.NotebookView })));
 const SeedsModal = lazy(() => loadSeedsModal().then(module => ({ default: module.SeedsModal })));
 const VoiceLabModal = lazy(() => loadVoiceLabModal().then(module => ({ default: module.VoiceLabModal })));
-const PersonalRoom = lazy(() => import('./components/PersonalRoom').then(module => ({default:module.PersonalRoom})));
-const PlayerProfile = lazy(() => import('./components/PlayerProfile').then(module => ({ default: module.PlayerProfile })));
+const SpriteBackground = lazy(() => import('./components/SpriteBackground').then(module => ({ default: module.SpriteBackground })));
 import { SAVE_STATUS_EVENT, getSaveError, getLocalSavePending, waitForLocalSave } from './lib/saveData';
 import { sound } from './lib/audio';
 import { isAndroidNativeShell, usesNativeAndroidChrome, isNativeTab, sendToAndroid } from './lib/nativeShell';
@@ -39,6 +63,11 @@ function GameContent() {
   const { activeTab, setActiveTab, inspectedItem, setInspectedItem } = useGame();
   const nativeShell = isAndroidNativeShell();
   const nativeChrome = usesNativeAndroidChrome();
+  const [background, setBackground] = useState(readBackgroundPreferences);
+  const changeBackground = useCallback((preferences: BackgroundPreferences) => {
+    setBackground(preferences);
+    try { localStorage.setItem(BACKGROUND_KEY, JSON.stringify(preferences)); } catch { /* Apply for this session. */ }
+  }, []);
 
   const [siteTheme, setSiteTheme] = useState<SiteTheme>(() =>
     document.documentElement.dataset.boopTheme === 'dark' ? 'dark' : 'light',
@@ -58,6 +87,7 @@ function GameContent() {
   const [showCloud, setShowCloud] = useState(false);
   const [collectionSearch, setCollectionSearch] = useState('');
   const [kitchenOpened, setKitchenOpened] = useState(false);
+  const [craftOpened, setCraftOpened] = useState(activeTab === 'infinite-craft');
   // Keep pending sprite jobs progressing regardless of the selected screen.
   // Load after first paint so the sprite queue never competes with tab startup.
   useEffect(() => {
@@ -81,27 +111,27 @@ function GameContent() {
   }, []);
 
   useEffect(() => { if (activeTab === 'kitchen') setKitchenOpened(true); }, [activeTab]);
+  useEffect(() => { if (activeTab === 'infinite-craft') setCraftOpened(true); }, [activeTab]);
 
-  // Warm likely next screens during idle time instead of shipping every heavy view
-  // in the initial Android bundle. This keeps first paint fast without making taps feel cold.
+  // Warm the actual navigation destinations, one per idle callback.
   useEffect(() => {
-    const warm = () => {
-      void loadKitchenView();
-      void loadInfiniteCraftView();
-      void loadArchiveView();
-      void loadWorkBench();
+    const tabs: BottomTab[] = ['infinite-craft', 'archive', 'rooms', 'profile', 'sprite-lab', 'kitchen', 'foundry'];
+    const hasIdle = typeof window.requestIdleCallback === 'function';
+    let id: number;
+    const warmNext = () => {
+      const tab = tabs.shift();
+      if (!tab) return;
+      warmTab(tab);
+      if (tabs.length) schedule();
     };
-    // Keep a timeout fallback without narrowing the Window type to never.
-    const idleApi = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
+    const schedule = () => {
+      id = hasIdle ? window.requestIdleCallback(warmNext, { timeout: 1800 }) : window.setTimeout(warmNext, 500);
     };
-    if (typeof idleApi.requestIdleCallback === 'function' && typeof idleApi.cancelIdleCallback === 'function') {
-      const idle = idleApi.requestIdleCallback(warm, { timeout: 1800 });
-      return () => idleApi.cancelIdleCallback?.(idle);
-    }
-    const timeout = globalThis.setTimeout(warm, 1000);
-    return () => globalThis.clearTimeout(timeout);
+    schedule();
+    return () => {
+      if (hasIdle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
+    };
   }, []);
   const [saveError, setSaveError] = useState(getSaveError);
   const [savePending,setSavePending]=useState(getLocalSavePending);
@@ -160,7 +190,8 @@ function GameContent() {
   }, [nativeShell, activeTab]);
 
   return (
-    <div id="boop-app" data-palette={siteTheme === 'dark' ? 'charcoal' : 'white'} data-theme="quark-light" className="boop-app boop-toybox h-[100dvh] max-h-[100dvh] w-full collection-app bg-white text-neutral-900 flex flex-col justify-between overflow-hidden selection:bg-neutral-900 selection:text-white">
+    <div id="boop-app" data-palette={siteTheme === 'dark' ? 'charcoal' : 'white'} data-background={background.background} data-theme="quark-light" className="boop-app boop-toybox h-[100dvh] max-h-[100dvh] w-full collection-app bg-white text-neutral-900 flex flex-col justify-between overflow-hidden selection:bg-neutral-900 selection:text-white">
+      {background.background === 'sprites' && <Suspense fallback={null}><SpriteBackground rotation={background.rotation} /></Suspense>}
       {/* Top Header */}
       {!nativeChrome && <Header
         onOpenProfile={() => setShowCloud(true)}
@@ -169,6 +200,8 @@ function GameContent() {
         onOpenVoice={() => setShowVoiceModal(true)}
         siteTheme={siteTheme}
         onThemeChange={changeSiteTheme}
+        backgroundPreferences={background}
+        onBackgroundChange={changeBackground}
       />}
 
       {/* Main Viewport Content */}
@@ -183,10 +216,10 @@ function GameContent() {
         {/* Retain Craft's live board and decoded sprites between tabs instead of
             remounting the whole collection on each return. display:contents
             preserves the original flex layout while the tab is visible. */}
-        <div aria-hidden={activeTab !== 'infinite-craft'}
+        {(craftOpened || activeTab === 'infinite-craft') && <div aria-hidden={activeTab !== 'infinite-craft'}
           style={{ display: activeTab === 'infinite-craft' ? 'contents' : 'none' }}>
           <Suspense fallback={<div className="view-loading-card">Warming the Craft lab…</div>}><InfiniteCraftView /></Suspense>
-        </div>
+        </div>}
 
         {activeTab === 'archive' && (
           <Suspense fallback={<div className="view-loading-card">Opening your collection…</div>}>
@@ -204,7 +237,9 @@ function GameContent() {
 
         {activeTab === 'rooms' && <Suspense fallback={<div className="view-loading-card">Opening your room…</div>}><PersonalRoom onDiscover={()=>setActiveTab('infinite-craft')}/></Suspense>}
 
-        {activeTab === 'profile' && <Suspense fallback={<div className="view-loading-card">Opening profile…</div>}><PlayerProfile onOpenCloud={() => setShowCloud(true)}/></Suspense>}
+        {activeTab === 'profile' && <Suspense fallback={<div className="view-loading-card">Opening profile…</div>}>
+          <PlayerProfile onOpenCloud={() => setShowCloud(true)} backgroundPreferences={background} onBackgroundChange={changeBackground} />
+        </Suspense>}
 
         {activeTab === 'notebook' && (
           <Suspense fallback={<div className="view-loading-card">Opening notebook…</div>}><NotebookView /></Suspense>
@@ -212,7 +247,7 @@ function GameContent() {
       </main>
 
       {/* Bottom Navigation */}
-      {!nativeChrome && <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} onOpenProfile={() => setShowCloud(true)} />}
+      {!nativeChrome && <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} onOpenProfile={() => setShowCloud(true)} onTabIntent={warmTab} />}
       <CloudSaves open={showCloud} onClose={() => setShowCloud(false)} />
 
       {/* Floating Modals */}

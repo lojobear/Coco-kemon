@@ -2,17 +2,25 @@ import { WalletBalance } from './ElementValue';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../lib/gameStore';
 import { cloud } from '../lib/cloudSave';
-import { SAVE_CHANGED_EVENT, SAVE_IMPORTED_EVENT, readCraftElements } from '../lib/saveData';
+import { SAVE_CHANGED_EVENT, SAVE_IMPORTED_EVENT, readCraftElements, readEconomy } from '../lib/saveData';
 import { sendToAndroid } from '../lib/nativeShell';
 import { discoveryIdentity } from '../lib/unifiedCollection';
 import { playerCraftStats } from '../lib/playerStats';
 import { CraftSprite, CraftSprites } from './CraftSprite';
+import { BackgroundControls, type BackgroundControlsProps } from './BackgroundControls';
 import type { User } from '@supabase/supabase-js';
 import { UserRound, Cloud, Sparkles, Trophy, History, Medal, Pencil, Check, Flame, Layers } from 'lucide-react';
 
-export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
+const HIGHLIGHT_KEY = 'boop-profile-highlight';
+
+export function PlayerProfile({ onOpenCloud, backgroundPreferences, onBackgroundChange }: {
+  onOpenCloud: () => void;
+  backgroundPreferences: BackgroundControlsProps['preferences'];
+  onBackgroundChange: BackgroundControlsProps['onChange'];
+}) {
   const { progression, oddkinCollection, materials, experiments, setActiveTab } = useGame();
   const [elements, setElements] = useState(readCraftElements);
+  const [economy, setEconomy] = useState(readEconomy);
   const [user, setUser] = useState<User | null>(null);
   const [guestName, setGuestName] = useState(() => localStorage.getItem('boop-guest-display-name') || 'Explorer');
   const [editing, setEditing] = useState(false);
@@ -22,8 +30,11 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
   const [featuredName, setFeaturedName] = useState(() => {
     try { return localStorage.getItem('boop-profile-featured-discovery') || ''; } catch { return ''; }
   });
+  const [highlight, setHighlight] = useState(() => {
+    try { return localStorage.getItem(HIGHLIGHT_KEY) || ''; } catch { return ''; }
+  });
   useEffect(() => {
-    const refresh = () => setElements([...readCraftElements()]);
+    const refresh = () => { setElements(readCraftElements()); setEconomy(readEconomy()); };
     window.addEventListener(SAVE_CHANGED_EVENT, refresh);
     window.addEventListener(SAVE_IMPORTED_EVENT, refresh);
     return () => { window.removeEventListener(SAVE_CHANGED_EVENT, refresh); window.removeEventListener(SAVE_IMPORTED_EVENT, refresh); };
@@ -36,6 +47,10 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
   const stats = useMemo(() => playerCraftStats(elements), [elements]);
+  const ordersDelivered = (economy.orders?.cycles || []).reduce((sum, count) => sum + count, 0);
+  const copiesSold = Object.values(economy.sold).reduce((sum, forms) =>
+    sum + Object.values(forms).reduce((count, quantity) => count + quantity, 0), 0);
+  const studioPurchases = (economy.studioStylePurchases?.length || 0) + (economy.studioPurchases?.length || 0);
   const featured = stats.discoveries.find(e => discoveryIdentity(e.name) === featuredName);
   const featureDiscovery = (name: string) => {
     try {
@@ -52,6 +67,7 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
       collectionGuideValue: stats.collectionGuideValue,
       valueNote: 'One best unlocked form per discovery in Boop Coins. This is not wallet balance or saleable inventory.',
       categories: stats.categories, rarities: stats.rarities, milestones: stats.milestones,
+      discoveryStreaks: stats.streaks, passport: stats.passport, ordersDelivered, copiesSold, studioPurchases,
       featuredDiscovery: featured?.name || null };
     const json = JSON.stringify(report,null,2);
     if (/BoopAndroid\/([3-9]|[1-9]\d+)/i.test(navigator.userAgent) && sendToAndroid({type:'exportProfileStats',text:json})) {
@@ -97,8 +113,17 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
     { label:'Mastered items',value:stats.masteredElements,icon:'🏆' },
     { label:'Categories explored',value:stats.categories.length,icon:'🗂' },
     { label:'Special forms',value:stats.unlockedForms,icon:'◈' },
-    { label:'Finds this week',value:stats.activity.reduce((sum,day)=>sum+day.count,0),icon:'📅' },
+    { label:'Finds in 7 days',value:stats.activity.reduce((sum,day)=>sum+day.count,0),icon:'📅' },
   ];
+  const highlights = [
+    { id: 'discoveries', label: 'Discoveries', value: stats.uniqueDiscoveries },
+    { id: 'recipes', label: 'Unique recipes', value: stats.uniqueRecipes },
+    { id: 'shiny', label: 'Shiny variants', value: stats.shinyVariants },
+    { id: 'passport', label: 'Passport pages completed', value: stats.passport.completed },
+    { id: 'streak', label: 'Best discovery streak (days)', value: stats.streaks.best },
+    { id: 'orders', label: 'Orders delivered', value: ordersDelivered },
+  ];
+  const pinned = highlights.find(option => option.id === highlight);
   const maxActivity = Math.max(1, ...stats.activity.map(x => x.count));
   return <CraftSprites.Provider value={spriteOverrides}>
     <section className="boop-player-profile">
@@ -112,6 +137,7 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
           <div className="boop-profile-inline">
             <span><Medal size={15}/> Level {progression.level}</span>
             <span><Sparkles size={15}/> {stats.highestMastery} mastery</span>
+            {pinned && <span><Trophy size={15}/> {pinned.label} · {pinned.value.toLocaleString()}</span>}
           </div>
         </div>
         <button className="boop-profile-icon-button" aria-label="Edit profile name" onClick={() => {setDraft(nickname);setEditing(true);}}><Pencil size={18}/></button>
@@ -129,6 +155,20 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
         <div role="progressbar" aria-label="Progress to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progression.levelRequired ? progression.levelCurrent / progression.levelRequired * 100 : 100)} className="boop-profile-progress-track"><i style={{width:`${Math.max(0,Math.min(100,progression.levelRequired?progression.levelCurrent / progression.levelRequired*100:100))}%`}}/></div>
       </div>
       <div className="boop-profile-stat-grid">{cards.map(card=><div key={card.label} className="boop-profile-stat-card"><span>{card.icon}</span><strong>{card.value.toLocaleString()}</strong><small>{card.label}</small></div>)}</div>
+      <div className="boop-profile-panel">
+        <h2>Personalize Boop</h2>
+        <BackgroundControls preferences={backgroundPreferences} onChange={onBackgroundChange} />
+        <label className="boop-profile-highlight">Profile highlight
+          <select value={pinned?.id || ''} onChange={event => {
+            const value = event.target.value;
+            setHighlight(value);
+            try { localStorage.setItem(HIGHLIGHT_KEY, value); } catch { /* Apply for this session. */ }
+          }}>
+            <option value="">None</option>
+            {highlights.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+        </label>
+      </div>
       <div className="boop-profile-panel boop-profile-featured">
         <h2><Sparkles size={20}/> Featured discovery</h2>
         <p>Choose a discovery to show on your profile. This choice stays on this device.</p>
@@ -141,6 +181,24 @@ export function PlayerProfile({ onOpenCloud }: { onOpenCloud: () => void }) {
         {!stats.discoveries.length && <p>Craft your first discovery to feature it here.</p>}
       </div>
       <div className="boop-profile-columns">
+        <div className="boop-profile-panel">
+          <h2><Flame size={20}/> Discovery streaks</h2>
+          <div className="boop-profile-facts">
+            <span>Current streak <b>{stats.streaks.current} days</b></span>
+            <span>Best streak <b>{stats.streaks.best} days</b></span>
+            <span>Days with discoveries <b>{stats.streaks.activeDays}</b></span>
+          </div>
+        </div>
+        <div className="boop-profile-panel">
+          <h2><Trophy size={20}/> Passport & shop activity</h2>
+          <div className="boop-profile-facts">
+            <span>Passport pages completed <b>{stats.passport.completed}/{stats.passport.total}</b></span>
+            <span>Platinum stamps <b>{stats.passport.platinum}</b></span>
+            <span>Orders delivered <b>{ordersDelivered.toLocaleString()}</b></span>
+            <span>Copies sold <b>{copiesSold.toLocaleString()}</b></span>
+            <span>Studio purchases <b>{studioPurchases.toLocaleString()}</b></span>
+          </div>
+        </div>
         <div className="boop-profile-panel">
           <h2><Medal size={20}/> Milestones</h2>
           <div className="boop-profile-milestones">{stats.milestones.map(m=><div key={m.name}>

@@ -8,6 +8,7 @@ import { Volume2, VolumeX, Mic, Camera, BookOpen, RotateCcw, Download, Upload, S
 import { sound } from '../lib/audio';
 import { haptics } from '../lib/haptics';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BackgroundControls, type BackgroundControlsProps } from './BackgroundControls';
 
 const HEALTH_CACHE_TTL_MS = 60 * 1000;
 export type SiteTheme = 'light' | 'dark';
@@ -35,6 +36,8 @@ export function Header({
   onSearchCollection,
   siteTheme,
   onThemeChange,
+  backgroundPreferences,
+  onBackgroundChange,
 }: {
   onOpenVoice: () => void;
   onOpenSeeds: () => void;
@@ -42,6 +45,8 @@ export function Header({
   onSearchCollection: (query: string) => void;
   siteTheme: SiteTheme;
   onThemeChange: (theme: SiteTheme) => void;
+  backgroundPreferences: BackgroundControlsProps['preferences'];
+  onBackgroundChange: BackgroundControlsProps['onChange'];
 }) {
   const {
     progression,
@@ -120,6 +125,8 @@ export function Header({
                 <option value="dark">Dark</option>
               </select>
             </div>
+
+            <BackgroundControls preferences={backgroundPreferences} onChange={onBackgroundChange} />
 
             <div className="settings-quick-tools">
               <button onClick={() => { setShowSettings(false); setActiveTab('kitchen'); }}><ChefHat size={18}/>Kitchen</button>

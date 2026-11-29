@@ -1,0 +1,95 @@
+.boop-background-controls {
+  display: grid;
+  gap: 8px;
+}
+
+.boop-background-controls label,
+.boop-profile-highlight,
+.boop-passport-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.boop-profile-highlight { margin-top: 8px; }
+
+.boop-background-controls select,
+.boop-profile-highlight select,
+.boop-passport-sort select {
+  min-width: 0;
+  max-width: 65%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--boop-line);
+  border-radius: 10px;
+  background: var(--boop-surface, #fff);
+  color: var(--boop-ink);
+}
+
+.boop-passport-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.boop-passport-controls .boop-album-search { flex: 1 1 210px; }
+.boop-album-set { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+
+.boop-explorer-quests, .boop-quest-groups {
+  display: grid;
+  gap: 14px;
+}
+
+.boop-quest-groups { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.boop-explorer-quests h2, .boop-profile-milestones strong:has(svg) { display: flex; align-items: center; gap: 6px; }
+.boop-quest-groups h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 800; }
+.boop-quest-groups h3 small { align-self: center; font-size: 12px; color: var(--boop-muted); }
+
+#boop-app[data-background="sprites"] { position: relative; isolation: isolate; }
+
+#boop-app[data-background="sprites"] :is(.boop-main, .toybox-studio, .boop-craft-workspace, .boop-album-page, .boop-player-profile, .boop-sprite-lab, .boop-lab-content, .kitchen-view, .kitchen-page) {
+  background: transparent !important;
+}
+
+#boop-app[data-background="sprites"] .boop-board-layout {
+  background: rgb(255 234 156 / 40%) !important;
+}
+
+#boop-app[data-background="sprites"][data-palette="charcoal"] .boop-board-layout {
+  background: rgb(36 43 54 / 36%) !important;
+}
+
+#boop-app[data-background="sprites"] :is(.boop-board-viewport, .boop-board-world) { background: transparent !important; }
+
+.boop-sprite-background {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.boop-sprite-background > div {
+  position: absolute;
+  left: var(--sprite-x, 51%);
+  top: var(--sprite-y, 53%);
+  width: clamp(76px, 15vmin, 156px);
+  aspect-ratio: 1;
+  opacity: .17;
+  transform: translate(-50%, -50%) rotate(var(--sprite-tilt, -10deg));
+}
+
+[data-palette="charcoal"] .boop-sprite-background > div { opacity: .22; }
+.boop-sprite-background > :nth-child(2) { --sprite-x: 18%; --sprite-y: 29%; --sprite-tilt: 8deg; }
+.boop-sprite-background > :nth-child(3) { --sprite-x: 80%; --sprite-y: 26%; --sprite-tilt: -13deg; }
+.boop-sprite-background > :nth-child(4) { --sprite-x: 20%; --sprite-y: 71%; --sprite-tilt: -5deg; }
+.boop-sprite-background > :nth-child(5) { --sprite-x: 80%; --sprite-y: 72%; --sprite-tilt: 13deg; }
+.boop-sprite-background > :nth-child(6) { --sprite-x: 50%; --sprite-y: 16%; --sprite-tilt: 3deg; }
+.boop-sprite-background .craft-emoji,
+.boop-sprite-background .craft-emoji img { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: contain; }
+.boop-sprite-background .boop-preview-cue { display: none; }

@@ -32,7 +32,7 @@ test('published rare palette odds are explicit and independent of model output',
 });
 
 test('sticker sets have permanent names and accurate visible empty-slot progress',()=>{
-  assert.equal(ALBUM_SETS.length,6);
+  assert.equal(ALBUM_SETS.length,12);
   for(const set of ALBUM_SETS){
     assert.equal(set.names.length,8);
     assert.equal(new Set(set.names).size,8);

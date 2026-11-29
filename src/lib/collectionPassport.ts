@@ -6,6 +6,7 @@ import type { InfiniteElement } from './infiniteCraftData';
 export type PassportMedal = 'Unstarted'|'Bronze'|'Silver'|'Gold'|'Platinum';
 export interface PassportSet {
   id:string;title:string;subtitle:string;emoji:string;
+  names:readonly string[];
   count:number;total:number;percent:number;complete:boolean;
   shinyCount:number;rareCount:number;medal:PassportMedal;
   nextMissing:string|null;
@@ -22,7 +23,7 @@ export function buildCollectionPassport(elements:readonly InfiniteElement[]): Pa
       ? shinyCount===set.names.length ? 'Platinum' : 'Gold'
       : count>=Math.ceil(set.names.length/2) ? 'Silver'
       : count>=Math.ceil(set.names.length/4) ? 'Bronze' : 'Unstarted';
-    return {id:set.id,title:set.title,subtitle:set.subtitle,emoji:set.emoji,
+    return {id:set.id,title:set.title,subtitle:set.subtitle,emoji:set.emoji,names:set.names,
       count,total:set.names.length,percent:Math.round(count/set.names.length*100),
       complete:count===set.names.length,shinyCount,rareCount,medal,
       nextMissing:set.names.find(name=>!byName.has(discoveryIdentity(name)))||null};

@@ -17,10 +17,12 @@ function BottomNavInner({
   activeTab,
   setActiveTab,
   onOpenProfile,
+  onTabIntent,
 }: {
   activeTab: BottomTab | 'notebook' | 'seeds';
   setActiveTab: (tab: BottomTab) => void;
   onOpenProfile: () => void;
+  onTabIntent: (tab: BottomTab) => void;
 }) {
   const [visualTab, setVisualTab] = useState(activeTab);
   useEffect(() => {
@@ -50,6 +52,9 @@ function BottomNavInner({
               key={tab.id}
               type="button"
               aria-current={current ? 'page' : undefined}
+              onPointerEnter={() => onTabIntent(tab.id)}
+              onPointerDown={() => onTabIntent(tab.id)}
+              onFocus={() => onTabIntent(tab.id)}
               onClick={() => selectTab(tab.id)}
             >
               <tab.icon size={25} aria-hidden="true" />
