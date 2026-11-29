@@ -140,3 +140,30 @@ test('studio purchases debit exactly once, unlock room items, and survive export
   assert.equal(validEconomy({ ...emptyEconomy(), studioPurchases: ['prism-arcade', 'prism-arcade'] }), false);
   assert.equal(validEconomy({ ...emptyEconomy(), studioPurchases: ['bogus'] }), false);
 });
+
+test('all expansion styles can be unlocked and restored alongside legacy finish purchases', async () => {
+  const { STUDIO_ROOM_STYLES } = await import('../src/lib/studioFinishes');
+  const { applyStudioFinish } = await import('../src/lib/roomDesign');
+  const cost = STUDIO_ROOM_STYLES.reduce((total, style) => total + style.price, 0);
+  const wallet = { ...emptyEconomy(), studioPurchases: ['prism-arcade'], coins: cost };
+  seed();
+  const a = await load('expanded-studio-shop');
+  a.importCompleteSave(JSON.stringify({ version: 3, foundry, crafting: [item], economy: wallet }));
+
+  for (const style of STUDIO_ROOM_STYLES) await a.purchaseStudioItem(style.id);
+  assert.equal(a.readEconomy().coins, 0);
+  assert.deepEqual(a.readEconomy().studioPurchases, ['prism-arcade']);
+  assert.deepEqual(a.readEconomy().studioStylePurchases, STUDIO_ROOM_STYLES.map(style => style.id));
+  await assert.rejects(a.purchaseStudioItem(STUDIO_ROOM_STYLES[0].id), /already unlocked/);
+
+  const rooms = a.readPersonalRooms();
+  rooms.rooms[0].appearance = applyStudioFinish(STUDIO_ROOM_STYLES.at(-1)!);
+  await a.commitPersonalRooms(rooms);
+
+  const b = await load('expanded-studio-restore');
+  b.importCompleteSave(a.exportCompleteSave(foundry));
+  assert.deepEqual(b.readEconomy(), a.readEconomy());
+  assert.deepEqual(b.readPersonalRooms(), JSON.parse(JSON.stringify(rooms)));
+  assert.equal(validEconomy({ ...wallet, studioStylePurchases: ['pixel-pop', 'pixel-pop'] }), false);
+  assert.equal(validEconomy({ ...wallet, studioStylePurchases: ['prism-arcade'] }), false);
+});

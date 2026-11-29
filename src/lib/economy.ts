@@ -1,4 +1,5 @@
-import { validStudioPurchases, type StudioFinishId } from './studioShop';
+import { validStudioPurchases, validStudioStylePurchases } from './studioShop';
+import type { LegacyStudioFinishId, StudioStyleId } from './studioFinishes';
 import { validOrderProgress, type OrderProgress } from './orderProgress';
 import type { InfiniteElement } from './infiniteCraftData';
 import type { CollectorVariant } from './collectorData';
@@ -6,13 +7,14 @@ import { availableVariants } from './collectorData';
 import { earnedCopyCounts, validCopyCounts, type CopyCounts } from './elementCopies';
 import { elementValue, buildCollectionValueBook } from './elementValue';
 import { discoveryIdentity } from './unifiedCollection';
-export interface Economy { version: 1; coins: number; sold: Record<string, Partial<CopyCounts>>; orders?: OrderProgress; studioPurchases?: StudioFinishId[]; }
+export interface Economy { version: 1; coins: number; sold: Record<string, Partial<CopyCounts>>; orders?: OrderProgress; studioPurchases?: LegacyStudioFinishId[]; studioStylePurchases?: StudioStyleId[]; }
 export const emptyEconomy = (): Economy => ({version:1,coins:0,sold:{}});
 export function validEconomy(value: unknown): value is Economy {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as Economy;
   return (v.orders === undefined || validOrderProgress(v.orders)) &&
-    (v.studioPurchases === undefined || validStudioPurchases(v.studioPurchases)) && v.version === 1 && Number.isSafeInteger(v.coins) && v.coins >= 0 && !!v.sold &&
+    (v.studioPurchases === undefined || validStudioPurchases(v.studioPurchases)) &&
+    (v.studioStylePurchases === undefined || validStudioStylePurchases(v.studioStylePurchases)) && v.version === 1 && Number.isSafeInteger(v.coins) && v.coins >= 0 && !!v.sold &&
     typeof v.sold === 'object' && !Array.isArray(v.sold) &&
     Object.entries(v.sold).every(([key,counts]) => key.length > 0 && key.length <= 160 && discoveryIdentity(key) === key && validCopyCounts(counts));
 }

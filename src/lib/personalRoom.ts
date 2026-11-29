@@ -1,4 +1,4 @@
-import { STUDIO_FINISHES, type StudioFinishId } from './studioShop';
+import { LEGACY_STUDIO_FINISHES, STUDIO_ROOM_STYLES, type LegacyStudioFinishId, type StudioStyleId } from './studioFinishes';
 import type { InfiniteElement } from './infiniteCraftData';
 import { availableVariants, type CollectorVariant } from './collectorData';
 import { discoveryIdentity } from './unifiedCollection';
@@ -8,7 +8,7 @@ export { ROOM_REWARDS } from './roomProgress';
 export type { RoomDecoration } from './roomProgress';
 export type RoomSurface='floor'|'left-shelf'|'right-shelf'|'display'|'desk';
 export interface RoomPoint {left:number;top:number}
-export interface RoomAppearance {shell:'classic'|'studio';wall:string;floor:string;pattern:'planks'|'tiles'|'plain';lighting:'neutral'|'warm'|'cool'|'night';fixtures:boolean;shadows:boolean;finish?:StudioFinishId}
+export interface RoomAppearance {shell:'classic'|'studio';wall:string;floor:string;pattern:'planks'|'tiles'|'plain';lighting:'neutral'|'warm'|'cool'|'night';fixtures:boolean;shadows:boolean;finish?:LegacyStudioFinishId;shopStyle?:StudioStyleId}
 export interface RoomPiece {free?:RoomPoint;rotation?:number;layer?:number;rendering?:'smooth'|'pixel';surface?:RoomSurface;slot?:number;id:string;kind:'sprite'|'decoration';name:string;variant:CollectorVariant;nickname:string;x:number;y:number;size:number;flipped:boolean}
 export interface PersonalRoom {appearance?:RoomAppearance;style?:RoomStyle;id:string;name:string;pieces:RoomPiece[]}
 export interface PersonalRooms {version:1;activeId:string;rooms:PersonalRoom[];clawPrizes?:RoomDecoration[]}
@@ -19,7 +19,7 @@ const safeId=(v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(v);
 const label=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const hex=(v:unknown)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 export function validRoomPoint(v:unknown):v is RoomPoint{return object(v)&&typeof v.left==='number'&&Number.isFinite(v.left)&&v.left>=4&&v.left<=96&&typeof v.top==='number'&&Number.isFinite(v.top)&&v.top>=15&&v.top<=94;}
-function validAppearance(v:unknown):v is RoomAppearance{return object(v)&&['classic','studio'].includes(v.shell as string)&&hex(v.wall)&&hex(v.floor)&&['planks','tiles','plain'].includes(v.pattern as string)&&['neutral','warm','cool','night'].includes(v.lighting as string)&&typeof v.fixtures==='boolean'&&typeof v.shadows==='boolean'&&(v.finish===undefined||STUDIO_FINISHES.some(finish=>finish.id===v.finish));}
+function validAppearance(v:unknown):v is RoomAppearance{return object(v)&&['classic','studio'].includes(v.shell as string)&&hex(v.wall)&&hex(v.floor)&&['planks','tiles','plain'].includes(v.pattern as string)&&['neutral','warm','cool','night'].includes(v.lighting as string)&&typeof v.fixtures==='boolean'&&typeof v.shadows==='boolean'&&(v.finish===undefined||LEGACY_STUDIO_FINISHES.some(finish=>finish.id===v.finish))&&(v.shopStyle===undefined||STUDIO_ROOM_STYLES.some(style=>style.id===v.shopStyle));}
 export function validPersonalRooms(v:unknown):v is PersonalRooms {
  if(!object(v)||v.version!==1||!Array.isArray(v.rooms)||v.rooms.length<1||v.rooms.length>3)return false;
  if(v.clawPrizes!==undefined&&(!Array.isArray(v.clawPrizes)||v.clawPrizes.length>ROOM_REWARDS.length||new Set(v.clawPrizes).size!==v.clawPrizes.length||!v.clawPrizes.every(id=>ROOM_REWARDS.some(reward=>reward.id===id))))return false;

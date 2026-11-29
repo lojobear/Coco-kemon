@@ -34,3 +34,27 @@ test('custom studio design is deterministic, editable and backward compatible',(
  assert.deepEqual(sanitizePersonalRooms(rooms,STARTER_ELEMENTS,0),rooms);
  const bad=structuredClone(rooms);bad.rooms[0].appearance!.wall='url(https://example.com)';assert.equal(validPersonalRooms(bad),false);
 });
+
+test('all 50 additional shop styles render distinct room artwork and preserve fixture preferences', async () => {
+ const { STUDIO_FINISHES, STUDIO_ROOM_STYLES, STUDIO_STYLE_COLLECTIONS } = await import('../src/lib/studioFinishes');
+ const { applyStudioFinish } = await import('../src/lib/roomDesign');
+ assert.equal(STUDIO_ROOM_STYLES.length, 50);
+ assert.equal(STUDIO_FINISHES.length, 53);
+ assert.equal(new Set(STUDIO_FINISHES.map(style => style.id)).size, 53);
+ for (const collection of STUDIO_STYLE_COLLECTIONS) {
+  assert.equal(STUDIO_ROOM_STYLES.filter(style => style.collection === collection).length, 5);
+ }
+ const backdrops = STUDIO_ROOM_STYLES.map(style => {
+  const room = emptyPersonalRooms().rooms[0];
+  room.appearance = applyStudioFinish(style, { ...DEFAULT_ROOM_APPEARANCE, shadows: false });
+  assert.equal(room.appearance.shopStyle, style.id);
+  assert.equal(room.appearance.finish, undefined);
+  assert.equal(room.appearance.fixtures, false);
+  assert.equal(room.appearance.shadows, false);
+  const backdrop = decodeURIComponent(roomBackdrop(room, '').split(',')[1]);
+  assert.ok(backdrop.includes('skewY(-29)'));
+  assert.ok(backdrop.includes(style.accent));
+  return backdrop;
+ });
+ assert.equal(new Set(backdrops).size, 50);
+});

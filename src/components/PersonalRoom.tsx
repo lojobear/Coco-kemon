@@ -3,7 +3,8 @@ import { ArrowLeft, Check, CirclePlus, FlipHorizontal, Home, LockKeyhole, Pencil
 import { CraftSprite, CraftSprites } from './CraftSprite';
 import { RoomArtwork } from './RoomArtwork';
 import { StudioShop } from './StudioShop';
-import { STUDIO_FINISHES } from '../lib/studioShop';
+import { STUDIO_FINISHES } from '../lib/studioFinishes';
+import { ownsStudioFinish } from '../lib/studioShop';
 import { BoopOrders, useOrderSnapshot } from './BoopOrders';
 import { commitPersonalRooms, readPersonalRooms, SAVE_IMPORTED_EVENT } from '../lib/saveData';
 import { availableVariants } from '../lib/collectorData';
@@ -58,7 +59,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
  const shown=useMemo(()=>[...collection].filter(e=>e.name.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>(b.discoveredAt||b.firstCraftedAt||0)-(a.discoveredAt||a.firstCraftedAt||0)||a.name.localeCompare(b.name)).slice(0,60),[collection,query]);
  const owned=piece?.kind==='sprite'?elementByName.get(discoveryIdentity(piece.name)):undefined;
  const style=ROOM_STYLES.find(s=>s.id===(room.style||'moonlit'))!,appearance=roomAppearance(room),backgroundSource=useMemo(()=>roomBackdrop(room,style.image),[room.appearance,style.image]),[visibleImage,setVisibleImage]=useState(backgroundSource),[styleError,setStyleError]=useState(''),[styleRetry,setStyleRetry]=useState(0);
- const ownedFinishes = STUDIO_FINISHES.filter(finish => state.wallet.studioPurchases?.includes(finish.id));
+ const ownedFinishes = STUDIO_FINISHES.filter(finish => ownsStudioFinish(finish, state.wallet));
  const styleLoading=visibleImage!==backgroundSource;
  useEffect(()=>{let active=true;setStyleError('');const img=new Image();img.src=backgroundSource;void img.decode().then(()=>{if(active)setVisibleImage(backgroundSource);}).catch(()=>{if(active)setStyleError('Room style could not load. Your current room is still visible.');});return()=>{active=false;};},[backgroundSource,styleRetry]);
  const resetHistory=()=>setHistory({past:[],future:[]});
@@ -205,10 +206,10 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
      <div className="room-control-row"><button disabled={busy||room.pieces.length>=MAX_ROOM_PIECES} onClick={duplicate}><Plus size={16}/>Duplicate</button><button disabled={busy} onClick={()=>updatePiece(piece.id,{flipped:!piece.flipped})}><FlipHorizontal size={16}/>Flip</button><button disabled={busy} onClick={()=>{changeRoom(r=>({...r,pieces:r.pieces.filter(p=>p.id!==piece.id)}));setSelected('');}}><Trash2 size={16}/>Remove</button><button disabled={busy} onClick={()=>setSelected('')} aria-label="Deselect piece"><X size={16}/></button></div>
     </div>}
     <div className="room-panel room-customize"><h2><Palette size={18}/> Room designer</h2><label>Room layout<select aria-label="Room layout" value={appearance.shell} onChange={e=>{const shell=e.target.value as RoomAppearance['shell'];customize({shell});setFreeMode(shell==='studio');}}><option value="classic">Original room styles</option><option value="studio">Custom studio</option></select></label>
-     {ownedFinishes.length > 0 && <label>Studio finish<select aria-label="Studio finish" value={appearance.shell === 'studio' ? appearance.finish ?? '' : ''}
+     {ownedFinishes.length > 0 && <label>Studio finish<select aria-label="Studio finish" value={appearance.shell === 'studio' ? appearance.finish ?? appearance.shopStyle ?? '' : ''}
       onChange={event => {
        const finish = ownedFinishes.find(item => item.id === event.target.value);
-       if (!finish) { customize({ finish: undefined }); return; }
+       if (!finish) { customize({ finish: undefined, shopStyle: undefined }); return; }
        customize(applyStudioFinish(finish, appearance));
        setFreeMode(true);
       }}>
