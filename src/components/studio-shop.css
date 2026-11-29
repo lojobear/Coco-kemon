@@ -1,0 +1,63 @@
+.boop-studio-shop-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--boop-line);
+  border-radius: 12px;
+  background: var(--boop-sage);
+  color: var(--boop-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.boop-studio-shop-dialog {
+  width: min(740px, calc(100% - 28px));
+  max-height: min(88dvh, 760px);
+  margin: auto;
+  padding: clamp(14px, 3vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--boop-line);
+  border-radius: 20px;
+  background: var(--boop-surface);
+  color: var(--boop-ink);
+}
+
+.boop-studio-shop-dialog::backdrop { background: #0e122499; }
+.boop-studio-shop-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.boop-studio-shop-dialog h2 { font-size: 22px; font-weight: 800; }
+.boop-studio-shop-dialog p { margin-top: 8px; font-size: 13px; }
+.boop-studio-shop-dialog .boop-studio-shop-message:empty { margin: 0; }
+.boop-studio-shop-dialog button {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--boop-line);
+  border-radius: 9px;
+  background: var(--boop-sage);
+  color: var(--boop-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.boop-studio-shop-categories { display: flex; gap: 6px; margin: 14px 0 10px; }
+.boop-studio-shop-categories button[aria-pressed="true"] { background: var(--boop-forest); color: #fff; }
+.boop-studio-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.boop-studio-shop-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--boop-line);
+  border-radius: 12px;
+}
+.boop-studio-shop-grid strong { font-size: 13px; }
+.boop-studio-shop-grid small { font-size: 11px; line-height: 1.4; color: var(--boop-muted); }
+.boop-studio-shop-grid button { margin-top: auto; }
+.boop-shop-art { width: 100%; height: 72px; object-fit: contain; border-radius: 8px; }
+.boop-shop-art.is-finish { background: #232d34; }

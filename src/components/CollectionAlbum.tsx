@@ -1,4 +1,5 @@
 import { displayConceptName } from '../lib/conceptMeaning';
+import { StudioShop } from './StudioShop';
 import { ElementValueBadge, ElementValuePanel, WalletBalance } from './ElementValue';
 import { elementValue, buildCollectionValueBook, type CollectionValueBook } from '../lib/elementValue';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -273,7 +274,7 @@ export function CollectionAlbum({
         <div className="boop-album-title"><span className="boop-album-mark"><BookOpen size={23}/></span>
           <div><small>YOUR PERSONAL COLLECTION</small><h1>Collection.</h1><p>A little museum of everything you've discovered.</p></div>
         </div>
-        <div className="boop-collection-wallet"><span className="boop-collected-count">{catalog.length.toLocaleString()} collected</span><WalletBalance/></div>
+        <div className="boop-collection-wallet"><span className="boop-collected-count">{catalog.length.toLocaleString()} collected</span><WalletBalance/><StudioShop/></div>
       </header>
       <input ref={spriteUploadRef} type="file" accept="image/png,image/webp,image/jpeg" className="hidden"
         aria-label="Choose replacement sprite image" onChange={event=>void replaceCollectionSprite(event.target.files?.[0])}/>

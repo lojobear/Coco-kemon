@@ -40,7 +40,7 @@ export function ElementValuePanel({ element, variant = 'best', valueBook }: {
     <small>Base criteria: {value.criteria.words} {value.criteria.words===1?'word':'words'}, {value.criteria.nameLength} characters,
       {value.criteria.category}, {value.criteria.canonicalSteps===null?'new/non-canonical concept':`${value.criteria.canonicalSteps} canonical crafting steps`},
       plus a stable name-identity bonus. Values are unique within your current collection; a new discovery or higher rarity can rebalance a quote.</small>
-    <small>Each form is valued separately. Selling a copy keeps this discovery unlocked for crafting.</small>
+    <small>Selling a copy keeps the discovery unlocked. Spend your Boop Coins in the Studio Shop.</small>
     <div className="boop-element-sell-row"><span>{copies.toLocaleString('en-CA')} {copies === 1 ? 'copy' : 'copies'} available</span>
       <button type="button" disabled={copies === 0} onClick={sell}>Sell 1 for {formatElementValue(value.coins)} coins</button></div>
     {copies === 0 && <small>Craft this form to earn a sellable copy. Supplied starters cannot be sold.</small>}

@@ -1,3 +1,4 @@
+import { applyStudioPurchase, type StudioShopItemId } from './studioShop';
 import { applyClawReward } from './clawRewards';
 import { emptyPersonalRooms, validPersonalRooms, sanitizePersonalRooms, type PersonalRooms } from './personalRoom';
 import { emptyOrderProgress, orderReputation } from './orderProgress';
@@ -578,6 +579,36 @@ export async function commitOrderAction(action:{ticket:string;name:string}|{deco
   write(foundry,crafting,false,undefined,undefined,result.economy);
  }
  return result;
+}
+
+/** Commit the coin debit and permanent unlock together against the latest save. */
+export async function purchaseStudioItem(id: StudioShopItemId) {
+  flushQueuedCraftSave();
+  await waitForLocalSave();
+  if (recoveryRequired || getSaveError() || getLocalSavePending()) {
+    throw new Error('Save your progress successfully before using the shop.');
+  }
+  const envelope = storedEnvelope();
+  const crafting = readCraftElements();
+  const economy = envelope?.economy ?? emptyEconomy();
+  const reputation = orderReputation(economy.orders ?? emptyOrderProgress());
+  const rooms = sanitizePersonalRooms(envelope?.personalRooms, crafting, reputation);
+  const result = applyStudioPurchase(id, economy, crafting, reputation, rooms.clawPrizes);
+  // The legacy prize field is also the permanent décor entitlement list.
+  // Existing builds still recognize purchased pieces placed in a room.
+  if (result.item.kind === 'decoration') {
+    rooms.clawPrizes = [...(rooms.clawPrizes ?? []), result.item.id];
+  }
+  if (localDatabase) {
+    await commitExclusive({
+      ...envelope, savedAt: Math.max(Date.now(), (lastSeenSavedAt ?? 0) + 1), crafting,
+      economy: result.economy, personalRooms: rooms,
+    }, () => {});
+  } else {
+    const foundry = envelope ? envelope.foundry : JSON.parse(localStorage.getItem(LEGACY_FOUNDRY) || 'null');
+    write(foundry, crafting, false, undefined, undefined, result.economy, undefined, true, rooms);
+  }
+  return result.item;
 }
 
 /** Room changes announce success only after the same durable commit used by boards/orders. */

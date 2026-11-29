@@ -107,3 +107,36 @@ test('sale credits the exact collision-resolved collection quote and never trust
   assert.equal(result.economy.coins,price);
   assert.equal(availableCopies(first,result.economy,'normal'),1);
 });
+
+test('studio purchases debit exactly once, unlock room items, and survive export and import', async () => {
+  seed();
+  const a = await load('studio-shop');
+  a.importCompleteSave(JSON.stringify({ version: 3, foundry, crafting: [item], economy: { ...emptyEconomy(), coins: 9500 } }));
+
+  quota = true;
+  await assert.rejects(a.purchaseStudioItem('fern'), /Quota/);
+  quota = false;
+  assert.equal(a.readEconomy().coins, 9500);
+  assert.equal(a.readPersonalRooms().clawPrizes, undefined);
+
+  await a.purchaseStudioItem('fern');
+  await assert.rejects(a.purchaseStudioItem('fern'), /already unlocked/);
+  assert.equal(a.readEconomy().coins, 6000);
+  const rooms = a.readPersonalRooms();
+  assert.deepEqual(rooms.clawPrizes, ['fern']);
+  rooms.rooms[0].pieces.push({
+    id: 'fern', kind: 'decoration', name: 'fern', variant: 'normal', nickname: '', x: 4, y: 4, size: 1, flipped: false,
+  });
+  await a.commitPersonalRooms(rooms);
+  await a.purchaseStudioItem('prism-arcade');
+  assert.equal(a.readEconomy().coins, 0);
+  await assert.rejects(a.purchaseStudioItem('goldwood'), /more Boop Coins/);
+
+  const backup = a.exportCompleteSave(foundry);
+  const b = await load('studio-shop-restore');
+  b.importCompleteSave(backup);
+  assert.deepEqual(b.readEconomy().studioPurchases, ['prism-arcade']);
+  assert.deepEqual(b.readPersonalRooms(), rooms);
+  assert.equal(validEconomy({ ...emptyEconomy(), studioPurchases: ['prism-arcade', 'prism-arcade'] }), false);
+  assert.equal(validEconomy({ ...emptyEconomy(), studioPurchases: ['bogus'] }), false);
+});
