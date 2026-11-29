@@ -17,11 +17,11 @@ test('explicit styles keep subject and survive compact fallback', () => {
     }
   }
 });
-test('default generation uses Classic Boop and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'classic');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'classic'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'classic');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'classic');
+test('default generation uses Isometric Furni and unknown styles are rejected', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'furni');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'furni'));
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'furni');
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'furni');
   assert.match(compactSchnellImagePrompt(buildSpritePrompt('Water')), /112x112/i);
   assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
   assert.equal(spriteStyleSize('boop'),32);

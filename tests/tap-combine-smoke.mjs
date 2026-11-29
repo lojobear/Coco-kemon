@@ -18,7 +18,19 @@ try{
 
   for(const name of ['Water','Fire']){const tile=page.getByRole('button',{name:`Select ${name} to combine`,exact:true});if(width<700)await tile.tap();else await tile.click();}
   assert.ok(await page.getByRole('button',{name:'Choose first element: Water',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Choose second element: Fire',exact:true}).isVisible());
-  await page.getByRole('button',{name:'Combine Water + Fire',exact:true}).click();await page.locator('.boop-board-result strong').filter({hasText:'Steam'}).waitFor();await page.getByRole('button',{name:'Dismiss result',exact:true}).click();
+  const boardGeometry = () => page.locator('.boop-board-layout').evaluate(element => ({
+   top: element.offsetTop, height: element.clientHeight,
+   composerTop: document.querySelector('.craft-composer').offsetTop,
+  }));
+  const beforeCombine = await boardGeometry();
+  await page.getByRole('button',{name:'Combine Water + Fire',exact:true}).click();
+  const result = page.locator('.boop-board-result');
+  await result.locator('strong').filter({hasText:'Steam'}).waitFor();
+  assert.deepEqual(await boardGeometry(), beforeCombine, 'craft feedback does not move the board or composer');
+  assert.ok(await result.evaluate(element => element.getBoundingClientRect().bottom <=
+   document.querySelector('.boop-board-layout').getBoundingClientRect().top), 'feedback stays above the board');
+  await page.getByRole('button',{name:'Select Steam to combine',exact:true}).click();
+  await page.getByRole('button',{name:'Clear first ingredient',exact:true}).click();
   for(const slot of ['first','second']){
    await page.getByRole('button',{name:`Choose ${slot} element`,exact:true}).click();
    const library=page.getByRole('complementary',{name:'Your element library'});await library.waitFor();

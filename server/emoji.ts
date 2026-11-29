@@ -8,6 +8,7 @@ import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, styleDirection, type Sprite
 import { BOOP_MINI_REFERENCE_VERSION } from './spriteReference.js';
 
 export const SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:${DEFAULT_SPRITE_ART_STYLE}`;
+export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 

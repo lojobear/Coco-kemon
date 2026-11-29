@@ -340,7 +340,6 @@ export function InfiniteCraftView() {
   const spawnSequenceRef = useRef(0);
   const crucibleRef = useRef<HTMLDivElement | null>(null);
 
-  const [firstDiscoveryModal, setFirstDiscoveryModal] = useState<InfiniteElement | null>(null);
   const [inspectedElement, setInspectedElement] = useState<InfiniteElement | null>(null);
   const [revealBurst, setRevealBurst] = useState<{ id: number; isRare: boolean } | null>(null);
   const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -497,8 +496,7 @@ export function InfiniteCraftView() {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   const [spawnToast, setSpawnToast] = useState<string | null>(null);
-  // Toasts should never cover the board permanently, including full-board
-  // and empty-source messages from the random spawn menu.
+  // Clear transient board feedback so the Craft hint can return.
   useEffect(() => {
     if (!spawnToast) return;
     const timer = window.setTimeout(() => setSpawnToast(null), 2400);
@@ -553,8 +551,7 @@ export function InfiniteCraftView() {
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault(); redoLayout();
       } else if (e.key === 'Escape') {
-        if (firstDiscoveryModal) setFirstDiscoveryModal(null);
-        else if (inspectedElement) setInspectedElement(null);
+        if (inspectedElement) setInspectedElement(null);
         else if (selectedCanvasId || secondSelectedCanvasId) { setSelectedCanvasId(null); setSecondSelectedCanvasId(null); }
         else if (isSidebarOpen && window.innerWidth < 1024) setIsSidebarOpen(false);
       } else if (e.key === '/' && document.activeElement !== searchInputRef.current) {
@@ -565,7 +562,7 @@ export function InfiniteCraftView() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [firstDiscoveryModal, inspectedElement, selectedCanvasId, secondSelectedCanvasId, isSidebarOpen, isSynthesizing]);
+  }, [inspectedElement, selectedCanvasId, secondSelectedCanvasId, isSidebarOpen, isSynthesizing]);
 
   // One DOM burst per reveal; CSS handles the motion on the compositor.
   // The previous 24ms particle setInterval rerendered the entire craft view
@@ -1047,7 +1044,7 @@ export function InfiniteCraftView() {
     const a=sharedElements.find(e=>discoveryIdentity(e.name)===discoveryIdentity(typeof goal.first==='string'?goal.first:'')),b=sharedElements.find(e=>discoveryIdentity(e.name)===discoveryIdentity(typeof goal.second==='string'?goal.second:''));
     if(!a||!b){sessionStorage.removeItem(ROOM_DISCOVERY_REQUEST);return;}
     if(canvasItemsRef.current.length>298){setSpawnToast('Make room for two tiles on your craft board, then try the room suggestion again.');return;}
-    const frame=requestAnimationFrame(()=>{sessionStorage.removeItem(ROOM_DISCOVERY_REQUEST);spawnRandomBatch(2,[a,b],true);setRoomGoal(typeof goal.result==='string'?goal.result.slice(0,160):'something new');});
+    const frame=requestAnimationFrame(()=>{sessionStorage.removeItem(ROOM_DISCOVERY_REQUEST);spawnRandomBatch(2,[a,b],true);setLastResult(null);setSpawnToast(null);setRoomGoal(typeof goal.result==='string'?goal.result.slice(0,160):'something new');});
     return()=>cancelAnimationFrame(frame);
   },[activeTab,foundryBusy,isSynthesizing,sharedElements]);
 
@@ -1088,12 +1085,16 @@ export function InfiniteCraftView() {
     if (activeProcedure.id === 'MIX') {
       if (pieces.length !== 2) return;
       lastProcedureRef.current = () => { void handleMix({ ...pieces[0], idA: pieces[0].instanceId }, { ...pieces[1], idB: pieces[1].instanceId }); };
+      setLastResult(null);
+      setSpawnToast(null);
       setUsedProcedure({ id: 'MIX', at: Date.now() });
       const [first, second] = pieces;
       void handleMix({ ...first, idA: first.instanceId }, { ...second, idB: second.instanceId }); return;
     }
     lastProcedureRef.current = () => { void applyProcedure(pieces); };
     procedureRequest.current = true;
+    setLastResult(null);
+    setSpawnToast(null);
     setIsSynthesizing(true); setCombineError(null);
     const selected = [...pieces];
     const inputs = selected.map(piece => foundryMaterials.find(material =>
@@ -1145,7 +1146,31 @@ export function InfiniteCraftView() {
     <CraftSprites.Provider value={customSprites}>
     <div className="boop-craft-studio toybox-studio">
       <header className="toybox-intro craft-compact-header">
-        <h1>Craft</h1><button type="button" className="craft-boards-trigger" disabled={isSynthesizing||foundryBusy} onClick={()=>setShowBoards(true)} aria-label="Manage saved boards">Boards: {boards.boards.find(b=>b.id===boards.activeId)?.name}</button><BoopOrders state={orderState} blocked={isSynthesizing||foundryBusy}/><p>{roomGoal?`Discover ${roomGoal} for your room.`:activeProcedure?.id==='MIX'?'Combine discoveries. Bring your favorites home.':'Tap one or two elements, then Apply.'}</p>
+        <h1>Craft</h1><button type="button" className="craft-boards-trigger" disabled={isSynthesizing||foundryBusy} onClick={()=>setShowBoards(true)} aria-label="Manage saved boards">Boards: {boards.boards.find(b=>b.id===boards.activeId)?.name}</button><BoopOrders state={orderState} blocked={isSynthesizing||foundryBusy}/>
+        <div className="craft-feedback-row">
+          {combineError ? <div className="craft-feedback-error" role="alert">
+            <span title={combineError}>{combineError}</span>
+            <button type="button" onClick={()=>{lastProcedureRef.current?.();}}>Retry</button>
+            <button type="button" onClick={()=>setCombineError(null)}>Dismiss</button>
+          </div>
+          : isSynthesizing ? <p className="craft-feedback-progress" role="status">
+            <span className="boop-inline-spinner" aria-hidden="true"/>
+            <span>{activeCombination ? `Combining ${activeCombination.nameA} + ${activeCombination.nameB}…` : 'Applying procedure…'}</span>
+          </p>
+          : lastResult ? (
+            <div className={`boop-board-result ${lastResult.isNew ? "boop-board-result-new" : "boop-board-result-repeat"} tier-${rarityInfo(lastResult.rarityTier).id}`} key={lastResult.discoveredAt}>
+            <div className="boop-board-roll-odds" title="Independent probabilities per successful combination; recipe discoveries do not have fixed odds">
+              {rollOddsCaption(lastResult.rarityTier, Boolean(lastResult.isShiny), Boolean(lastResult.unlockedCelestial), Boolean(lastResult.unlockedHolo), Boolean(lastResult.unlockedGlitch))}
+            </div>
+            <CraftSprite name={lastResult.name} emoji={lastResult.emoji} isShiny={lastResult.isShiny}/>
+            <div className="boop-result-info" role="status"><small className={spawnToast ? 'boop-board-toast' : undefined} title={spawnToast ?? undefined}>{spawnToast ?? (lastResult.isNew ? '✦ NEW DISCOVERY' : 'CREATED')}</small><strong>{lastResult.name}</strong><RarityBadges item={lastResult} compact showProgress={false}/><ElementValueBadge element={lastResult} valueBook={valueBook}/></div>
+            <button onClick={()=>spawnOnCanvas(lastResult.name,lastResult.emoji,Boolean(lastResult.isShiny))} aria-label="Add another copy to board" title="Add another copy"><Plus size={17}/></button>
+            <button aria-label={`Decorate with ${lastResult.name}`} title="Display in your room" onClick={()=>{try{sessionStorage.setItem(ROOM_DISPLAY_REQUEST,lastResult.name);}catch{/* Room library still contains this discovery. */}setActiveTab('rooms');}}><Home size={17}/></button>
+            <button aria-label="Dismiss result" onClick={()=>{setLastResult(null);setSpawnToast(null);}}><X size={16}/></button>
+          </div>
+          ) : spawnToast ? <p className="boop-board-toast craft-feedback-message" role="status" title={spawnToast}>{spawnToast}</p>
+          : <p>{roomGoal?`Discover ${roomGoal} for your room.`:activeProcedure?.id==='MIX'?'Combine discoveries. Bring your favorites home.':'Tap one or two elements, then Apply.'}</p>}
+        </div>
       </header>
       <section className="boop-board-layout" data-decoration={orderState.wallet.orders?.decoration??'plain'} aria-label="Discover crafting board">
         <header className="boop-board-toolbar boop-board-toolbar--quiet">
@@ -1252,12 +1277,9 @@ export function InfiniteCraftView() {
             </div>}
           </div>
         </div>
-        {activeCombination && <div className="boop-board-status" role="status"><span className="boop-inline-spinner"/>Combining {activeCombination.nameA} + {activeCombination.nameB}… <small>Keep moving tiles</small></div>}
-        {combineError && <div className="boop-board-alert" role="alert">{combineError}<button onClick={()=>{lastProcedureRef.current?.();}}>Retry</button><button onClick={()=>setCombineError(null)}>Dismiss</button></div>}
         <p className="sr-only" role="status">{activeProcedure?.id !== 'MIX'
           ? selectedPieces.length ? `${selectedPieces.map(piece => piece.name).join(' and ')} selected. Ready to ${activeProcedure?.name.toLowerCase()}.` : 'Select one or two elements for this procedure.'
           : selectedPieces.length === 2 ? `${selectedPieces[0].name} and ${selectedPieces[1].name} selected. Ready to combine.` : selectedPieces.length === 1 ? `${selectedPieces[0].name} selected. Pick one more element.` : 'Pick two elements to combine.'}</p>
-        {spawnToast && <div className="boop-board-toast" role="status">{spawnToast}</div>}
         <div className="toybox-mat-tools">
           <button type="button" aria-label="Undo last board action" disabled={isSynthesizing || !historySize.past} onClick={undoLayout}><Undo2 size={19}/>Undo</button>
           <button type="button" aria-label="Clear unpinned elements" disabled={isSynthesizing || !canvasItems.some(item=>!item.pinned)} onClick={clearCanvas}><Trash2 size={19}/>Clear</button>
@@ -1285,16 +1307,6 @@ export function InfiniteCraftView() {
           <div className="boop-board-drawer-footer"><span>{collectionStats.totalCrafts.toLocaleString()} crafts</span><span>{collectionStats.totalShinies} shinies</span><button onClick={()=>setActiveTab('profile')}>Profile stats →</button></div>
         </aside>
       </section>
-        {lastResult && <div className={`boop-board-result ${lastResult.isNew ? "boop-board-result-new" : "boop-board-result-repeat"} tier-${rarityInfo(lastResult.rarityTier).id}`} key={lastResult.discoveredAt} role="status">
-          <div className="boop-board-roll-odds" title="Independent probabilities per successful combination; recipe discoveries do not have fixed odds">
-            {rollOddsCaption(lastResult.rarityTier, Boolean(lastResult.isShiny), Boolean(lastResult.unlockedCelestial), Boolean(lastResult.unlockedHolo), Boolean(lastResult.unlockedGlitch))}
-          </div>
-          <CraftSprite name={lastResult.name} emoji={lastResult.emoji} isShiny={lastResult.isShiny}/>
-          <div className="boop-result-info"><small>{lastResult.isNew ? '✦ NEW DISCOVERY' : 'CREATED'}</small><strong>{lastResult.name}</strong><RarityBadges item={lastResult} compact showProgress={false}/><ElementValueBadge element={lastResult} valueBook={valueBook}/></div>
-          <button onClick={()=>spawnOnCanvas(lastResult.name,lastResult.emoji,Boolean(lastResult.isShiny))} aria-label="Add another copy to board" title="Add another copy"><Plus size={17}/></button>
-          <button aria-label={`Decorate with ${lastResult.name}`} title="Display in your room" onClick={()=>{try{sessionStorage.setItem(ROOM_DISPLAY_REQUEST,lastResult.name);}catch{/* Room library still contains this discovery. */}setActiveTab('rooms');}}><Home size={17}/></button>
-          <button aria-label="Dismiss result" onClick={()=>setLastResult(null)}><X size={16}/></button>
-        </div>}
       <section className="craft-composer" aria-label="Tap to combine">
         <div className="craft-ingredient-slots">
           {(['first','second'] as const).map((slot,index)=>{
@@ -1337,7 +1349,6 @@ export function InfiniteCraftView() {
         </div>
       </section>
 
-      {firstDiscoveryModal && <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={() => setFirstDiscoveryModal(null)}><div onClick={e => e.stopPropagation()} className={`w-full max-w-sm rounded-2xl p-6 border shadow-2xl text-center relative overflow-hidden ${isDarkMode ? 'bg-[#18181b] border-amber-500/40 text-white' : 'bg-white border-amber-400 text-black'}`}><div className="absolute -top-12 -left-12 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl pointer-events-none" /><div className="absolute -bottom-12 -right-12 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl pointer-events-none" /><div className="text-5xl mb-3 animate-bounce"><CraftSprite name={firstDiscoveryModal.name} emoji={firstDiscoveryModal.emoji} isShiny={firstDiscoveryModal.isShiny} /></div><div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-mono font-bold tracking-widest uppercase mb-2"><Sparkles className="w-3.5 h-3.5" />FIRST DISCOVERY!</div><h3 className="text-2xl font-black tracking-tight mb-1">{firstDiscoveryModal.name}</h3><p className="text-xs text-zinc-400 mb-5 leading-relaxed">You are the very first crafter to unlock this combination in the global matrix!</p>{firstDiscoveryModal.recipe && <div className={`p-3 rounded-xl border text-xs font-mono mb-5 ${isDarkMode ? 'bg-black/30 border-zinc-800 text-zinc-300' : 'bg-zinc-100 border-zinc-200 text-zinc-700'}`}>{firstDiscoveryModal.recipe.first} + {firstDiscoveryModal.recipe.second} = {firstDiscoveryModal.name}</div>}<button onClick={() => { sound.playClick(); setFirstDiscoveryModal(null); }} className="w-full py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 text-black hover:brightness-110 shadow-lg transition-all active:scale-95">Continue Crafting</button></div></div>}
 
       {showBoards&&<SavedBoardsDialog value={boards} onChange={changeBoards} onClose={()=>setShowBoards(false)}/>}
       {advancedFusionOpen&&<AdvancedFusionModal elements={sharedElements} busy={isSynthesizing||Boolean(requestRef.current)}

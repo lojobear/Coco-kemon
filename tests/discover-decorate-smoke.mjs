@@ -22,7 +22,7 @@ try{for(const width of [320,412,1440]){
  await page.getByRole('button',{name:'Choose room style',exact:true}).click();assert.ok(await page.getByRole('button',{name:'Use Sunlit conservatory, unlocks at 5 discoveries',exact:true}).isDisabled());await page.getByRole('button',{name:'Cancel',exact:true}).click();
  for(let i=0;i<5;i++){
   await page.getByRole('button',{name:'Discover something new',exact:true}).click();await page.locator('.toybox-combine[aria-label^="Combine "]').waitFor();if(i===0)assert.equal(await page.locator('.boop-board-item').count(),6);
-  const target=(await page.locator('.craft-compact-header >p').innerText()).match(/^Discover (.+) for your room\.$/)[1];await page.locator('.toybox-combine').click();
+  const target=(await page.locator('.craft-feedback-row >p').innerText()).match(/^Discover (.+) for your room\.$/)[1];await page.locator('.toybox-combine').click();
   const decorate=page.getByRole('button',{name:`Decorate with ${target}`,exact:true});await decorate.waitFor();const modal=page.getByRole('button',{name:'Continue Crafting',exact:true});if(await modal.isVisible())await modal.click();await decorate.click();await page.getByRole('button',{name:`Place ${target}`,exact:true}).waitFor();
   if(i===0){await page.getByRole('button',{name:`Place ${target}`,exact:true}).click();await page.getByLabel('Piece surface',{exact:true}).selectOption('display');await page.getByLabel('Piece nickname',{exact:true}).fill('First little find');}
   await save();

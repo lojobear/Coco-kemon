@@ -9,7 +9,7 @@ export const SPRITE_ART_STYLES = {
   micro: { label: 'Micro 8-bit', description: 'Tiny 32px icons with a restricted palette', prompt: '32x32 original 8-bit pixel inventory icon, 4–8 colours, bold clusters, minimal detail, no gradients or antialiasing.' },
   gameboy: { label: 'Monochrome Handheld', description: 'Four green-gray shades, retro handheld look', prompt: 'Original classic monochrome handheld game sprite, four distinct olive-green and charcoal shades, crisp 48x48 pixel grid, strong silhouette, no extra colours.' },
   advance: { label: 'GBA-style Pixel', description: 'Colourful 64px handheld RPG art', prompt: 'Original 64x64 handheld RPG inventory icon with a rich but limited palette, crisp local-colour outlines, readable clusters, vibrant highlights and stepped shadows.' },
-  furni: { label: 'Isometric Furni', description: 'Detailed 2:1 furniture-style pixel art', prompt: 'Original isometric 2:1 pixel furniture inventory sprite, clean geometric construction, precise local-colour outlines, lively distinct material palettes, compact silhouette, no floor tile.' },
+  furni: { label: 'Isometric Furni', description: 'Detailed 2:1 furniture-style pixel art', prompt: 'Original isometric 2:1 pixel furniture inventory sprite on a 112x112 canvas, clean geometric construction, precise local-colour outlines, lively distinct material palettes, compact silhouette, no floor tile.' },
   dungeon: { label: 'Dungeon RPG', description: 'Dark fantasy loot with dramatic highlights', prompt: 'Original dark fantasy dungeon loot pixel icon, deep cool shadows, bright metallic or magical highlights, strong silhouette, controlled 24-colour palette, sharp square pixels.' },
   cozy: { label: 'Cozy Farming Pixel', description: 'Warm, cheerful farming-game inventory art', prompt: 'Original cozy farming RPG inventory pixel art, warm cheerful colours, soft rounded pixel clusters, crisp brown or local-colour outlines, simple tactile material details.' },
   tactics: { label: 'Tactical Isometric', description: 'Detailed strategy-game miniature pixels', prompt: 'Original tactical RPG isometric pixel miniature, precise 3/4 perspective, richly detailed material clusters, crisp diagonal pixel stair-steps, restrained shadows, no base or terrain.' },
@@ -22,7 +22,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'classic';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'furni';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }

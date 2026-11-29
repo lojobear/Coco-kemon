@@ -1,5 +1,5 @@
 import { repairSpriteMask } from './spriteMask';
-import { DEFAULT_SPRITE_ART_STYLE, isPixelSpriteStyle, spriteStyleSize, type SpriteArtStyle } from './spriteArtStyles';
+import { DEFAULT_SPRITE_ART_STYLE, isPixelSpriteStyle, isSpriteArtStyle, spriteStyleSize, type SpriteArtStyle } from './spriteArtStyles';
 import { spriteAssets, trackSpriteSync } from './spriteAssets';
 import { emojiKey } from './emojiGeometry';
 import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
@@ -243,6 +243,7 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       imageBase64: string;
       mimeType: string;
       engineVersion?: string;
+      style?: unknown;
     }>('/api/element-emoji', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -253,10 +254,11 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       throw new Error('Invalid sprite response.');
     }
 
-    const data = await normalizeGeneratedImage(response.imageBase64, response.mimeType, style);
+    const generatedStyle = isSpriteArtStyle(response.style) ? response.style : style;
+    const data = await normalizeGeneratedImage(response.imageBase64, response.mimeType, generatedStyle);
     // Style edits are previews until the existing sprite edit pathway saves them.
     // Never overwrite the shared default cache or profile art before confirmation.
-    if (upgrade && (previewOnly || style !== 'classic')) return data;
+    if (upgrade && (previewOnly || style !== DEFAULT_SPRITE_ART_STYLE)) return data;
     rememberArtwork(key, data);
     // A successful paid or free image request must remain a success even if
     // IndexedDB quota/permissions prevent a persistent local write.
@@ -302,7 +304,7 @@ export function retryElementEmoji(name: string, shiny = false): Promise<string> 
 
 /** Explicit upgrade/reroll bypasses old art and asks the native image model for a fresh sprite. */
 export async function upgradeElementEmoji(name: string, variation = '', style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE) {
-  if (style !== 'classic') return getElementEmoji(name, true, variation, true, false, style);
+  if (style !== DEFAULT_SPRITE_ART_STYLE) return getElementEmoji(name, true, variation, true, false, style);
   const key = emojiKey(name);
   const pending = jobs.get(key);
   if (pending) await pending.catch(() => undefined);

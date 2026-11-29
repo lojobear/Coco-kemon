@@ -195,8 +195,31 @@
   .boop-toybox.boop-app .boop-sprite-picker-grid .boop-picker-sprite {width:44px;height:44px;}
 }
 
-/* Result sits above the board, leaving every tile accessible. */
-.boop-toybox.boop-app .boop-board-result { position:relative; inset:auto; transform:none; flex:none; align-self:flex-end; width:min(100%, 340px); min-width:0; max-width:100%; box-sizing:border-box; margin:0; padding:5px 6px; gap:6px; border:1px solid #e6e0d7; border-radius:12px; }
+/* Progress, results, and errors share one row, so the board never moves beneath a gesture. */
+.craft-feedback-row {
+  display: flex;
+  flex: 0 0 100%;
+  align-self: center;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+}
+.boop-toybox.boop-app .craft-feedback-row .boop-board-result {
+  position: static;
+  inset: auto;
+  transform: none;
+  width: min(100%, 540px);
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 3px 6px;
+  gap: 6px;
+  border: 1px solid var(--boop-line);
+  border-radius: 12px;
+  animation: none;
+  box-shadow: none;
+}
 .boop-toybox.boop-app .boop-board-result .craft-emoji {width:30px;height:30px;}
 .boop-toybox.boop-app .boop-board-result .boop-result-info {gap:0;}
 .boop-toybox.boop-app .boop-board-result .boop-result-info strong {font-size:13px;line-height:1.2;}
@@ -205,6 +228,35 @@
 .boop-toybox.boop-app .boop-board-result .boop-element-value-badge {display:none;}
 .boop-toybox.boop-app .boop-board-result button {min-width:36px;min-height:36px;justify-content:center;padding:6px;}
 .boop-toybox.boop-app .boop-board-result .boop-board-roll-odds {display:block;position:static;order:4;flex:0 1 auto;width:auto;max-width:90px;padding:0;border:0;background:transparent;box-shadow:none;white-space:normal;text-align:right;font-size:8px;line-height:1.15;}
+.boop-toybox.boop-app .craft-feedback-row .boop-board-toast {
+  position: static;
+  inset: auto;
+  transform: none;
+  max-width: 100%;
+  background: transparent !important;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.craft-feedback-row .boop-result-info small { display: block; max-width: 100%; }
+.craft-feedback-progress, .craft-feedback-error { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.craft-feedback-row > p, .craft-feedback-progress span:not(.boop-inline-spinner), .craft-feedback-error > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.craft-feedback-error { color: var(--boop-ink); }
+.craft-feedback-error > button { flex: none; min-height: 36px; padding: 4px 8px; border-radius: 8px; background: var(--boop-sage); font-weight: 700; }
+@media (max-width: 520px) {
+  .boop-toybox.boop-app .craft-feedback-row .boop-board-roll-odds { display: none; }
+}
+@media (min-width: 900px) {
+  .craft-feedback-row { flex: 1 1 360px; justify-content: flex-end; }
+}
 .boop-arena {width:100%;max-width:1000px;margin:0 auto;padding:20px 16px 110px;box-sizing:border-box;color:#0b1230;}
 .boop-arena header {display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap;}
 .boop-arena h1 {font-size:36px;font-weight:900;}.boop-arena h2 {font-size:24px;font-weight:800;}.boop-arena h3 {font-size:28px;font-weight:850;}
