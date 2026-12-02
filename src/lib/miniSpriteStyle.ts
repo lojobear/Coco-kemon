@@ -1,4 +1,6 @@
-/** Slightly fuller, sharper 112px isometric furni output for newly generated art only.
+import { spriteStyleSize } from './spriteArtStyles';
+
+/** The established 112px Classic Boop canvas.
  * Cached images and user uploads remain untouched. */
 export const MINI_CANVAS_SIZE=112;
 export const MINI_FOOTPRINT_WIDTH=76;
@@ -117,5 +119,14 @@ export function composeMiniSpritePixels(pixels: Uint8ClampedArray, width: number
 export function composeStarterStylePixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   return composeSpritePixels(pixels, width, height, {
     size: 32, footprintWidth: 27, footprintHeight: 27, centerX: 16, bottom: 30, maxColors: 16,
+  });
+}
+
+export function composeFurniStylePixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const size = spriteStyleSize('furni');
+  const footprint = Math.round(size * 0.74);
+  return composeSpritePixels(pixels, width, height, {
+    size, footprintWidth: footprint, footprintHeight: footprint,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 64,
   });
 }

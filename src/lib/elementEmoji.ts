@@ -5,7 +5,7 @@ import { emojiKey } from './emojiGeometry';
 import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
-import { composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
+import { composeFurniStylePixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
 
 const ELEMENT_SPRITE_CACHE_PREFIX = 'pixelimage-v9-2p5d:';
 const LEGACY_NATIVE_IMAGE_V8_CACHE_PREFIX = 'pixelimage-v8:';
@@ -102,8 +102,10 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   sourceContext.imageSmoothingEnabled = false;
   sourceContext.clearRect(0, 0, sourceSize, sourceSize);
   sourceContext.drawImage(image, 0, 0, sourceSize, sourceSize);
-  if (typeof sourceContext.getImageData === 'function' && typeof sourceContext.putImageData === 'function') {
-    const sourcePixels = sourceContext.getImageData(0, 0, sourceSize, sourceSize);
+  const sourcePixels = typeof sourceContext.getImageData === 'function' && typeof sourceContext.putImageData === 'function'
+    ? sourceContext.getImageData(0, 0, sourceSize, sourceSize)
+    : undefined;
+  if (sourcePixels) {
     removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
     removeEdgeConnectedBackground(sourcePixels.data, sourceSize, sourceSize);
     removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
@@ -113,8 +115,6 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
 
   // Smooth styles keep the full-resolution alpha cutout, without pixel quantization.
   if (!isPixelSpriteStyle(style)) return source.toDataURL('image/png');
-  // New v19 generated art uses a 112px canvas, ~76px max silhouette,
-  // and up to 48 well-separated pixel colours for slightly finer details.
   // Process ONLY freshly generated art; saved/uploads keep their exact bytes.
   // Preserve pixel steps and use alpha-masked nearest-neighbour framing.
   const logicalSize = style === 'classic' ? MINI_CANVAS_SIZE : spriteStyleSize(style);
@@ -129,6 +129,17 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   // guard is a graceful fallback for test shims and older embedded browsers.
   if (typeof pixelContext.getImageData !== 'function' || typeof pixelContext.putImageData !== 'function'
       || typeof ImageData === 'undefined') return pixels.toDataURL('image/png');
+  if (style === 'furni' && sourcePixels) {
+    // Fit the keyed source directly to the final canvas so small parts survive one resample.
+    // Clean specks at the output scale, where the cleanup thresholds are defined.
+    const composed = composeFurniStylePixels(sourcePixels.data, sourceSize, sourceSize);
+    removeMagentaMask(composed, logicalSize, logicalSize);
+    tidyGeneratedSpritePixels(composed, logicalSize, logicalSize);
+    removeMagentaMask(composed, logicalSize, logicalSize);
+    assertTransparentSprite(composed, logicalSize, logicalSize);
+    pixelContext.putImageData(new ImageData(composed, logicalSize, logicalSize), 0, 0);
+    return pixels.toDataURL('image/png');
+  }
   const sampled = pixelContext.getImageData(0, 0, logicalSize, logicalSize);
   removeMagentaMask(sampled.data, logicalSize, logicalSize);
   tidyGeneratedSpritePixels(sampled.data, logicalSize, logicalSize);

@@ -22,8 +22,20 @@ test('default generation uses Isometric Furni and unknown styles are rejected', 
   assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'furni'));
   assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'furni');
   assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'furni');
-  assert.match(compactSchnellImagePrompt(buildSpritePrompt('Water')), /112x112/i);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
+  const full = buildSpritePrompt('Fire Truck', 'side-view', true);
+  const compact = compactSchnellImagePrompt(full);
+  for (const prompt of [full, compact]) {
+    assert.match(prompt, /160x160/);
+    assert.match(prompt, /stepped shadows and fine local-colour outlines/);
+    assert.match(prompt, /recognizable subject-specific parts/);
+    assert.match(prompt, /glass reflections/);
+    assert.match(prompt, /#FF00FF/);
+  }
+  assert.match(compact, /SHINY: change/);
+  assert.match(compact, /side-view/);
+  assert.ok(compact.length <= 2048);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),160);
+  assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);

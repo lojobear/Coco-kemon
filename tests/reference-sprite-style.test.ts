@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildSpritePrompt, SPRITE_ENGINE_VERSION } from '../server/emoji';
+import { buildSpritePrompt, LEGACY_FURNI_SPRITE_ENGINE_VERSION, SPRITE_ENGINE_VERSION } from '../server/emoji';
 import { compactSchnellImagePrompt } from '../server/gemini';
 import { BOOP_MINI_REFERENCE_PNG_BASE64, BOOP_MINI_REFERENCE_VERSION, miniSpriteReferenceBlob } from '../server/spriteReference';
 import { composeMiniSpritePixels, composeStarterStylePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT } from '../src/lib/miniSpriteStyle';
@@ -13,7 +13,8 @@ test('approved pixel-art reference remains intact but is never sent as model inp
   assert.equal(bytes.readUInt32BE(16),112);
   assert.equal(bytes.readUInt32BE(20),154);
   assert.equal((await miniSpriteReferenceBlob().arrayBuffer()).byteLength,bytes.length);
-  assert.equal(SPRITE_ENGINE_VERSION,`${BOOP_MINI_REFERENCE_VERSION}:furni`);
+  assert.equal(LEGACY_FURNI_SPRITE_ENGINE_VERSION,`${BOOP_MINI_REFERENCE_VERSION}:furni`);
+  assert.notEqual(SPRITE_ENGINE_VERSION, LEGACY_FURNI_SPRITE_ENGINE_VERSION);
 });
 
 test('Classic Boop retains its compact reference prompt when explicitly selected',()=>{

@@ -9,7 +9,11 @@ export const SPRITE_ART_STYLES = {
   micro: { label: 'Micro 8-bit', description: 'Tiny 32px icons with a restricted palette', prompt: '32x32 original 8-bit pixel inventory icon, 4–8 colours, bold clusters, minimal detail, no gradients or antialiasing.' },
   gameboy: { label: 'Monochrome Handheld', description: 'Four green-gray shades, retro handheld look', prompt: 'Original classic monochrome handheld game sprite, four distinct olive-green and charcoal shades, crisp 48x48 pixel grid, strong silhouette, no extra colours.' },
   advance: { label: 'GBA-style Pixel', description: 'Colourful 64px handheld RPG art', prompt: 'Original 64x64 handheld RPG inventory icon with a rich but limited palette, crisp local-colour outlines, readable clusters, vibrant highlights and stepped shadows.' },
-  furni: { label: 'Isometric Furni', description: 'Detailed 2:1 furniture-style pixel art', prompt: 'Original isometric 2:1 pixel furniture inventory sprite on a 112x112 canvas, clean geometric construction, precise local-colour outlines, lively distinct material palettes, compact silhouette, no floor tile.' },
+  furni: {
+    label: 'Isometric Furni',
+    description: 'Detailed 2:1 pixel art with distinct textures and material shading',
+    prompt: 'Original 2:1 isometric pixel art on a 160x160 canvas. Show clear top and side planes with upper-left lighting, stepped shadows and fine local-colour outlines. Keep the silhouette readable at thumbnail size. Draw 2–4 recognizable subject-specific parts in clear pixel clusters. Give each material its own shading, such as wood grain, metal rim highlights, or glass reflections. Use crisp hard-edged pixels, generous margins, and no gradients, noise, glow or base tile.',
+  },
   dungeon: { label: 'Dungeon RPG', description: 'Dark fantasy loot with dramatic highlights', prompt: 'Original dark fantasy dungeon loot pixel icon, deep cool shadows, bright metallic or magical highlights, strong silhouette, controlled 24-colour palette, sharp square pixels.' },
   cozy: { label: 'Cozy Farming Pixel', description: 'Warm, cheerful farming-game inventory art', prompt: 'Original cozy farming RPG inventory pixel art, warm cheerful colours, soft rounded pixel clusters, crisp brown or local-colour outlines, simple tactile material details.' },
   tactics: { label: 'Tactical Isometric', description: 'Detailed strategy-game miniature pixels', prompt: 'Original tactical RPG isometric pixel miniature, precise 3/4 perspective, richly detailed material clusters, crisp diagonal pixel stair-steps, restrained shadows, no base or terrain.' },
@@ -31,6 +35,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:112, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:160, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

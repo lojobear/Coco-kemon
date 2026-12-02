@@ -80,7 +80,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     const firstReply = await replies[0].json() as any;
     const secondReply = await replies[1].json() as any;
     assert.deepEqual(firstReply, secondReply);
-    assert.equal(firstReply.engineVersion, 'v19-crisp-isometric-furni:furni');
+    assert.equal(firstReply.engineVersion, 'v20-detailed-isometric-furni:furni');
     assert.equal(firstReply.style, 'furni');
     assert.equal(firstReply.provenance, 'gemini-native-image-pixel-art');
     assert.equal(firstReply.mimeType, 'image/png');
