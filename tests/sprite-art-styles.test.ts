@@ -25,16 +25,16 @@ test('default generation uses Isometric Furni and unknown styles are rejected', 
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /160x160/);
-    assert.match(prompt, /stepped shadows and fine local-colour outlines/);
-    assert.match(prompt, /recognizable subject-specific parts/);
-    assert.match(prompt, /glass reflections/);
+    assert.match(prompt, /64x64 game sprite/);
+    assert.match(prompt, /dark, stepped 1–2 pixel outline/);
+    assert.match(prompt, /chunky, connected pixel clusters/);
+    assert.match(prompt, /tight, subject-specific palette/);
     assert.match(prompt, /#FF00FF/);
   }
   assert.match(compact, /SHINY: change/);
   assert.match(compact, /side-view/);
   assert.ok(compact.length <= 2048);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),160);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),64);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);

@@ -54,21 +54,21 @@ test('nearest-neighbor postprocessing gives a larger bounded and crisp silhouett
   assert.ok(colors.size<=48);
 });
 
-test('new Furni sprites preserve finer color clusters with a centered transparent margin', () => {
+test('new Furni sprites use a compact palette and fill the 64px canvas with a clear margin', () => {
   const size = 256;
   const source = new Uint8ClampedArray(size * size * 4);
   for (let y = 16; y < 240; y++) for (let x = 16; x < 240; x++) {
     source.set([x, y, 95, 255], (y * size + x) * 4);
   }
   const output = composeFurniStylePixels(source, size, size);
-  assert.equal(output.length, 160 * 160 * 4);
-  assert.deepEqual(alphaBounds(output, 160, 160), {
-    left: 21, top: 21, right: 138, bottom: 138, width: 118, height: 118,
+  assert.equal(output.length, 64 * 64 * 4);
+  assert.deepEqual(alphaBounds(output, 64, 64), {
+    left: 5, top: 5, right: 58, bottom: 58, width: 54, height: 54,
   });
   const colors = new Set<number>();
   for (let i = 0; i < output.length; i += 4) {
     assert.ok(output[i + 3] === 0 || output[i + 3] === 255);
     if (output[i + 3]) colors.add((output[i] << 16) | (output[i + 1] << 8) | output[i + 2]);
   }
-  assert.equal(colors.size, 64);
+  assert.equal(colors.size, 40);
 });

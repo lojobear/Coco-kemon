@@ -124,9 +124,9 @@ export function composeStarterStylePixels(pixels: Uint8ClampedArray, width: numb
 
 export function composeFurniStylePixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   const size = spriteStyleSize('furni');
-  const footprint = Math.round(size * 0.74);
+  const footprint = Math.round(size * 0.84);
   return composeSpritePixels(pixels, width, height, {
     size, footprintWidth: footprint, footprintHeight: footprint,
-    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 64,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 40,
   });
 }
