@@ -17,11 +17,11 @@ test('explicit styles keep subject and survive compact fallback', () => {
     }
   }
 });
-test('default generation uses Isometric Furni and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'furni');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'furni'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'furni');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'furni');
+test('default generation uses Tactical Isometric and unknown styles are rejected', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'tactics');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'tactics'));
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'tactics');
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'tactics');
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
@@ -34,7 +34,7 @@ test('default generation uses Isometric Furni and unknown styles are rejected', 
   assert.match(compact, /SHINY: change/);
   assert.match(compact, /side-view/);
   assert.ok(compact.length <= 2048);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),64);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),128);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
