@@ -25,10 +25,10 @@ test('default generation uses Tactical Isometric and unknown styles are rejected
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /64x64 game sprite/);
-    assert.match(prompt, /dark, stepped 1–2 pixel outline/);
-    assert.match(prompt, /chunky, connected pixel clusters/);
-    assert.match(prompt, /tight, subject-specific palette/);
+    assert.match(prompt, /tactical RPG isometric pixel miniature/);
+    assert.match(prompt, /precise 3\/4 perspective/);
+    assert.match(prompt, /richly detailed material clusters/);
+    assert.match(prompt, /crisp diagonal pixel stair-steps/);
     assert.match(prompt, /#FF00FF/);
   }
   assert.match(compact, /SHINY: change/);
