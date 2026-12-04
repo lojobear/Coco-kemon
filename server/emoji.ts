@@ -4,7 +4,7 @@ import { emojiKey } from '../src/lib/emojiGeometry.js';
 import { cachedWork } from './persistentCache.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
 import { BOOP_SPRITE_ART_STYLE, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
-import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
+import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
 import { BOOP_MINI_REFERENCE_VERSION } from './spriteReference.js';
 
 export const SPRITE_ENGINE_VERSION = 'v22-tactical-isometric:tactics';
@@ -18,11 +18,15 @@ export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:ta
 type ImageGenerator = (prompt: string) => Promise<GeminiImageResult>;
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
+  const pixel = isPixelSpriteStyle(style);
   return [
-    style === 'classic' ? `Create one premium pixel-art inventory sprite for this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
+    pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
     style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nThis art direction replaces all default pixel-art styling. One isolated object centered with generous margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
     `SUBJECT DESIGN: ${spriteSubjectDirection(key)}`,
     `SUBJECT-BASED PALETTE: ${spriteColorDirection(key)}`,
+    pixel ? `DESIGN BRIEF: Keep the subject's authentic silhouette, proportions, functional construction and defining features. For a hybrid, integrate the secondary concept into the primary subject through believable materials, surface finishes, colours and small accents rather than attaching unrelated props. Give each material its own intentional colour placement and texture: stepped metallic reflections, tight square clusters for fabric or organic surfaces, distinct seams, edges, joints and tiny functional details wherever appropriate. Match detail density to the selected style; never sacrifice inventory-icon readability. No gratuitous rainbow glow.` : '',
+    pixel ? `RENDER: One coherent subject in a three-quarter view where appropriate, showing depth and structure. Use a crisp ${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid, enlarged with nearest-neighbour scaling. Draw deliberate square pixel clusters, stepped highlights and shadows, sharp edges and a readable silhouette; no smooth gradients or antialiasing.` : '',
+    pixel ? 'OUTPUT: Square transparent PNG, whole subject in frame with clear margins. No backdrop, pedestal, cast shadow, unrelated props or caption. For generators without native alpha, use only uniform #FF00FF chroma for removal; never leave magenta in the final sprite.' : '',
     shiny
       ? [
         'SHINY / ALTERNATE COLORWAY: This is a RARE SHINY variant of the SAME item, not a different subject.',

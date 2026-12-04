@@ -399,7 +399,7 @@ async function normalizeWorkersImagePayload(payload: any): Promise<{ data: strin
 export function compactSchnellImagePrompt(prompt: string): string {
   const artStyle = readPromptArtStyle(prompt);
   const firstLine = prompt.split('\n', 1)[0]?.trim() || '';
-  const subject = (firstLine.startsWith('Create one premium pixel-art inventory sprite for this exact subject:') || firstLine.startsWith('Create one premium inventory sprite for this exact subject:'))
+  const subject = (firstLine.startsWith('Create a highly detailed 2.5D pixel sprite of this exact subject:') || firstLine.startsWith('Create one premium pixel-art inventory sprite for this exact subject:') || firstLine.startsWith('Create one premium inventory sprite for this exact subject:'))
     ? firstLine.slice(0, 400)
     : `Create one pixel-art inventory sprite of: ${JSON.stringify(prompt.slice(0, 180))}.`;
   const rerollToken = prompt.match(/Variation token: ([^\n]+)\./)?.[1]?.slice(0, 100);
@@ -410,6 +410,7 @@ export function compactSchnellImagePrompt(prompt: string): string {
   const concise = [
     subject,
     artStyle !== 'classic' ? `ART DIRECTION: ${styleDirection(artStyle)}. One isolated object centered with generous margins on solid #FF00FF magenta background; no floor, text, scene, frame or cast shadow.` : '',
+    prompt.includes('DESIGN BRIEF:') ? 'Preserve authentic shape and functional anatomy; integrate hybrid cues through materials and accents, not unrelated props. Three-quarter view where appropriate; stepped reflections, square texture clusters, crisp edges, nearest-neighbour pixels, readable at inventory size. Square transparent PNG, entire subject in frame; no pedestal or caption.' : '',
     subjectDesign ? `RECOGNIZABLE SUBJECT, NOT GEOMETRIC PLACEHOLDER: ${subjectDesign}` : '',
     paletteLine ? `Distinct subject material colours: ${paletteLine}` : '',
     rerollToken ? `Reroll variant ${rerollToken}: change angle, pose or silhouette; preserve subject identity.` : '',

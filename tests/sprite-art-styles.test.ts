@@ -7,6 +7,12 @@ test('explicit styles keep subject and survive compact fallback', () => {
   for (const style of Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]) {
     const prompt = buildSpritePrompt('Treasure Chest', 'style-test', false, style);
     assert.match(prompt, /Treasure Chest/);
+    if (isPixelSpriteStyle(style)) {
+      assert.match(prompt, /highly detailed 2\.5D pixel sprite/);
+      assert.match(prompt, new RegExp(`${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid`));
+      assert.match(prompt, /Square transparent PNG/);
+      assert.match(prompt, /nearest-neighbour scaling/);
+    }
     assert.equal(readPromptArtStyle(prompt), style);
     const compact = compactSchnellImagePrompt(prompt);
     assert.match(compact, /Treasure Chest/);
