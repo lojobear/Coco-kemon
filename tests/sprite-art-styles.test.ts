@@ -31,9 +31,9 @@ test('default generation uses Tactical Isometric and unknown styles are rejected
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /tactical RPG isometric pixel miniature/);
-    assert.match(prompt, /precise 3\/4 perspective/);
-    assert.match(prompt, /richly detailed material clusters/);
+    assert.match(prompt, /named subject as detailed pixel art/);
+    assert.match(prompt, /3\/4 view when it helps show the actual form/);
+    assert.match(prompt, /deliberate colour clusters/);
     assert.match(prompt, /crisp diagonal pixel stair-steps/);
     assert.match(prompt, /#FF00FF/);
   }
@@ -62,12 +62,16 @@ test('subject shape takes precedence in full and fallback image prompts', () => 
     const full = buildSpritePrompt(name);
     for (const prompt of [full, compactSchnellImagePrompt(full)]) {
       assert.match(prompt, /SHAPE PRIORITY: Build the silhouette from the named subject/);
-      assert.match(prompt, /Avoid generic beveled bars, slabs, tiles and diorama bases unless that shape defines the subject/);
-      assert.match(prompt, /mechanical seams only where they belong to the subject/);
+      assert.match(prompt, /Keep the same natural material across adjoining faces/);
+      assert.match(prompt, /real outline and proportions on every side/);
       assert.match(prompt, /foods edible surfaces|edible surfaces for foods/);
       assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('ART DIRECTION:'));
     }
   }
+
+  const fruit = buildSpritePrompt('Pear Slice');
+  assert.match(fruit, /natural flesh, peel and seed colours/);
+  assert.match(compactSchnellImagePrompt(fruit), /flesh and peel around the sides/);
 
   const longName = `Glassblowing ${'x'.repeat(147)}`;
   for (const style of ['tactics', 'classic', 'furni'] as const) {

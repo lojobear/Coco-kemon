@@ -16,7 +16,7 @@ export const BOOP_SPRITE_STYLE_COMPACT = [
  'Solid #FF00FF magenta background for transparent cutout; no floor, scenery, cast shadow, text or frame.'
 ].join('\n');
 
-export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Keep its recognizable outline, proportions and natural materials. Avoid generic beveled bars, slabs, tiles and diorama bases unless that shape defines the subject. Use gears, casing, ports and mechanical seams only where they belong to the subject.';
+export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Follow its real outline and proportions on every side. Keep the same natural material across adjoining faces unless the subject actually has a material boundary. Use a subject-defined silhouette with no display base.';
 
 /**
  * Translate actions, abstract concepts and unusual discoveries into a specific
@@ -60,6 +60,8 @@ const PALETTE_RULES: Array<{ matches: RegExp; direction: string }> = [
     direction: 'Magical/crystalline: rich saturated purple, sapphire, fuchsia, turquoise or bright gemstone hues with clean angular facets; no brown by default.' },
   { matches: /\b(?:berry|cherry|strawberry|apple|tomato|heart|rose|pepper)\b/i,
     direction: 'Fruit or red-flower elements: glossy cherry red, coral, ruby or leaf green with light peach highlights; never beige by default.' },
+  { matches: /\b(?:fruit|pears?|peach|plum|banana|melon|avocado|pineapple|citrus|grape|kiwi|mango|papaya|guava)\b/i,
+    direction: 'Use the fresh fruit’s natural flesh, peel and seed colours. Shade the same flesh and peel around the sides, including any visible cut surface.' },
   { matches: /\b(?:metal|steel|iron|chrome|silver|aluminum|aluminium|glass|mirror|ceramic)\b/i,
     direction: 'Metal, glass and ceramics: pale silver, blue-gray, turquoise or clean white highlights appropriate to the actual material, not a brown tint.' },
   { matches: /\b(?:bread|toast|burger|steak|chocolate|wood|treehouse|oak|log|leather|coffee|biscuit)\b/i,
@@ -84,5 +86,5 @@ export function spriteColorDirection(name: string): string {
   let hash = 2166136261;
   for (const char of normalized) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   const palette = INVENTED_PALETTES[(hash >>> 0) % INVENTED_PALETTES.length];
-  return `For an invented or ambiguous concept, choose the object's natural palette first; use ${palette} as a distinct accent only if it suits the subject. Do NOT make it brown by default.`;
+  return `For a recognizable subject, keep its real colours on every visible face. Only for a wholly invented subject, use ${palette} if it suits the material.`;
 }
