@@ -23,7 +23,9 @@ import { buildDiscoveryFamily } from '../lib/discoveryFamily';
 import { fileToSprite, persistSpriteEdit } from '../lib/customSpriteUpload';
 import type { Material, Oddkin } from '../types';
 import { ExplorerQuests } from './ExplorerQuests';
+import './sprite-turntable.css';
 
+const SpriteTurntable = lazy(() => import('./SpriteTurntable'));
 const LegacyArchive = lazy(() => import('./ArchiveView').then(m=>({default:m.ArchiveView})));
 type AlbumTab = 'album'|'sets'|'quests'|'room'|'foundry';
 const STICKER_PAGE_SIZE = 72;
@@ -82,6 +84,8 @@ export function CollectionAlbum({
   const [spriteUploading,setSpriteUploading]=useState(false);
   const [spriteUploadStatus,setSpriteUploadStatus]=useState('');
   const spriteUploadRef=useRef<HTMLInputElement>(null);
+  const spinSource = useRef<HTMLDivElement>(null);
+  const [spinTarget, setSpinTarget] = useState<{id: string; variant: CollectorVariant; image: HTMLImageElement | null} | null>(null);
   const pendingSpriteTarget=useRef<{id:string;name:string}|null>(null);
   const {setActiveTab, materials, oddkinCollection, exportSaveData, importSaveData}=useGame();
   // Recover real Foundry art for an older Craft discovery lacking a sprite.
@@ -282,6 +286,8 @@ export function CollectionAlbum({
   const descendants=(item:InfiniteElement)=>catalog.filter(e=>
     (e.recipeHistory||[]).some(r=>[r.first,r.second].some(n=>n.trim().toLowerCase()===item.name.trim().toLowerCase()))).slice(0,12);
 
+  const spinning = Boolean(selected && spinTarget?.id === selected.id && spinTarget.variant === viewVariant);
+  useEffect(() => { setSpinTarget(null); }, [selected?.id, viewVariant]);
   return <CraftSprites.Provider value={custom}>
     <section className="boop-album-page">
       <header className="boop-album-header">
@@ -412,9 +418,16 @@ export function CollectionAlbum({
       <section className="boop-album-detail" role="dialog" aria-modal="true" aria-label={`${selected.name} collectible details`} onClick={e=>e.stopPropagation()}>
         <button className="boop-album-close" aria-label="Close details" onClick={()=>setSelected(null)}><X size={21}/></button>
         <div className="boop-album-detail-hero">
-          <CollectibleArt item={selected} variant={viewVariant} animateStarter/>
+          <div ref={spinSource} style={{display:'contents'}}><CollectibleArt item={selected} variant={viewVariant} animateStarter={!spinning}/></div>
           <div><span className="boop-album-kicker">COLLECTION STICKER</span><h2>{selected.name}</h2><p>{selected.explanation||'A curious new object for your collection.'}</p><RarityBadges item={selected}/></div>
         </div>
+        <button type="button" className="boop-spin-toggle" aria-expanded={spinning}
+          onClick={()=>setSpinTarget(spinning ? null : {id:selected.id, variant:viewVariant, image:spinSource.current?.querySelector('img') ?? null})}>
+          {spinning?'Close 3D preview':'Spin in 3D'}
+        </button>
+        {spinning && <Suspense fallback={<p role="status">Opening 3D preview…</p>}>
+          <SpriteTurntable image={spinTarget?.image ?? null} name={selected.name}/>
+        </Suspense>}
         <div className="boop-collection-sprite-tools">
           <button type="button" className="boop-collection-replace" disabled={spriteUploading}
             onClick={()=>openSpritePicker(selected)}><Upload size={17}/>{spriteUploading?'Saving artwork…':'Replace sprite'}</button>
