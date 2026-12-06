@@ -56,3 +56,26 @@ test('pixel-first menu has seventeen pixel styles and three smooth experiments',
  assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,3);
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });
+
+test('subject shape takes precedence in full and fallback image prompts', () => {
+  for (const name of ['Mushroom', 'Power Drill', 'Gold Ingot']) {
+    const full = buildSpritePrompt(name);
+    for (const prompt of [full, compactSchnellImagePrompt(full)]) {
+      assert.match(prompt, /SHAPE PRIORITY: Build the silhouette from the named subject/);
+      assert.match(prompt, /Avoid generic beveled bars, slabs, tiles and diorama bases unless that shape defines the subject/);
+      assert.match(prompt, /mechanical seams only where they belong to the subject/);
+      assert.match(prompt, /foods edible surfaces|edible surfaces for foods/);
+      assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('ART DIRECTION:'));
+    }
+  }
+
+  const longName = `Glassblowing ${'x'.repeat(147)}`;
+  for (const style of ['tactics', 'classic', 'furni'] as const) {
+    const compact = compactSchnellImagePrompt(buildSpritePrompt(longName, 'a'.repeat(64), true, style));
+    assert.ok(compact.length <= 2048);
+    assert.match(compact, /#FF00FF/);
+    assert.match(compact, /metal blowpipe/);
+    assert.match(compact, /SHINY: change/);
+    assert.match(compact, /Reroll variant/);
+  }
+});

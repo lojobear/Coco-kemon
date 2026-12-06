@@ -406,16 +406,18 @@ export function compactSchnellImagePrompt(prompt: string): string {
   const isShiny = /SHINY \/ ALTERNATE COLORWAY/.test(prompt);
   const paletteLine = prompt.match(/^SUBJECT-BASED PALETTE:\s*(.+)$/m)?.[1]?.slice(0, 350);
   const subjectDesign = prompt.match(/^SUBJECT DESIGN:\s*(.+)$/m)?.[1]?.slice(0, 620);
+  const shapePriority = prompt.match(/^SHAPE PRIORITY: .+$/m)?.[0];
 
   const concise = [
     subject,
-    artStyle !== 'classic' ? `ART DIRECTION: ${styleDirection(artStyle)}. One isolated object centered with generous margins on solid #FF00FF magenta background; no floor, text, scene, frame or cast shadow.` : '',
-    prompt.includes('DESIGN BRIEF:') ? 'Preserve authentic shape and functional anatomy; integrate hybrid cues through materials and accents, not unrelated props. Three-quarter view where appropriate; stepped reflections, square texture clusters, crisp edges, nearest-neighbour pixels, readable at inventory size. Square transparent PNG, entire subject in frame; no pedestal or caption.' : '',
+    shapePriority,
+    artStyle === 'classic' ? BOOP_SPRITE_STYLE_COMPACT
+      : `ART DIRECTION: ${styleDirection(artStyle)}. One isolated subject on solid #FF00FF with clear margins; no floor, text, scene, frame or cast shadow.`,
+    isShiny ? 'SHINY: change the surface pigments to a distinct colourway while keeping the same silhouette and parts.' : '',
+    rerollToken ? `Reroll variant ${rerollToken}: change angle or pose; preserve subject identity.` : '',
     subjectDesign ? `RECOGNIZABLE SUBJECT, NOT GEOMETRIC PLACEHOLDER: ${subjectDesign}` : '',
+    prompt.includes('DESIGN BRIEF:') ? 'Give foods edible surfaces and living things natural contours. Use subject-appropriate textures and crisp pixels.' : '',
     paletteLine ? `Distinct subject material colours: ${paletteLine}` : '',
-    rerollToken ? `Reroll variant ${rerollToken}: change angle, pose or silhouette; preserve subject identity.` : '',
-    isShiny ? 'SHINY: change the actual surface pigments to a clearly different colourway while preserving object shape, bold stepped outlines and the identical item silhouette, not merely adding glitter.' : '',
-    artStyle === 'classic' ? BOOP_SPRITE_STYLE_COMPACT : '',
   ].filter(Boolean).join('\n');
   return concise.slice(0, 2048);
 }

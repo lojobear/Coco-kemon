@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { getPersistentCacheBinding } from './cacheBinding.js';
 import { readPersistentJson, cachedWork } from './persistentCache.js';
-import { buildSpritePrompt, SPRITE_ENGINE_VERSION, BOLD_FURNI_SPRITE_ENGINE_VERSION, DETAILED_FURNI_SPRITE_ENGINE_VERSION, LEGACY_FURNI_SPRITE_ENGINE_VERSION, CLASSIC_SPRITE_ENGINE_VERSION, STARTER_PIXEL_SPRITE_ENGINE_VERSION, TACTICAL_SPRITE_ENGINE_VERSION } from './emoji.js';
+import { buildSpritePrompt, SPRITE_ENGINE_VERSION, PREVIOUS_TACTICAL_SPRITE_ENGINE_VERSION, BOLD_FURNI_SPRITE_ENGINE_VERSION, DETAILED_FURNI_SPRITE_ENGINE_VERSION, LEGACY_FURNI_SPRITE_ENGINE_VERSION, CLASSIC_SPRITE_ENGINE_VERSION, STARTER_PIXEL_SPRITE_ENGINE_VERSION, TACTICAL_SPRITE_ENGINE_VERSION } from './emoji.js';
 import { DEFAULT_SPRITE_ART_STYLE } from '../src/lib/spriteArtStyles.js';
 import { findRecoveryArt, serverSpriteKey } from './spriteRecovery.js';
 import { generateBloopImage, type GeminiImageResult } from './gemini.js';
@@ -79,6 +79,7 @@ export function registerBloopRoutes(app:Express){
     try{
       for (const [version, style] of [
         [SPRITE_ENGINE_VERSION, DEFAULT_SPRITE_ART_STYLE],
+        [PREVIOUS_TACTICAL_SPRITE_ENGINE_VERSION, 'tactics'],
         [BOLD_FURNI_SPRITE_ENGINE_VERSION, 'furni'],
         [DETAILED_FURNI_SPRITE_ENGINE_VERSION, 'furni'],
         [LEGACY_FURNI_SPRITE_ENGINE_VERSION, 'furni'],

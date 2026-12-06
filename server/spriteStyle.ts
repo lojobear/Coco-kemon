@@ -16,6 +16,8 @@ export const BOOP_SPRITE_STYLE_COMPACT = [
  'Solid #FF00FF magenta background for transparent cutout; no floor, scenery, cast shadow, text or frame.'
 ].join('\n');
 
+export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Keep its recognizable outline, proportions and natural materials. Avoid generic beveled bars, slabs, tiles and diorama bases unless that shape defines the subject. Use gears, casing, ports and mechanical seams only where they belong to the subject.';
+
 /**
  * Translate actions, abstract concepts and unusual discoveries into a specific
  * visual subject before asking an image model to draw the sprite.
@@ -37,7 +39,7 @@ export function spriteSubjectDirection(name: string): string {
     return 'Depict identifiable food ingredients or a complete plated meal and its container. Show actual recognizable food, contrasting textures and distinct components. A flat generic diamond is unacceptable.';
   if (/\b(?:dream|memory|emotion|energy|knowledge|idea|thought|time|sound)\b/i.test(value))
     return 'This is an ABSTRACT IDEA. Choose an iconic pictorial metaphor with recognizably shaped real objects (e.g. hourglass for time, cassette or bell for sound, book with luminous pages for knowledge), not a cube, blob, plate, diamond or invented geometric token.';
-  return 'Choose a concrete recognizable physical silhouette corresponding to the NAME, not a generic isometric cube, plate, block, prism, box, diamond or single flat geometric icon. Invent the smallest specific visual metaphor if the name is abstract.';
+  return 'Choose a concrete shape recognizable by its outline alone. For a compound name, start with the silhouette of the main object or creature and adapt it to the modifier. For abstract names, choose one recognizable physical metaphor.';
 }
 
 /**
@@ -68,7 +70,7 @@ const INVENTED_PALETTES = [
   'Distinct coral-pink and vivid raspberry with a warm cream highlight',
   'Distinct electric indigo and violet with light lilac highlights',
   'Distinct jade green and chartreuse with a cool ivory highlight',
-  'Distinct cobalt blue and golden yellow with clean silver accents',
+  'Distinct cobalt blue and golden yellow with light cream accents',
   'Distinct fresh turquoise and tomato-red with light sky-blue accents',
   'Distinct rosy magenta and pale blue with cool pearl highlights',
   'Distinct ultramarine and mint green with white highlights',
