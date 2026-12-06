@@ -3,7 +3,7 @@ import { BoopOrders, useOrderSnapshot } from './BoopOrders';
 import { SavedBoardsDialog } from './SavedBoardsDialog';
 import { initialSavedBoards, type SavedBoards } from '../lib/savedBoards';
 import { readSavedBoards, saveSavedBoards, commitSavedBoards, waitForLocalSave } from '../lib/saveData';
-import { withoutUnpinnedInputs, pinnedResultPosition } from '../lib/boardPins';
+import { withoutUnpinnedInputs, craftResultPosition } from '../lib/boardPins';
 import { chooseRandomProcess } from '../lib/randomProcess';
 import { readCraftPreferences, saveCraftPreferences } from '../lib/craftPreferences';
 import { displayConceptName } from '../lib/conceptMeaning';
@@ -401,6 +401,20 @@ export function InfiniteCraftView() {
       clientHeight: viewport.clientHeight / zoom,
     } : null;
   };
+  const resultPlacement = () => {
+    const view = currentWorldViewport();
+    const screenWidth = window.innerWidth;
+    // Match the Craft tile breakpoints. Layout sizes ignore the pop-in/hover transforms.
+    const width = Math.min(spawnTileMaxWidth, screenWidth <= 360 ? 120 : screenWidth >= 700 ? 156 : 136);
+    const height = screenWidth >= 700 ? 132 : 120;
+    const sizes = new Map<string, {width:number;height:number}>();
+    canvasRef.current?.querySelectorAll<HTMLElement>('[data-craft-instance]').forEach(node => {
+      if (node.dataset.craftInstance && node.offsetWidth && node.offsetHeight)
+        sizes.set(node.dataset.craftInstance,{width:node.offsetWidth,height:node.offsetHeight});
+    });
+    return (preferred:{x:number;y:number}, remaining:readonly CanvasItem[]) =>
+      craftResultPosition(preferred,remaining.map(tile=>({...tile,...sizes.get(tile.instanceId)})),{width,height},view);
+  };
   const setZoomPreservingCenter = (value:number) => {
     const next=clampBoardZoom(value),prior=zoomRef.current;
     if(next===prior)return;
@@ -706,9 +720,10 @@ export function InfiniteCraftView() {
         haptics.lightTap();
       }
 
+      const placeResult = resultPlacement();
       setCanvasItems(prev => {
-        const filtered = withoutUnpinnedInputs(prev,[itemA.idA,itemB.idB].filter((id):id is string=>Boolean(id)));
-        return [...filtered, { instanceId: `fusion-${Date.now()}-${Math.random()}`, name: cleanName, emoji: emoji || '✨', ...pinnedResultPosition({x:targetX,y:targetY},filtered), isNew, isShiny: isShinyEncounter }];
+        const filtered = withoutUnpinnedInputs<CanvasItem>(prev,[itemA.idA,itemB.idB].filter((id):id is string=>Boolean(id)));
+        return [...filtered, { instanceId: `fusion-${Date.now()}-${Math.random()}`, name: cleanName, emoji: emoji || '✨', ...placeResult({x:targetX,y:targetY},filtered), isNew, isShiny: isShinyEncounter }];
       });
       setCrucibleSlotA(null);
       setCrucibleSlotB(null);
@@ -1114,10 +1129,11 @@ export function InfiniteCraftView() {
       const item = result.craftResult || saved;
       const emoji = item?.emoji || '✨';
       if (item) setLastResult({ ...item, isNew: result.isNew });
+      const placeResult = resultPlacement();
       setCanvasItems(previous => {
-        const remaining=withoutUnpinnedInputs(previous,selected.map(input=>input.instanceId));
+        const remaining=withoutUnpinnedInputs<CanvasItem>(previous,selected.map(input=>input.instanceId));
         return [...remaining,{instanceId:`procedure-${Date.now()}`,name,emoji,isShiny:item?.isShiny,
-          ...pinnedResultPosition(selected[0],remaining)}];
+          ...placeResult(selected[0],remaining)}];
       });
       setSelectedCanvasId(null); setSecondSelectedCanvasId(null);
       setSpawnToast(`${activeProcedure.name}: ${name}. ${result.explanation}`);

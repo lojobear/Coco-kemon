@@ -9,3 +9,4 @@
 .boop-turntable-controls{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin-top:.6rem}
 .boop-turntable-controls button,.boop-spin-toggle{min-height:44px;min-width:44px;padding:.38rem .7rem;border-radius:.55rem;border:1px solid currentColor;font:inherit;font-size:.83rem}
 .boop-turntable-controls button[aria-pressed=true],.boop-spin-toggle[aria-expanded=true]{background:#2456da;color:#fff;border-color:#2456da}
+.boop-turntable-controls button,.boop-spin-toggle{touch-action:manipulation}

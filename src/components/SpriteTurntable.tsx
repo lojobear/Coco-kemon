@@ -4,6 +4,31 @@ import { createSpriteTurntable, spriteMeshFromImage } from '../lib/spriteTurntab
 const START = { yaw: .32, tilt: .16, zoom: .93 };
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+/** Some mobile browsers omit the synthetic click immediately after a captured
+ * canvas drag. Handle an unmoved touch release, retaining native keyboard/mouse clicks. */
+function TurntableButton({activate, ...props}: Omit<React.ComponentProps<'button'>, 'onClick'> & {activate:()=>void}) {
+  const touch = useRef<{id:number;x:number;y:number}|null>(null);
+  const handled = useRef(false);
+  return <button type="button" {...props}
+    onPointerDown={event=>{
+      handled.current=false;
+      touch.current=event.isPrimary&&event.pointerType==='touch'
+        ?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+    }}
+    onPointerCancel={()=>{touch.current=null;}}
+    onPointerUp={event=>{
+      const start=touch.current;touch.current=null;
+      if(!start||start.id!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)>12)return;
+      const box=event.currentTarget.getBoundingClientRect();
+      if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)return;
+      handled.current=true;activate();
+    }}
+    onClick={event=>{
+      if(event.detail>0&&handled.current){handled.current=false;return;}
+      activate();
+    }}/>;
+}
+
 export default function SpriteTurntable({ image, name }: { image: HTMLImageElement | null; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pose = useRef({ ...START });
@@ -93,17 +118,22 @@ export default function SpriteTurntable({ image, name }: { image: HTMLImageEleme
           pose.current.tilt=clamp(pose.current.tilt+(e.clientY-d.y)*.009,-.8,.8);
           d.x=e.clientX;d.y=e.clientY;repaint.current();
         }}
+        onPointerUp={e=>{
+          if (drag.current?.id!==e.pointerId) return;
+          drag.current=null;
+          if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+        }}
         onLostPointerCapture={()=>{drag.current=null;}}
         onPointerCancel={()=>{drag.current=null;}}/>
       {state && <div role="status" className="boop-turntable-message">{state}</div>}
     </div>
     {ready && <div className="boop-turntable-controls" aria-label="3D preview controls">
-      <button type="button" aria-pressed={spin} onClick={()=>setSpin(v=>!v)}>Auto-spin</button>
-      <button type="button" aria-label="Rotate left" onClick={()=>yaw(-.28)}>←</button>
-      <button type="button" aria-label="Rotate right" onClick={()=>yaw(.28)}>→</button>
-      <button type="button" aria-label="Zoom out" onClick={()=>zoom(-.16)}>−</button>
-      <button type="button" aria-label="Zoom in" onClick={()=>zoom(.16)}>+</button>
-      <button type="button" onClick={()=>{pose.current={...START};repaint.current();}}>Reset view</button>
+      <TurntableButton aria-pressed={spin} activate={()=>setSpin(v=>!v)}>Auto-spin</TurntableButton>
+      <TurntableButton aria-label="Rotate left" activate={()=>yaw(-.28)}>←</TurntableButton>
+      <TurntableButton aria-label="Rotate right" activate={()=>yaw(.28)}>→</TurntableButton>
+      <TurntableButton aria-label="Zoom out" activate={()=>zoom(-.16)}>−</TurntableButton>
+      <TurntableButton aria-label="Zoom in" activate={()=>zoom(.16)}>+</TurntableButton>
+      <TurntableButton activate={()=>{setSpin(false);pose.current={...START};repaint.current();}}>Reset view</TurntableButton>
     </div>}
   </section>;
 }
