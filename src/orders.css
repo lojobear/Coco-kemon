@@ -34,3 +34,26 @@
  .boop-orders-trigger>.boop-orders-mobile-count{display:inline;margin:0;color:#8de4b9;}
  .boop-orders-trigger>.boop-orders-mobile-count:empty{display:none;}
 }
+
+.boop-order-sections { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.boop-order-sections button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 0 auto;
+  min-height: 44px; padding: 6px 10px; border: 1px solid var(--boop-line); border-radius: 10px;
+  color: var(--boop-ink); font-size: 13px; font-weight: 750;
+}
+.boop-order-sections button[aria-pressed="true"] {
+  background: var(--boop-forest); border-color: var(--boop-forest); color: white;
+}
+.boop-order-sections button small {
+  min-width: 20px; padding: 1px 4px; border-radius: 99px; background: var(--boop-surface);
+  color: var(--boop-ink); text-align: center;
+}
+.boop-order-schedule {
+  padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--boop-line); border-radius: 14px;
+  background: color-mix(in srgb, var(--boop-surface) 92%, var(--boop-forest));
+}
+.boop-order-schedule h3 { font-size: 17px; font-weight: 800; }
+.boop-order-schedule p { margin: 4px 0; }
+.boop-order-complete { display: flex; align-items: center; gap: 8px; font-weight: 750; }
+.boop-order-reward, .boop-orders-balance { color: var(--boop-ink); }
+#boop-app[data-palette="white"] .boop-orders-success { color: #216146 !important; }

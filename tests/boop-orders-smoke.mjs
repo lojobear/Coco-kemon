@@ -13,9 +13,10 @@ try{for(const width of [320,412,1440]){
   localStorage.setItem('coco_kemon_save_v2',JSON.stringify({version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},crafting,economy:{version:1,coins:10,sold:{}}}));
  });
  await page.goto(craftEntryURL(process.env.BOOP_BASE_URL||'http://127.0.0.1:3000'),{waitUntil:'networkidle'});
- const trigger=page.locator('.boop-orders-trigger');await trigger.waitFor();await page.waitForFunction(()=>document.querySelector('.boop-orders-trigger')?.textContent.includes('3 ready to deliver'));
+ const trigger=page.locator('.boop-orders-trigger');await trigger.waitFor();await page.waitForFunction(()=>/[1-9]\d* ready to deliver/.test(document.querySelector('.boop-orders-trigger')?.textContent ?? ''));
  await trigger.click();const dialog=page.getByRole('dialog',{name:'Boop Orders',exact:true});await dialog.waitFor();
  assert.equal(await dialog.locator('.boop-order-card').count(),3);
+ assert.match(await dialog.getByRole('button',{name:/^Regular/}).innerText(),/3/);
  const bounds=await dialog.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1);
  await page.screenshot({path:`${output}/orders-entry-${width}.png`});
  await dialog.locator('.boop-order-card').filter({hasText:'Sleepy astronaut'}).getByRole('button',{name:'Deliver copy',exact:true}).click();

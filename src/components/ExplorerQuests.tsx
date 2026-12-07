@@ -4,6 +4,7 @@ import { earnedDiscoveries, explorerQuests } from '../lib/explorerProgress';
 import { getCollectionStats } from '../lib/elementStats';
 import type { InfiniteElement } from '../lib/infiniteCraftData';
 import { readEconomy } from '../lib/saveData';
+import { orderDeliveryCount } from '../lib/orderProgress';
 
 export function ExplorerQuests({ elements, goldPages, onCraft }: {
   elements: InfiniteElement[];
@@ -22,7 +23,7 @@ export function ExplorerQuests({ elements, goldPages, onCraft }: {
   }, []);
   const discoveries = useMemo(() => earnedDiscoveries(elements), [elements]);
   const totals = useMemo(() => getCollectionStats(elements), [elements]);
-  const orders = readEconomy().orders?.cycles.reduce((sum, count) => sum + count, 0) ?? 0;
+  const orders = orderDeliveryCount(readEconomy().orders);
   const groups = explorerQuests(discoveries, {
     crafts: totals.totalCrafts, recipes: totals.uniqueRecipes, goldPages, orders,
   });
