@@ -43,6 +43,12 @@ defined in `wrangler.jsonc`. That object serializes image-neuron reservations
 across simultaneous Worker requests. The prior day's KV values are read during
 migration so switching ledgers does not grant extra allowance mid-day.
 
+Boop reserves **104.2 neurons** for the current FLUX.2 Klein request and
+**326.4 neurons** for the eight-step FLUX.1 Schnell fallback. These estimates match
+the production Workers AI meter observed on December 8, 2026. Each retry reserves
+its own estimate before inference. Existing reservations are carried forward until
+the next midnight UTC reset.
+
 **On first release only:** Cloudflare's `wrangler versions upload` preview
 command cannot apply a new Durable Object migration. An authorized operator
 must run `npx wrangler deploy` once with the approved commit to apply migration

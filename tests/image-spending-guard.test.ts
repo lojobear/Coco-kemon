@@ -5,7 +5,8 @@ import { setPersistentCacheBinding } from '../server/cacheBinding';
 import { setImageBudgetBinding } from '../server/imageBudgetBinding';
 import { BoopImageBudgetLedger } from '../server/imageBudgetLedger';
 import { BOOP_DAILY_IMAGE_NEURON_LIMIT, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_8STEP_NEURONS, ImageBudgetExceeded, reserveFreeImageNeurons, getImageNeuronsUsed, utcBudgetDay } from '../server/imageSpendingGuard';
-import { publicFailure } from '../server/gemini';
+import { setWorkersAiBinding } from '../server/workersAi';
+import { generateGeminiImage, publicFailure } from '../server/gemini';
 
 function fakeLedger() {
   const data = new Map<string, any>();
@@ -40,8 +41,8 @@ test('Daily image budget is transactionally reserved even for concurrent request
   });
   try {
     assert.equal(BOOP_DAILY_IMAGE_NEURON_LIMIT, 10_000);
-    assert.equal(FLUX2_KLEIN_512_NEURONS, 26.05);
-    assert.equal(FLUX1_SCHNELL_8STEP_NEURONS, 81.6);
+    assert.equal(FLUX2_KLEIN_512_NEURONS, 104.2);
+    assert.equal(FLUX1_SCHNELL_8STEP_NEURONS, 326.4);
     assert.equal(utcBudgetDay(Date.UTC(2026, 9, 28, 23, 30)), '2026-10-28');
     await reserveFreeImageNeurons(9900);
     const outcomes = await Promise.allSettled([
@@ -61,6 +62,30 @@ test('Daily image budget is transactionally reserved even for concurrent request
     else process.env.BOOP_SAFE_SPENDING = before;
   }
 });
+test('a failed Klein attempt cannot trigger Schnell when its metered cost exceeds the available budget', async () => {
+  const before = process.env.BOOP_SAFE_SPENDING;
+  process.env.BOOP_SAFE_SPENDING = '1';
+  const { binding } = fakeLedger();
+  setImageBudgetBinding(binding);
+  setPersistentCacheBinding({ get: async () => null, put: async () => undefined });
+  const models: string[] = [];
+  setWorkersAiBinding({ run: async (model: string) => {
+    models.push(model);
+    throw new Error('Model temporarily unavailable');
+  } });
+  try {
+    await reserveFreeImageNeurons(9700);
+    await assert.rejects(generateGeminiImage('A pixel-art watering can'), ImageBudgetExceeded);
+    assert.deepEqual(models, ['@cf/black-forest-labs/flux-2-klein-4b']);
+    assert.equal(await getImageNeuronsUsed(), 9804.2);
+  } finally {
+    setWorkersAiBinding(undefined);
+    setImageBudgetBinding(undefined);
+    setPersistentCacheBinding(undefined);
+    if (before === undefined) delete process.env.BOOP_SAFE_SPENDING;
+    else process.env.BOOP_SAFE_SPENDING = before;
+  }
+});
 test('Old KV usage remains part of the new budget during migration', async () => {
   const before = process.env.BOOP_SAFE_SPENDING;
   process.env.BOOP_SAFE_SPENDING = '1';
@@ -69,7 +94,7 @@ test('Old KV usage remains part of the new budget during migration', async () =>
   setPersistentCacheBinding({ get: async () => ({ neurons: 9999 }), put: async () => undefined });
   try {
     assert.equal(await getImageNeuronsUsed(), 9999);
-    await assert.rejects(reserveFreeImageNeurons(26.05), ImageBudgetExceeded);
+    await assert.rejects(reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS), ImageBudgetExceeded);
     assert.equal(await getImageNeuronsUsed(), 9999);
   } finally {
     setImageBudgetBinding(undefined);
