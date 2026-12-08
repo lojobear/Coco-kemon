@@ -18,6 +18,7 @@ import { nextRoomDiscovery, recentRoomFinds, ROOM_DISCOVERY_REQUEST, ROOM_DISPLA
 import { discoveryIdentity } from '../lib/unifiedCollection';
 import { isAndroidNativeShell, sendToAndroid } from '../lib/nativeShell';
 import '../styles/personal-room.css';
+import { LuckyFactory } from './LuckyFactory';
 
 const uid=()=>crypto.randomUUID();
 export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:()=>void}){
@@ -172,6 +173,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
      }}>
       <ChevronDown size={16}/> Details
      </button>
+     <LuckyFactory finds={collection}/>
     </div>
    )}
    <div className="room-feedback">
