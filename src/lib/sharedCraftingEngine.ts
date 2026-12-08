@@ -7,7 +7,7 @@ import { addCraftCopy } from './elementCopies';
  * of a result does not write saves or spend image credits.
  */
 import { requestJson } from './api';
-import { CANONICAL_INFINITE_CRAFT_RECIPES, makePairKey, validNewElementName, type InfiniteCraftPairResponse, type InfiniteElement } from './infiniteCraftData';
+import { CANONICAL_INFINITE_CRAFT_RECIPES, makePairKey, validNewElementName, type DiscoveryRecipe, type InfiniteCraftPairResponse, type InfiniteElement } from './infiniteCraftData';
 import { PLAYFUL_RECIPES } from './playfulRecipes';
 import { BUILT_IN_PAIR_RECIPES } from './builtInPairs';
 import { discoveryIdentity } from './unifiedCollection';
@@ -69,11 +69,12 @@ export function applySharedPairDiscovery(
   second: string,
   rolls: SharedPairRolls,
   timestamp = Date.now(),
+  procedure?: DiscoveryRecipe['procedure'],
 ): { elements: InfiniteElement[]; main: InfiniteElement; bonus?: InfiniteElement; isNew: boolean } {
   const name = qualifiedConceptName(outcome.result, `${outcome.explanation || ''} ${first} ${second}`);
   const emoji = outcome.emoji || '✨';
   const normalized = discoveryIdentity(name);
-  const recipe = { first, second };
+  const recipe: DiscoveryRecipe = { first, second, ...(procedure ? { procedure } : {}) };
   const index = existing.findIndex(item => discoveryIdentity(item.name) === normalized);
   const isNew = index < 0;
   const physical = generatePhysicalData(name, emoji, false);

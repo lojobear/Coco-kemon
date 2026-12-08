@@ -1,5 +1,5 @@
 import { isSuppliedStarter } from './starterIdentity';
-import type { InfiniteElement } from './infiniteCraftData';
+import { makePairKey, type DiscoveryRecipe, type InfiniteElement } from './infiniteCraftData';
 
 export interface ElementMastery {
   level: number;
@@ -19,8 +19,8 @@ export interface CraftCollectionStats {
 const cleanCount = (value: unknown, fallback = 0) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback;
 
-const recipeKey = (first: string, second: string) =>
-  [first.trim().toLowerCase(), second.trim().toLowerCase()].sort().join(':::');
+export const discoveryRecipeKey = (recipe: DiscoveryRecipe) =>
+  JSON.stringify([recipe.procedure?.id ?? 'MIX', Boolean(recipe.procedure?.unary), makePairKey(recipe.first, recipe.second)]);
 
 export function normalizeElementStats(element: InfiniteElement): InfiniteElement {
   const supplied = isSuppliedStarter(element);
@@ -41,6 +41,7 @@ export function normalizeElementStats(element: InfiniteElement): InfiniteElement
         .map(r => ({
           first: r.first,
           second: r.second,
+          ...(r.procedure ? { procedure: r.procedure } : {}),
           count: Math.max(1, cleanCount(r.count, 1)),
           firstSeenAt: cleanCount(r.firstSeenAt, element.discoveredAt || Date.now()),
           lastSeenAt: cleanCount(r.lastSeenAt, element.discoveredAt || Date.now()),
@@ -48,8 +49,7 @@ export function normalizeElementStats(element: InfiniteElement): InfiniteElement
         .slice(0, 12)
     : element.recipe
       ? [{
-          first: element.recipe.first,
-          second: element.recipe.second,
+          ...element.recipe,
           count: Math.max(1, craftCount),
           firstSeenAt: element.discoveredAt || Date.now(),
           lastSeenAt: element.discoveredAt || Date.now(),
@@ -68,7 +68,7 @@ export function normalizeElementStats(element: InfiniteElement): InfiniteElement
 }
 
 export function initialCraftStats(
-  recipe: { first: string; second: string } | undefined,
+  recipe: DiscoveryRecipe | undefined,
   isShiny: boolean,
   timestamp = Date.now()
 ): Pick<InfiniteElement, 'craftCount' | 'shinyCraftCount' | 'firstCraftedAt' | 'lastCraftedAt' | 'recipeHistory'> {
@@ -78,21 +78,21 @@ export function initialCraftStats(
     firstCraftedAt: timestamp,
     lastCraftedAt: timestamp,
     recipeHistory: recipe
-      ? [{ first: recipe.first, second: recipe.second, count: 1, firstSeenAt: timestamp, lastSeenAt: timestamp }]
+      ? [{ ...recipe, count: 1, firstSeenAt: timestamp, lastSeenAt: timestamp }]
       : [],
   };
 }
 
 export function recordElementCraft(
   element: InfiniteElement,
-  recipe: { first: string; second: string },
+  recipe: DiscoveryRecipe,
   isShiny: boolean,
   timestamp = Date.now()
 ): InfiniteElement {
   const current = normalizeElementStats(element);
-  const key = recipeKey(recipe.first, recipe.second);
+  const key = discoveryRecipeKey(recipe);
   const existingHistory = [...(current.recipeHistory || [])];
-  const matchIndex = existingHistory.findIndex(r => recipeKey(r.first, r.second) === key);
+  const matchIndex = existingHistory.findIndex(r => discoveryRecipeKey(r) === key);
 
   if (matchIndex >= 0) {
     const previous = existingHistory[matchIndex];
@@ -103,8 +103,7 @@ export function recordElementCraft(
     };
   } else {
     existingHistory.push({
-      first: recipe.first,
-      second: recipe.second,
+      ...recipe,
       count: 1,
       firstSeenAt: timestamp,
       lastSeenAt: timestamp,

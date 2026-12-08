@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { resolveSharedPair, applySharedPairDiscovery, SHARED_PAIR_ENGINE, type SharedPairRolls } from '../src/lib/sharedCraftingEngine';
 import type { InfiniteElement, InfiniteCraftPairResponse } from '../src/lib/infiniteCraftData';
 import { validateCraft } from '../src/lib/saveData';
+import { planAdvancedFusion } from '../src/lib/advancedFusion';
+import { chooseUntriedPair } from '../src/lib/smartRandomizer';
+import { buildDiscoveryFamily } from '../src/lib/discoveryFamily';
 import { rollOddsCaption } from '../src/lib/rarity';
 
 const common:SharedPairRolls={shiny:false,celestial:false,holo:false,glitch:false,tier:'common'};
@@ -112,4 +115,22 @@ test('Craft and Foundry actually call the common resolver and common ledger',()=
   assert.match(ui,/synthesisError/);
   assert.match(modal,/rollOddsCaption/);
   assert.match(modal,/RarityBadges/);
+});
+
+
+test('procedure history preserves the action and never supplies a plain Mix step', () => {
+  const ingredients = [item('Vanilla'), item('Milk'), item('Sprinkles')];
+  const freeze = { id:'FREEZE', name:'Freeze', unary:false };
+  const heat = { id:'HEAT', name:'Heat', unary:false };
+  const frozen = applySharedPairDiscovery(ingredients,response('Ice Cream'),'Vanilla','Milk',common,100,freeze);
+  const decorated = applySharedPairDiscovery(frozen.elements,response('Sundae'),'Ice Cream','Sprinkles',common,105);
+  assert.equal(planAdvancedFusion(ingredients.map(element => element.name), decorated.elements),null);
+  assert.deepEqual(chooseUntriedPair(ingredients.slice(0,2),frozen.elements,() => 1),ingredients.slice(0,2));
+
+  const repeated = applySharedPairDiscovery(frozen.elements,response('Ice Cream'),'Milk','Vanilla',common,110,freeze);
+  const secondAction = applySharedPairDiscovery(repeated.elements,response('Ice Cream'),'Milk','Vanilla',common,120,heat);
+  assert.deepEqual(secondAction.main.recipeHistory?.map(recipe => [recipe.procedure?.id,recipe.count]), [['HEAT',1],['FREEZE',2]]);
+  assert.ok(validateCraft(JSON.parse(JSON.stringify(secondAction.elements))));
+  const unary = applySharedPairDiscovery(ingredients,response('Warm Milk'),'Milk','Heat',common,130,{...heat,unary:true});
+  assert.deepEqual(buildDiscoveryFamily('Warm Milk',unary.elements).ancestors.map(node => node.name),['Milk']);
 });

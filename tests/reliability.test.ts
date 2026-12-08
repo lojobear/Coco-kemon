@@ -185,12 +185,16 @@ test('configured AI failures never become cached crafting or foundry discoveries
     const pair = await post('/api/pair', { first: 'Uncatalogued empty A', second: 'Uncatalogued empty B' });
     assert.equal(pair.status, 502);
     assert.equal((await pair.json()).result, undefined);
-    const response = await post('/api/synthesize', {
-      inputMaterialA: { ...STARTER_MATERIALS[0], canonicalName: 'UNCATALOGUED_MATERIAL' },
-      process: ALL_PROCESSES.find(p => p.id === 'MIX'),
-    });
-    assert.equal(response.status, 502);
-    assert.equal((await response.json()).material, undefined);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const before = calls;
+      const response = await post('/api/synthesize', {
+        inputMaterialA: { ...STARTER_MATERIALS[0], canonicalName: 'UNCATALOGUED_MATERIAL', displayName: 'Uncatalogued Material' },
+        process: ALL_PROCESSES.find(p => p.id === 'FREEZE'),
+      });
+      assert.equal(response.status, 502);
+      assert.equal((await response.json()).material, undefined);
+      assert.ok(calls > before, 'invalid procedure output must not be cached');
+    }
   } finally {
     globalThis.fetch = originalFetch;
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;

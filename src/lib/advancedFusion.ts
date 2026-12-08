@@ -33,7 +33,7 @@ function knownRecipes(elements: readonly InfiniteElement[]) {
       ...(item.recipe ? [item.recipe] : []),
     ];
     for (const recipe of recipesForItem) {
-      if (!recipe?.first || !recipe?.second) continue;
+      if (!recipe?.first || !recipe?.second || recipe.procedure) continue;
       const key=makePairKey(recipe.first,recipe.second);
       if (!recipes.has(key)) recipes.set(key,{result:item.name,emoji:item.emoji});
     }

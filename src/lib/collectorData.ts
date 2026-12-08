@@ -1,5 +1,5 @@
 import type { InfiniteElement } from './infiniteCraftData';
-import { normalizeElementStats } from './elementStats';
+import { discoveryRecipeKey, normalizeElementStats } from './elementStats';
 import { CELESTIAL_ODDS, uniformRandomIndex } from './rarity';
 export { SHINY_ODDS, CELESTIAL_ODDS, HOLO_ODDS, GLITCH_ODDS } from './rarity';
 
@@ -43,8 +43,7 @@ export const ALBUM_SETS = [
 export function evolutionFor(element: InfiniteElement) {
   const normalized = normalizeElementStats(element);
   const crafts = normalized.craftCount || 0;
-  const recipes = new Set(normalized.recipeHistory?.map(r =>
-    [r.first.trim().toLowerCase(),r.second.trim().toLowerCase()].sort().join(':::'))).size;
+  const recipes = new Set(normalized.recipeHistory?.map(discoveryRecipeKey)).size;
   let current: typeof EVOLUTION_TIERS[number] = EVOLUTION_TIERS[0];
   for (const tier of EVOLUTION_TIERS) if (crafts >= tier.minimumCrafts && recipes >= tier.minimumRecipes) current = tier;
   const index = EVOLUTION_TIERS.findIndex(t => t.name === current.name);

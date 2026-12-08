@@ -34,8 +34,8 @@ export function chooseUntriedPair(
   if(!pool.length)return null;
   const tried=new Set<string>();
   for(const item of history){
-    if(item.recipe?.first&&item.recipe.second)tried.add(makePairKey(item.recipe.first,item.recipe.second));
-    for(const r of item.recipeHistory||[])if(r.first&&r.second)tried.add(makePairKey(r.first,r.second));
+    if(item.recipe?.first&&item.recipe.second&&!item.recipe.procedure)tried.add(makePairKey(item.recipe.first,item.recipe.second));
+    for(const r of item.recipeHistory||[])if(r.first&&r.second&&!r.procedure)tried.add(makePairKey(r.first,r.second));
   }
   const missing=(a:InfiniteElement,b:InfiniteElement)=>!tried.has(makePairKey(a.name,b.name));
   if(pool.length<=48){

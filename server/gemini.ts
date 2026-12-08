@@ -206,7 +206,7 @@ function compactFoundryContext(prompt: string): string {
   const process = prompt.match(/APPLIED PROCESS:[^\n]*/)?.[0] || '';
   const depth = prompt.match(/CURRENT RECIPE DEPTH:[^\n]*/)?.[0] || '';
   const existing = prompt.match(/EXISTING DISCOVERED MATERIALS:[^\n]*/)?.[0] || '';
-  const contract = prompt.match(/PROCESS CONTRACT DATA:[\s\S]*?(?=\nCURRENT RECIPE DEPTH:|$)/)?.[0] || '';
+  const contract = prompt.match(/^PROCESS CONTRACT DATA:[\s\S]*?^END PROCESS CONTRACT/m)?.[0] || '';
   return [inputA, inputB, process, contract, depth, existing].filter(Boolean).join('\n');
 }
 
@@ -237,14 +237,15 @@ async function searchFoundryIdeas(
     const raw = response.text?.trim();
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const ideas = Array.isArray(parsed?.candidates) ? parsed.candidates.filter(isValidFoundryIdea) : [];
+    const ideas: FoundryIdea[] = Array.isArray(parsed?.candidates)
+      ? parsed.candidates.filter(isValidFoundryIdea).filter((idea: FoundryIdea) => idea.inputFit >= 4 && idea.processFit >= 4)
+      : [];
     if (!ideas.length) return null;
     ideas.sort((a: FoundryIdea, b: FoundryIdea) =>
       scoreFoundryIdea(b, existingNames, overusedRoots) - scoreFoundryIdea(a, existingNames, overusedRoots)
     );
     const winner = ideas[0];
-    if (!winner || winner.inputFit < 4 || winner.processFit < 4) return null;
-    return winner;
+    return winner ?? null;
   } catch (error) {
     const terminal = terminalGeminiFailure(error);
     if (terminal) throw terminal;
@@ -260,7 +261,7 @@ function enhanceFoundryPrompt(prompt: string, selectedIdea?: FoundryIdea | null)
   const recentNames = existingNames.slice(-15).join(', ') || 'none';
   const suppressed = overusedRoots.length ? overusedRoots.join(', ') : 'none detected';
   const selected = selectedIdea
-    ? `\nTHOUGHTFUL CONCEPT SEARCH RESULT (binding unless it conflicts with a hard physical/property constraint):\n- Result concept: ${selectedIdea.name}\n- Natural domain: ${selectedIdea.domain}\n- Why it works: ${selectedIdea.explanation}\n- Candidate scores: input fit ${selectedIdea.inputFit}/5, process fit ${selectedIdea.processFit}/5, recognizability ${selectedIdea.recognizability}/5, novelty ${selectedIdea.novelty}/5, future-chain potential ${selectedIdea.chainPotential}/5.\nBuild the final material/object around this concept. Preserve the selected name unless a tiny grammatical normalization is needed.`
+    ? `\nSUGGESTED CONCEPT (use only if it passes every process and ingredient rule):\n- Result concept: ${selectedIdea.name}\n- Natural domain: ${selectedIdea.domain}\n- Why it works: ${selectedIdea.explanation}\n- Candidate scores: input fit ${selectedIdea.inputFit}/5, process fit ${selectedIdea.processFit}/5, recognizability ${selectedIdea.recognizability}/5, novelty ${selectedIdea.novelty}/5, future-chain potential ${selectedIdea.chainPotential}/5.\nCheck the candidate against the process contract before building the final result. If it fails, choose a better transformation or return no_reaction.`
     : `\nThe fast concept-search stage was unavailable. Before answering, compare several genuinely different candidate outcomes internally and choose the one with the best combination of input fit, process fit, recognizability, novelty, and future-chain potential. Return only the final JSON, not the candidate comparison.`;
 
   return `${prompt}${selected}\n\nFOUNDRY GENERATION PRINCIPLES:\n- This is an effectively unbounded semantic crafting graph, not a finite recipe list. Do not force results into a fixed taxonomy. Any concrete or culturally recognizable noun can become a collectible if the recipe earns it.\n- NEVER choose a domain first and then force the ingredients into it. Start with what the two inputs mean and what the process actually does; the result's domain should emerge from that causal relationship.\n- Exact recipes should remain reproducible, but unexplored recipes and deeper descendants must be free to create genuinely new semantic branches.\n- The output does not need to be a raw substance. It can be an object, artifact, food, gadget, toy, tool, vehicle, wearable, place-like collectible, cultural reference, fantasy item, fictional object/character, natural object, scientific concept, joke, or something outside those examples.\n- Pop culture is explicitly welcome when both ingredients and the process make the reference understandable. Do not insert a celebrity, franchise, meme, character, brand, or title merely because it is recognizable.\n- Prefer the simplest specific name a player would naturally use. Choose “Flashlight” over “Electro-Lumen Alloy” when flashlight is what the recipe actually implies.\n- Reject pseudo-scientific filler, generic adjective+noun mashups, and repeated naming families. Recent names: ${recentNames}. Overused roots to suppress: ${suppressed}.\n- If a recent result already occupies the same semantic idea, either reuse that canonical idea only when truly identical or choose a meaningfully different branch—not a synonym with a new prefix.\n- Depth represents accumulated lineage, not automatic weirdness. Deep recipes can still produce ordinary recognizable things; strange results need a strange causal chain.\n- Keep the result highly recombinable. A good discovery should suggest many future pairings instead of being a dead-end flavor phrase.\n- For non-living discoveries, category may be any concise useful classification (for example Artifact, Food, Technology, Tool, Toy, Vehicle, Wearable, Cultural, Natural, Fantasy, Composite, Mineral, Elemental, Organic, Metallic, Energy, Biological, or something more fitting). State and boolean properties must still match what the result physically represents.\n- The player's reaction target is usually “oh, of course” and sometimes “that's clever,” not “the AI made up another sci-fi material.”`;

@@ -1,9 +1,10 @@
 /** Read-only two-generation ancestry and descendants from saved recipe facts. */
+import { discoveryRecipeKey } from './elementStats';
 import { discoveryIdentity } from './unifiedCollection';
-import type { InfiniteElement } from './infiniteCraftData';
+import type { DiscoveryRecipe, InfiniteElement } from './infiniteCraftData';
 
 export interface FamilyNode {name:string;depth:number;emoji:string;relation:'ancestor'|'descendant';owned:boolean}
-export interface FamilyTree {ancestors:FamilyNode[];descendants:FamilyNode[];recipes:Array<{first:string;second:string;count:number}>}
+export interface FamilyTree {ancestors:FamilyNode[];descendants:FamilyNode[];recipes:Array<DiscoveryRecipe & {count:number}>}
 export function buildDiscoveryFamily(
   selected:string,
   elements:readonly InfiniteElement[],
@@ -11,19 +12,19 @@ export function buildDiscoveryFamily(
 ): FamilyTree {
   const byName=new Map(elements.filter(e=>e?.name).map(e=>[discoveryIdentity(e.name),e]));
   const index=new Map<string,Set<string>>();
-  const recipeMap=new Map<string,Array<{first:string;second:string;count:number}>>();
+  const recipeMap=new Map<string,Array<DiscoveryRecipe & {count:number}>>();
   for(const element of elements) {
     if(!element?.name)continue;
     const key=discoveryIdentity(element.name);
     const history=Array.isArray(element.recipeHistory)&&element.recipeHistory.length
       ? element.recipeHistory : element.recipe ? [element.recipe] : [];
-    const deduped=new Map<string,{first:string;second:string;count:number}>();
+    const deduped=new Map<string,DiscoveryRecipe & {count:number}>();
     for(const record of history){
       if(!record?.first || !record?.second)continue;
-      const pair=[discoveryIdentity(record.first),discoveryIdentity(record.second)].sort().join(':::');
-      if(!deduped.has(pair))deduped.set(pair,{first:record.first,second:record.second,
+      const pair=discoveryRecipeKey(record);
+      if(!deduped.has(pair))deduped.set(pair,{first:record.first,second:record.second,...(record.procedure ? {procedure:record.procedure} : {}),
         count:'count' in record && typeof record.count==='number'?record.count:1});
-      for(const parent of [record.first,record.second]){
+      for(const parent of (record.procedure?.unary ? [record.first] : [record.first,record.second])){
         const parentKey=discoveryIdentity(parent);
         if(parentKey===key)continue;
         const children=index.get(parentKey)||new Set<string>();
@@ -38,7 +39,7 @@ export function buildDiscoveryFamily(
     if(depth>maxDepth)return;
     const recipes=recipeMap.get(name)||[];
     for(const recipe of recipes.slice(0,4)){
-      for(const parent of [recipe.first,recipe.second]){
+      for(const parent of (recipe.procedure?.unary ? [recipe.first] : [recipe.first,recipe.second])){
         const key=discoveryIdentity(parent);
         if(seen.has(key))continue;
         const owned=byName.get(key);
