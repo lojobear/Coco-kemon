@@ -1,11 +1,12 @@
-import { installNudges } from './controls.js';
+import { installGates } from './gates.js';
 import { mountCollection } from './collection.js';
 import { followDrop } from './follow.js';
 import { boot2D } from './fallback.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { capsuleWorld, CHAMBER, STEP, CLOCK, DROP_LIMIT, RINGS, PEGS, GUIDES, finishStep, spin } from './physics.js';
+import { RINGS } from './physics.js';
+import { ROUTES, COLORS as TRACK_COLORS, marbleWorld, STEP, CLOCK, DROP_LIMIT, finishStep, spin } from './marble.js';
 
 const $=s=>document.querySelector(s);
 const mount=$('#machine'),pull=$('#pull'),status=$('#status'),counter=$('#counter'),motion=$('#motion'),sound=$('#sound');
@@ -140,19 +141,28 @@ function labelTexture(text,sub,w,h){
 mesh(new T.PlaneGeometry(4.48,.54),new T.MeshBasicMaterial({map:labelTexture('LUCKY FACTORY','',900,105),transparent:true}),0,9.065,.722);
 for(const x of [-2.32,2.32])cyl(.07,.028,chrome,x,9.05,.718);
 
-for(const p of PEGS){
- const bumper=p.kind==='bumper';
- cyl(p.r+.041,.043,softGold,p.x,p.y,-.346);
- cyl(p.r,.73,bumper?teal:chrome,p.x,p.y,-.006);
- cyl(p.r+.015,.037,bumper?softGold:chrome,p.x,p.y,.367);
- if(bumper){
-  cyl(p.r*.63,.015,darkMetal,p.x,p.y,.390);
-  cyl(p.r*.39,.015,warmTrim,p.x,p.y,.400);
+const tubeLights=new Map();
+const ringGeom=new T.TorusGeometry(.352,.029,10,26);
+for(const [id,curve] of Object.entries(ROUTES)){
+ const paint=new T.Color(TRACK_COLORS[id]),n=Math.max(15,Math.round(curve.getLength()*19));
+ const glass=new T.MeshPhysicalMaterial({color:paint,roughness:.15,metalness:.05,clearcoat:1,
+   transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide});
+ mesh(new T.TubeGeometry(curve,n,.343,14,false),glass).renderOrder=2;
+ const pipe=mesh(new T.TubeGeometry(curve,n,.016,7,false),new T.MeshBasicMaterial({
+   color:paint,transparent:true,opacity:.53,depthWrite:false}));
+ // Keep the reflective highlight on the rim rather than laying an opaque strip in front.
+ pipe.position.set(-.22,.105,-.03);pipe.renderOrder=3;
+ tubeLights.set(id,{glass,trim:pipe.material});
+ const intervals=Math.max(2,Math.ceil(curve.getLength()/1.05));
+ for(let i=1;i<intervals;i++){
+  const u=i/intervals,at=curve.getPointAt(u),axis=curve.getTangentAt(u).normalize();
+  const clamp=mesh(ringGeom,i%3===0?warmTrim:chrome,at.x,at.y,at.z);
+  clamp.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
  }
 }
-for(const g of GUIDES){
- const rail=rb(g.w,g.h,.745,.04,g.kind==='rail'?teal:chrome,g.x,g.y,0);rail.rotation.z=g.a;
- const edge=rb(g.w-.07,.035,.035,.015,softGold,g.x,g.y,.381);edge.rotation.z=g.a;
+for(const id of ['entry','bridge']){
+ const at=ROUTES[id].getPointAt(1);
+ rb(.66,.15,.08,.044,warmTrim,at.x,at.y-.15,at.z-.31);
 }
 rb(4.69,.41,.04,.10,black,0,.57,-.36);
 rb(1.88,.077,.51,.035,chrome,0,.476,.293);
@@ -206,18 +216,8 @@ const displayCaps=[[-1.77,8.31,.12,0],[-1.27,8.35,.09,1],[-.78,8.29,.12,3],[.79,
 for(const [x,y,z,i] of displayCaps){const g=ballArt(i,true);g.scale.setScalar(.81);g.position.set(x,y,z);g.rotation.set(x*.45,1+x*.73,x*.38);}
 for(const x of [-1.35,1.35])rb(1.78,.099,.57,.04,chrome,x,8.08,0);
 
-const trace=followDrop(mount),screen=new T.Vector3(),steering=installNudges();
-let hold=0;
-let sim=capsuleWorld(),body,model,active=false,hits=0,runSettle={quiet:0,nudges:0},elapsed=0,acc=0,ballIndex=0,maxSpin=0;
-const rotorArt=sim.rotors.map(r=>{
- const g=new T.Group();g.position.set(r.x,r.y,0);scene.add(g);
- rb(r.w,r.h,r.d,Math.min(r.h/2,.09),chrome,0,0,0,g);
- rb(r.w-.03,Math.min(.055,r.h*.45),.025,.01,darkMetal,0,0,r.d*.51,g);
- for(const side of [-1,1])rb(.09,Math.min(.08,r.h),.025,.014,warmTrim,side*(r.w/2-.09),0,r.d*.53,g);
- cyl(Math.min(.145,r.h*.9),.051,softGold,r.x,r.y,r.d*.6);
- cyl(Math.min(.07,r.h*.5),.03,chrome,r.x,r.y,r.d*.64);
- return {view:g,body:r.body};
-});
+const sim=marbleWorld(),trace=followDrop(mount),screen=new T.Vector3(),steering=installGates(sim);
+let hold=0,body,model,active=false,hits=0,elapsed=0,acc=0,ballIndex=0,maxSpin=0,lit='';
 let previous=0,pastPos=new T.Vector3(),pastQuat=new T.Quaternion(),livePos=new T.Vector3(),liveQuat=new T.Quaternion();
 let slowed=matchMedia('(prefers-reduced-motion: reduce)').matches,muted=true,audio,lastSound=-10,knobPhase=0;
 function setSlow(value){slowed=value;motion.setAttribute('aria-pressed',String(value));motion.textContent=value?'Slow motion on':'Slow motion';}
@@ -242,19 +242,13 @@ function removePrevious(){
 }
 function start(){
  if(active)return;
- removePrevious();active=true;hold=.52;trace.reset();elapsed=0;counter.textContent='0';runSettle={quiet:0,nudges:0};hits=0;acc=0;maxSpin=0;knobPhase=.001;
+ removePrevious();active=true;hold=.52;trace.reset();elapsed=0;counter.textContent='0';hits=0;acc=0;maxSpin=0;knobPhase=.001;
  ballIndex=Math.floor(Math.random()*COLORS.length);
  model=ballArt(ballIndex);
  const noise=crypto.getRandomValues(new Uint32Array(3)).map(v=>v%1000);
  const n=i=>noise[i]/1000;
- body=sim.release({x:(n(0)-.5)*.44,vx:(n(1)-.5)*1.7,z:(n(2)-.5)*.125,roll:(n(1)-.5)*.55,omega:(n(2)-.5)*3.8});
+ body=sim.release({speed:.95+n(0)*.48,onGate:()=>{hits++;counter.textContent=String(hits);tick(8+hits*2);}});
  steering.start(body);
- body.addEventListener('collide',e=>{
-   if(!active)return;const intensity=Math.abs(e.contact.getImpactVelocityAlongNormal());
-   if(intensity<1.10)return;
-   if(e.body.isPeg){hits++;counter.textContent=String(hits);}
-   tick(intensity);
- });
  pastPos.copy(body.position);pastQuat.copy(body.quaternion);
  model.position.copy(body.position);model.quaternion.copy(body.quaternion);
  status.textContent='Capsule in motion';pull.textContent='Capsule rolling…';pull.disabled=true;
@@ -265,7 +259,7 @@ function settle(){
  if(!active)return;active=false;steering.end();trace.land();mount.dataset.drop='settled';mount.dataset.hits=String(hits);
  mount.dataset.elapsed=elapsed.toFixed(2);mount.dataset.spin=maxSpin.toFixed(2);
  const item=collection.award();
- status.textContent=`${item.name} discovered after ${hits} hits`;
+ status.textContent=`${item.name} discovered in the tray`;
  pull.disabled=false;pull.textContent='Pull again';
 }
 function resize(){
@@ -286,7 +280,7 @@ function frame(now){
      pastPos.copy(body.position);pastQuat.copy(body.quaternion);
      sim.world.step(STEP);elapsed+=STEP;acc-=STEP;
      maxSpin=Math.max(maxSpin,spin(body));
-     if(finishStep(body,runSettle))settle();
+     if(finishStep(body))settle();
      if(active&&elapsed>DROP_LIMIT){
        active=false;steering.end();trace.clear();collection.stopped();mount.dataset.drop='jammed';status.textContent='Capsule caught in the mechanism. Pull again to retry.';pull.disabled=false;pull.textContent='Try another drop';
      }
@@ -297,7 +291,8 @@ function frame(now){
  }else if(body&&model){model.position.copy(body.position);model.quaternion.copy(body.quaternion);}
  if(knobPhase){knobPhase+=delta*4.5;knob.rotation.z=-Math.sin(Math.min(1,knobPhase)*Math.PI)*1.1;if(knobPhase>=1)knobPhase=0;}
  steering.update();
- for(const r of rotorArt)r.view.quaternion.copy(r.body.quaternion);
+ const segment=active?body?.segment:'';
+ if(segment!==lit){lit=segment;for(const [id,t] of tubeLights){t.glass.opacity=id===lit?.27:.14;t.trim.opacity=id===lit?.96:.43;}mount.dataset.route=segment||'';}
  renderer.render(scene,camera);
  if(model){screen.copy(model.position).project(camera);trace.draw((screen.x+1)*mount.clientWidth/2,(1-screen.y)*mount.clientHeight/2,.25*mount.clientHeight/(camera.top-camera.bottom),body.position.y,now,active);}
 }

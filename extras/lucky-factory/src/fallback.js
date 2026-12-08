@@ -1,14 +1,13 @@
 import {followDrop} from './follow.js';
-import {installNudges} from './controls.js';
-import {capsuleWorld,PEGS,GUIDES,STEP,CLOCK,DROP_LIMIT,finishStep,spin} from './physics.js';
+import {installGates} from './gates.js';
+import {marbleWorld,ROUTES,COLORS as TRACK_COLORS,STEP,CLOCK,DROP_LIMIT,finishStep,spin} from './marble.js';
 
 export function boot2D(colors,collection){
  const $=s=>document.querySelector(s),m=$('#machine'),pull=$('#pull'),motion=$('#motion'),sound=$('#sound'),status=$('#status'),counter=$('#counter');
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx){status.textContent='Graphics aren’t available in this browser.';return;}
  canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Lucky Factory capsule machine');m.append(canvas);
- const trace=followDrop(m),steering=installNudges();let hold=0;
- const sim=capsuleWorld();let width,height,active=false,body,t=0,acc=0,prior=0,index=-1,hit=0,maxSpin=0,progressState={},crank=0;
+ const sim=marbleWorld(),trace=followDrop(m),steering=installGates(sim);let hold=0;let width,height,active=false,body,t=0,acc=0,prior=0,index=-1,hit=0,maxSpin=0,crank=0;
  let slow=matchMedia('(prefers-reduced-motion: reduce)').matches,muted=true,audio,last=0;
  const icon=(i)=>{
    const c=document.createElement('canvas');c.width=c.height=52;const g=c.getContext('2d');
@@ -35,6 +34,7 @@ export function boot2D(colors,collection){
    ctx.strokeStyle='#fffffff0';ctx.lineWidth=.024;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-.153,-.149);ctx.quadraticCurveTo(-.093,-.205,-.02,-.194);ctx.stroke();
    ctx.restore();ctx.strokeStyle='#65283b75';ctx.lineWidth=.009;ctx.beginPath();ctx.ellipse(0,0,r,.243,0,0,Math.PI*2);ctx.stroke();ctx.restore();
  }
+ const coords=Object.fromEntries(Object.entries(ROUTES).map(([id,c])=>[id,c.getPoints(100)]));
  function render(now){
    const unit=Math.min(width/5.92,height/9.87),Y=y=>9.80-y,origin=(height-9.75*unit)*.47;
    ctx.clearRect(0,0,width,height);
@@ -67,18 +67,21 @@ export function boot2D(colors,collection){
    for(const sx of [-1,1]){
     for(const y of [.77,1.32,3.03,5.1,7.3,8.67]){dot(sx*2.49,y,.063,rad(sx*2.49,y,.07,[[0,'#fff'],[.55,'#b3a08d'],[1,'#543440']]));ctx.strokeStyle='#67534b';ctx.lineWidth=.011;ctx.beginPath();ctx.moveTo(sx*2.49-.027,y-.010);ctx.lineTo(sx*2.49+.027,y+.01);ctx.stroke();}
     }
-   for(const g of GUIDES){ctx.save();ctx.translate(g.x,Y(g.y));ctx.rotate(-g.a);box(-g.w/2,-g.h/2,g.w,g.h,.031,color(0,-.07,0,.075,[[0,'#fff1cd'],[.29,'#bd9a60'],[.46,g.kind==='rail'?'#549e92':'#a3877e'],[1,'#51405d']]));ctx.restore();}
-   for(const p of PEGS){const yy=Y(p.y);dot(p.x+.035,yy+.045,p.r*1.20,'#7d5a63a1');if(p.kind==='bumper'){dot(p.x,yy,p.r+.075,'#ffb15720');dot(p.x,yy,p.r+.044,'#f9b872');}dot(p.x,yy,p.r,rad(p.x,yy,p.r,[[0,'#fffdf0'],[.24,'#ead4be'],[.60,'#9a887f'],[.88,'#52485a'],[1,'#2c243b']]));}
-   for(const rotor of sim.rotors){
-    const q=rotor.body.quaternion;
-    const a=2*Math.atan2(q.z,q.w);
-    ctx.save();ctx.translate(rotor.x,Y(rotor.y));
-    dot(0,0,.18,rad(0,0,.19,[[0,'#342638'],[.67,'#68364d'],[1,'#211b30']]));
-    ctx.rotate(-a);
-    box(-rotor.w/2-.018,-rotor.h*.58,rotor.w+.036,rotor.h*1.15,.035,'#532d48');
-    box(-rotor.w/2,-rotor.h*.43,rotor.w,rotor.h*.85,.025,color(0,-.08,0,.075,[[0,'#ffedc4'],[.28,'#d79a62'],[.70,'#805466'],[1,'#533047']]));
-    for(const x of [-.24,.24]){dot(x,0,.052,'#fcbb72');dot(x-.010,-.012,.019,'#fff2c3');}
-    dot(0,0,.080,rad(0,0,.081,[[0,'#fff6d6'],[.54,'#a88b8d'],[1,'#483a51']]));
+   for(const [id,cs] of Object.entries(ROUTES)){
+    const lit=active&&body?.segment===id,col=TRACK_COLORS[id];
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+    coords[id].forEach((p,i)=>{const x=p.x+p.z*.16,y=Y(p.y)-p.z*.095;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.lineWidth=.73;ctx.strokeStyle='#100d1c';ctx.stroke();
+    ctx.lineWidth=.66;ctx.strokeStyle=col+(lit?'d0':'7a');ctx.stroke();
+    ctx.lineWidth=.58;ctx.strokeStyle='#242136';ctx.stroke();
+    ctx.lineWidth=.53;ctx.strokeStyle=col+(lit?'66':'2e');ctx.stroke();
+    ctx.lineWidth=.018;ctx.strokeStyle=col+(lit?'ee':'66');ctx.setLineDash([.065,.105]);ctx.stroke();ctx.setLineDash([]);
+    const bands=Math.max(2,Math.ceil(cs.getLength()/1.05));
+    for(let i=1;i<bands;i++){
+     const u=i/bands,p=cs.getPointAt(u),t=cs.getTangentAt(u);
+     ctx.save();ctx.translate(p.x+p.z*.16,Y(p.y)-p.z*.095);ctx.rotate(Math.atan2(-t.y,t.x));
+     box(-.043,-.35,.086,.70,.033,color(0,-.35,0,.35,[[0,'#f7d79a'],[.25,'#916974'],[.50,'#a3adab55'],[.82,'#72818b'],[1,'#fff0c7']]));ctx.restore();
+    }
     ctx.restore();
    }
    box(-2.20,Y(8.05),1.79,.081,.03,'#9e6662');box(.41,Y(8.05),1.81,.081,.03,'#9e6662');
@@ -112,22 +115,21 @@ export function boot2D(colors,collection){
  }
  function start(){
    if(active)return; if(body)sim.remove(body);
-   active=true;hold=.52;trace.reset();acc=0;t=0;hit=0;maxSpin=0;progressState={};crank=.002;index=Math.floor(Math.random()*colors.length);
-   body=sim.release({x:(Math.random()-.5)*.44,vx:(Math.random()-.5)*1.7,z:(Math.random()-.5)*.125,roll:(Math.random()-.5)*.55,omega:(Math.random()-.5)*3.8});
+   active=true;hold=.52;trace.reset();acc=0;t=0;hit=0;maxSpin=0;crank=.002;index=Math.floor(Math.random()*colors.length);
+   body=sim.release({speed:.95+Math.random()*.48,onGate:()=>{hit++;counter.textContent=String(hit);tick(8+hit*2);}});
    steering.start(body);
-   body.addEventListener('collide',e=>{if(!active)return;const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v<1.10)return;if(e.body.isPeg){hit++;counter.textContent=String(hit);}tick(v);});
    counter.textContent='0';status.textContent='Capsule in motion';pull.textContent='Capsule rolling…';pull.disabled=true;collection.rolling();m.dataset.drop='rolling';m.dataset.hits='0';
  }
  function settled(){
    if(!active)return;active=false;steering.end();trace.land();pull.disabled=false;pull.textContent='Pull again';m.dataset.drop='settled';m.dataset.hits=String(hit);m.dataset.elapsed=t.toFixed(2);m.dataset.spin=maxSpin.toFixed(2);
-   const item=collection.award();status.textContent=`${item.name} discovered after ${hit} hits`;
+   const item=collection.award();status.textContent=`${item.name} discovered in the tray`;
  }
  pull.onclick=start;status.textContent='Machine ready';pull.disabled=false;m.dataset.drop='ready';m.dataset.renderer='canvas';
  requestAnimationFrame(function frame(now){
    requestAnimationFrame(frame);const dt=prior?Math.min(.061,(now-prior)/1000):0;prior=now;
    if(document.hidden)return;
-   if(active){hold=Math.max(0,hold-dt);acc+=hold?0:dt*CLOCK*(slow?.55:1);while(acc>=STEP&&active){sim.world.step(STEP);maxSpin=Math.max(maxSpin,spin(body));acc-=STEP;t+=STEP;if(finishStep(body,progressState))settled();if(active&&t>DROP_LIMIT){active=false;steering.end();trace.clear();collection.stopped();m.dataset.drop='jammed';status.textContent='Capsule caught in the mechanism. Try another drop.';pull.textContent='Try another drop';pull.disabled=false;}}}
+   if(active){hold=Math.max(0,hold-dt);acc+=hold?0:dt*CLOCK*(slow?.55:1);while(acc>=STEP&&active){sim.world.step(STEP);maxSpin=Math.max(maxSpin,spin(body));acc-=STEP;t+=STEP;if(finishStep(body))settled();if(active&&t>DROP_LIMIT){active=false;steering.end();trace.clear();collection.stopped();m.dataset.drop='jammed';status.textContent='Capsule caught in the mechanism. Try another drop.';pull.textContent='Try another drop';pull.disabled=false;}}}
    if(crank>.0&&crank<1)crank+=dt*4.5;
-   steering.update();render(now);
+   steering.update();m.dataset.route=active?body.segment:'';render(now);
  });
 }

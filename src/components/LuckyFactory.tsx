@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import '../styles/lucky-factory.css';
+import { requestLuckyArt, validLuckyArtRequest } from '../lib/luckyArtClient';
 
 type Find = { name: string };
 const sendNames = (frame: HTMLIFrameElement | null, names: string[]) => {
@@ -25,6 +26,25 @@ export function LuckyFactory({ finds }: { finds: readonly Find[] }) {
   }, []);
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const relay = (event: MessageEvent) => {
+      const source = frame.current?.contentWindow;
+      if (!source || event.source !== source || event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (msg?.type !== 'boop-lucky-request-art' || !validLuckyArtRequest(msg.seed, msg.serial)) return;
+      const { seed, serial } = msg;
+      const reply = (result: object) => {
+        if (source === frame.current?.contentWindow) {
+          source.postMessage({ type: 'boop-lucky-cloud-art', seed, ...result }, window.location.origin);
+        }
+      };
+      void requestLuckyArt(seed, serial).then(data => reply({ data }), error =>
+        reply({ error: error instanceof Error ? error.message.slice(0, 180) : 'Cloudflare artwork is unavailable.' }));
+    };
+    window.addEventListener('message',relay);
+    return () => window.removeEventListener('message',relay);
   }, [open]);
   return <>
     <button ref={launcher} type="button" className="boop-lucky-launch" onClick={launch}><Sparkles size={16} aria-hidden="true" />Lucky Factory</button>
@@ -59,7 +79,10 @@ export function LuckyFactory({ finds }: { finds: readonly Find[] }) {
         src="/lucky-factory/index.html"
         sandbox="allow-scripts allow-same-origin allow-downloads"
         referrerPolicy="no-referrer"
-        onLoad={() => sendNames(frame.current, mix ? sampled.current : [])}
+        onLoad={() => {
+          sendNames(frame.current, mix ? sampled.current : []);
+          frame.current?.contentWindow?.postMessage({ type: 'boop-lucky-cloud-config' }, window.location.origin);
+        }}
       />
     </dialog>}
   </>;

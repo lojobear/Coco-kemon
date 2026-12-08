@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5e4d8">
 <title>Lucky Factory · After Dark</title>
-<meta name="description" content="Pull the crank, watch a capsule bounce through five stages, and build a collection of procedurally generated sprites.">
+<meta name="description" content="Pull the crank, send a capsule through clear tubes and two switch gates, and build a collection of procedurally generated sprites.">
 <style>
 :root{color-scheme:light;--ink:#3b2137;--wine:#9b3155;--line:#e7cbbb;--paper:#faeee6;--muted:#75596c}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 45% 3%,#fff5e7 0,#f6e1d8 58%,#efd5d9 100%) fixed;font:16px/1.38 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -91,13 +91,14 @@ h1{color:#fff1df}.kicker{color:#f3ac8e}.details,.steering{background:#25182a;col
 .collection{background:#211727}.collect-filter label,.collect-card span{color:#d8bfcc}
 .collect-filter input,.collect-filter select{color:#ffe7d6;background:#261b2f;border-color:#674b61}
 .collect-card img,#specimenImg{background:radial-gradient(ellipse,#754a6c 0%,transparent 68%)}
-#specimen::backdrop{background:#080611ca}#buildRecipe{margin:5px 0 12px;color:#e9c8da;font-size:14px}#buildParts{max-height:30vh;overflow:auto}#specimenPng{background:#a43762}
+#specimen::backdrop{background:#080611ca}#cloudArtNote{margin-bottom:7px}#buildCloudArt{display:inline-block;min-height:44px;padding:6px 10px;margin:0 6px 5px 0;color:#ffe7d6;background:#39243d;border:1px solid #93708a;border-radius:8px;font:750 14px system-ui}#buildRecipe{margin:5px 0 12px;color:#e9c8da;font-size:14px}#buildParts{max-height:30vh;overflow:auto}#specimenPng{background:#a43762}
 @media(max-width:650px){
  .board{gap:7px}.headline{grid-row:1}.stage{grid-row:2}.action{grid-row:3}.details{grid-row:4}.steering{grid-row:5}.settings{grid-row:6}#prize{grid-row:7}
  #machine{height:min(52svh,490px);min-height:285px}.steering p{display:none}.collection{margin-top:10px}
  /* Keep the steer buttons within sight of the track on short Android viewports. */
 }
 @media(max-height:655px) and (max-width:650px){#machine{min-height:245px}}
+.steerButtons button[aria-pressed=true]{background:#632e49;border-color:#ffe3a0;color:#fff5da;box-shadow:0 0 14px #ffd79b45}
 </style>
 </head>
 <body><main>
@@ -107,11 +108,11 @@ h1{color:#fff1df}.kicker{color:#f3ac8e}.details,.steering{background:#25182a;col
  <div class="panel">
   <div class="headline"><span class="kicker">After Dark</span><h1>Lucky Factory</h1><p>Follow the capsule down. The machine makes a new specimen when it lands.</p></div>
   <div class="action"><button id="pull" type="button" disabled>Pull the crank</button></div>
-  <div class="steering" aria-labelledby="steerLabel"><div class="steerTop"><b id="steerLabel">Steer the drop</b><span id="nudgeCount">2 nudges per drop</span></div><div class="steerButtons"><button type="button" id="nudgeLeft" disabled>Nudge left</button><button type="button" id="nudgeRight" disabled>Nudge right</button></div><p>Tap when the controls light up, or use the left and right arrow keys.</p></div>
-  <div class="details"><div class="readout"><b id="status" role="status" aria-live="polite">Warming up the machine…</b><span class="hits">Obstacle hits <strong id="counter">0</strong></span></div><div class="course-readout"><span id="section">Ready at the gate</span><ol class="stages" id="stages" aria-label="Course stages"><li aria-label="Release gate"></li><li aria-label="Peg cascade"></li><li aria-label="Switchback ramps"></li><li aria-label="Rotor &amp; bumpers"></li><li aria-label="Catch chute"></li></ol></div></div>
+  <div class="steering" aria-labelledby="steerLabel"><div class="steerTop"><b id="steerLabel">Switch the track</b><span id="nudgeCount">Upper fork · Random</span></div><div class="steerButtons"><button type="button" id="nudgeLeft" disabled>Switchback</button><button type="button" id="nudgeRight" disabled>High bank</button></div><p>Set the next gate before the capsule reaches it. Tap again to leave it random.</p></div>
+  <div class="details"><div class="readout"><b id="status" role="status" aria-live="polite">Warming up the machine…</b><span class="hits">Gates passed <strong id="counter">0</strong></span></div><div class="course-readout"><span id="section">Ready at the gate</span><ol class="stages" id="stages" aria-label="Course stages"><li aria-label="Release gate"></li><li aria-label="Upper switch"></li><li aria-label="Glass crossover"></li><li aria-label="Lower switch"></li><li aria-label="Catch tray"></li></ol></div></div>
   <div class="settings"><button type="button" id="motion" aria-pressed="false">Slow motion</button><button type="button" id="sound" aria-pressed="false">Sound off</button></div>
   <div id="prize" data-revealed="false"><img id="prizeImage" alt=""><div class="prize-text"><small>Last capsule</small><b id="prizeName">Nothing in the tray yet</b><span id="prizeSummary"></span></div><button type="button" id="inspectPrize" hidden>Inspect</button></div>
-  <p class="note" id="recipeMode" hidden></p><p class="note" id="comboCount">The ring follows the active capsule through five stages.</p>
+  <p class="note" id="cloudArtMode" hidden></p><p class="note" id="recipeMode" hidden></p><p class="note" id="comboCount">The ring follows the active capsule through five stages.</p>
  </div>
 </div>
 <section class="collection" aria-labelledby="collectTitle">
@@ -121,5 +122,5 @@ h1{color:#fff1df}.kicker{color:#f3ac8e}.details,.steering{background:#25182a;col
  <div id="collectionPages" hidden><button type="button" id="newer">Newer</button><span id="pageNumber"></span><button type="button" id="older">Older</button></div>
  <p class="note" id="localHint">Your shelf saves on this browser. Open any specimen for its details or a transparent PNG.</p>
  </section>
- <dialog id="specimen" aria-labelledby="specimenTitle"><div class="specimen-top"><span class="kicker" id="specimenRarity"></span><button type="button" id="closeSpecimen">Close</button></div><img id="specimenImg" alt=""><div id="specimenId" class="note"></div><h2 id="specimenTitle"></h2><p id="specimenMeta"></p><details id="buildRecipe" hidden><summary>Build recipe</summary><ol id="buildParts"></ol></details><a id="specimenPng" download>Download PNG</a></dialog>
+ <dialog id="specimen" aria-labelledby="specimenTitle"><div class="specimen-top"><span class="kicker" id="specimenRarity"></span><button type="button" id="closeSpecimen">Close</button></div><img id="specimenImg" alt=""><div id="specimenId" class="note"></div><h2 id="specimenTitle"></h2><p id="specimenMeta"></p><details id="buildRecipe" hidden><summary>Build recipe</summary><ol id="buildParts"></ol></details><p id="cloudArtNote" class="note" hidden></p><button type="button" id="buildCloudArt" hidden>Generate with Cloudflare</button><a id="specimenPng" download>Download PNG</a></dialog>
 </main><script>/*__BUNDLE__*/</script></body></html>

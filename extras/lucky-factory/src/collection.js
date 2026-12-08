@@ -1,3 +1,4 @@
+import {imageFor,loadArt,storeArt} from './cloud-shelf.js';
 import {mintToken,reward,readRecords,cleanInspiration,paintIcon,RARITIES} from './rewards.js';
 
 export function mountCollection(doc=document){
@@ -17,14 +18,62 @@ export function mountCollection(doc=document){
   seeds=[...records.keys()];
  }
  function get(seed){if(!items.has(seed)){const r=records.get(seed);items.set(seed,reward(seed,r?.edition,r?.inspiration,r?.serial));}return items.get(seed);}
- const recipe=el('recipeMode');const host=window.parent;
+ const recipe=el('recipeMode'),host=window.parent,artNote=el('cloudArtNote'),artButton=el('buildCloudArt');
+ const machineNote=el('cloudArtMode'),requests=new Map();
+ let hosted=false,detailSeed='';
+ function refreshArt(seed){
+  const data=imageFor(seed);if(!data)return;
+  if(seed===latest&&display.dataset.revealed==='true'){image.src=data;}
+  for(const icon of grid.querySelectorAll('img[data-seed]'))if(icon.dataset.seed===seed)icon.src=data;
+  if(seed===detailSeed&&dialog.open){el('specimenImg').src=data;file.href=data;file.textContent='Download Cloudflare PNG';}
+  if(seed===latest)updateMode();
+  if(seed===detailSeed)updateDetailArt();
+ }
+ function updateMode(){
+  if(!hosted)return;
+  machineNote.hidden=false;
+  machineNote.textContent=latest&&imageFor(latest)?'Latest sprite: generated with Cloudflare.':
+   latest&&requests.get(latest)==='pending'?'Cloudflare is drawing the sprite. Shown: local preview.':
+   latest&&requests.has(latest)?'Cloudflare artwork unavailable for this pull. Shown: local preview.':
+   'New prizes request Cloudflare art after landing. No other provider is used.';
+ }
+ function updateDetailArt(){
+  const x=detailSeed&&get(detailSeed),result=requests.get(detailSeed);
+  artNote.hidden=!hosted;artButton.hidden=!hosted||!x?.serial||!!imageFor(detailSeed);
+  artButton.disabled=result==='pending';
+  if(hosted)artNote.textContent=imageFor(detailSeed)?'Generated with Cloudflare.':
+   result==='pending'?'Cloudflare is drawing this sprite.':
+   result||'Not generated yet. This is the local preview.';
+ }
+ function sendArt(seed){
+  const x=get(seed);
+  if(!hosted||!x.serial||imageFor(seed)||requests.get(seed)==='pending')return;
+  requests.set(seed,'pending');updateMode();updateDetailArt();
+  host.postMessage({type:'boop-lucky-request-art',seed,serial:x.serial},window.location.origin);
+  setTimeout(()=>{
+   if(requests.get(seed)==='pending'){requests.set(seed,'Cloudflare did not respond. This is the local preview.');updateMode();updateDetailArt();}
+  },73000);
+ }
+ artButton.onclick=()=>{if(detailSeed)sendArt(detailSeed);};
  window.addEventListener('message',e=>{
-   if(host===window||e.source!==host||e.origin!==window.location.origin||e.data?.type!=='boop-lucky-inspiration'||!Array.isArray(e.data.names))return;
-   inspirations=[...new Set(e.data.names.slice(0,100).map(cleanInspiration).filter(Boolean))];
+  if(host===window||e.source!==host||e.origin!==window.location.origin)return;
+  const m=e.data;
+  if(m?.type==='boop-lucky-cloud-config'){hosted=true;updateMode();updateDetailArt();return;}
+  if(m?.type==='boop-lucky-cloud-art'&&records.has(m.seed)){
+   if(typeof m.data==='string'&&m.data.length<1700000&&m.data.startsWith('data:image/png;base64,')){
+    requests.delete(m.seed);void storeArt(m.seed,m.data);refreshArt(m.seed);
+   }else{
+    requests.set(m.seed,typeof m.error==='string'?m.error.slice(0,180):'Cloudflare artwork is unavailable.');updateMode();updateDetailArt();
+   }
+   return;
+  }
+  if(m?.type==='boop-lucky-inspiration'&&Array.isArray(m.names)){
+   inspirations=[...new Set(m.names.slice(0,100).map(cleanInspiration).filter(Boolean))];
    recipe.hidden=false;recipe.textContent=inspirations.length?'Mix mode: some new prizes borrow a detail from your finds.':'Surprise mode: prizes come from the whole factory.';
+  }
  });
-
  function art(seed){
+  const generated=imageFor(seed);if(generated)return generated;void loadArt(seed).then(data=>{if(data)refreshArt(seed);});
   if(!icons.has(seed)){
    if(icons.size>=72)icons.delete(icons.keys().next().value);
    icons.set(seed,paintIcon(get(seed)).toDataURL('image/png'));
@@ -32,19 +81,19 @@ export function mountCollection(doc=document){
   return icons.get(seed);
  }
  function detail(seed){
-  const x=get(seed);
+  const x=get(seed);detailSeed=seed;
   el('specimenImg').src=art(seed);el('specimenTitle').textContent=x.name;el('specimenRarity').textContent=x.rarity;
   el('specimenMeta').textContent=x.origin+' · '+x.mark+' marks'+(x.inspiration?' · Inspired by '+x.inspiration:'');el('specimenId').textContent='Specimen '+x.seed.slice(0,8).toUpperCase();
   const recipe=el('buildRecipe'),list=el('buildParts');recipe.hidden=!x.build.length;list.replaceChildren(...x.build.map((z,i)=>{
    const li=doc.createElement('li');li.textContent=(i===0?'Start with a ':z.join+' a ')+z.part;return li;
   }));
-  file.href=paintIcon(x,256).toDataURL('image/png');
+  file.href=imageFor(seed)||paintIcon(x,256).toDataURL('image/png');file.textContent=imageFor(seed)?'Download Cloudflare PNG':'Download preview PNG';updateDetailArt();
   file.download=x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+x.seed.slice(0,8)+'.png';
   if(!dialog.open)dialog.showModal();
  }
  function card(seed){
   const x=get(seed),b=doc.createElement('button');b.type='button';b.className='collect-card';b.dataset.rare=x.rarity;
-  const im=doc.createElement('img');im.alt='';im.src=art(seed);im.width=70;im.height=70;
+  const im=doc.createElement('img');im.alt='';im.dataset.seed=seed;im.src=art(seed);im.width=70;im.height=70;
   const text=doc.createElement('b');text.textContent=x.name;
   const subt=doc.createElement('span');subt.textContent=x.rarity+' · '+x.origin;b.append(im,text,subt);
   b.onclick=()=>detail(seed);return b;
@@ -66,7 +115,7 @@ export function mountCollection(doc=document){
  }
  function show(seed){
   latest=seed;const item=get(seed);
-  image.src=art(seed);name.textContent=item.name;summary.textContent=item.rarity+' · '+item.origin;display.dataset.revealed='true';display.dataset.rare=item.rarity;el('inspectPrize').hidden=false;
+  image.src=art(seed);name.textContent=item.name;summary.textContent=item.rarity+' · '+item.origin;display.dataset.revealed='true';display.dataset.rare=item.rarity;el('inspectPrize').hidden=false;updateMode();
   return item;
  }
  importRecords(load());
@@ -88,7 +137,7 @@ export function mountCollection(doc=document){
     const inspiration=inspirations.length&&Math.random()<.65?inspirations[Math.floor(Math.random()*inspirations.length)]:'';
     importRecords([{seed,edition:3,inspiration,serial:String(serial+1n)}]);
     if(persist){try{localStorage.setItem(key,JSON.stringify({v:2,records:[...records.values()]}));}catch{persist=false;warn();}}
-    const item=show(seed);page=0;render();return item;
+    const item=show(seed);page=0;render();sendArt(seed);return item;
    }
  };
 }

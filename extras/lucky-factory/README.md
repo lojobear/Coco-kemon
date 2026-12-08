@@ -1,7 +1,11 @@
 # Lucky Factory: After Dark
-Launch from Rooms in Boop. The machine is a self-contained HTML bundle, loaded on demand in an iframe. It never contacts a sprite API, uses tickets, reads Boop storage, or writes into shared discoveries. Its local shelf uses a separate key. Private standalone Site shelves are on another origin and do not sync.
+Launch from Rooms in Boop. This self-contained cabinet is loaded on demand in an iframe. Cabinet prizes never use tickets or write to shared discoveries. The shelf uses its own browser storage; private standalone Site shelves do not sync to the app.
 
-From this directory: `npm ci`, `node src/rewards.test.js`, `node src/physics.test.js`, `node build.mjs`.
-Copy the generated `dist/index.html` to `../../public/lucky-factory/index.html`, then run Boop's normal build. Commit the source and bundled HTML together. The pinned esbuild/Three.js/Cannon dependencies are isolated from Boop.
+From this directory: `npm ci`, `node src/marble.test.js`, `node src/rewards.test.js`, `node build.mjs`.
+Copy `dist/index.html` to `../../public/lucky-factory/index.html`, then run the normal Boop build. Commit the source and bundle together. Dependencies are pinned and isolated from Boop.
 
-Optional Mix in finds sends up to 100 trimmed discovery names locally to the same-origin iframe. The game always retains surprise pulls and does not use names until the switch is checked. For new prizes, a random base and extensions combine with an arbitrary-precision build sequence; the complete recipe has no fixed length cap, while the sprite previews a finite portion at icon resolution. The local browser's quota still limits how many finds can be saved.
+Two controllable track switches give four different glass routes. The tube-guided simulator uses player input only for gate selection; arc length, slope, damping, and rolling rotation drive travel. Older peg-course physics is kept for reference/regressions and is no longer the active track.
+
+New prizes combine a random base with a variable-length assembly. Complete recipes have no fixed length ceiling; inventory sprites preview a finite portion. Storage is bounded by the browser. Mix in finds adds details from up to 100 find names locally; those names never go to the art service.
+
+For signed-in players in Boop, a newly landed sprite requests artwork via the same-origin shell and Cloudflare-only endpoint, with the existing atomic budget guard. No credentials go into the iframe, nothing is automatically retried, and the local placeholder is explicitly labeled if Cloudflare is unavailable. The standalone Site uses the local art generator.
