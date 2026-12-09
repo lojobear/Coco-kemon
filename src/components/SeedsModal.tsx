@@ -246,6 +246,7 @@ export function SeedsModal({ onClose }: { onClose: () => void }) {
               />
             </div>
 
+            <p className="text-[#cbd5e1]">Analyzing sends the selected photo to Boop and Google Gemini to create a material. Choose a photo without private information.</p>
             <button
               onClick={processPhotoSeed}
               disabled={!photoPreview || isProcessing}
@@ -304,6 +305,7 @@ export function SeedsModal({ onClose }: { onClose: () => void }) {
               </button>
             </div>
 
+            <p className="text-[#cbd5e1]">Analyzing sends your drawing to Boop and Google Gemini to interpret its shape.</p>
             <button
               onClick={processSketchSeed}
               disabled={isProcessing}

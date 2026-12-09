@@ -7,6 +7,7 @@ import { isAndroidNativeShell, nativeOAuthRedirect, sendToAndroid } from '../lib
 import { useGame } from '../lib/gameStore';
 import { cloud, readCloudSave, writeCloudSave, validateCloudPayload, cloudPayloadBytes, CLOUD_SAVE_MAX_BYTES, downloadBackup, type CloudSave } from '../lib/cloudSave';
 import { loadProfileSprites } from '../lib/profileSprites';
+import { AccountDeletionAction } from './AccountDeletionAction';
 
 export function CloudSaves({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { exportSaveData, importSaveData, isSynthesizing, applyProfileSpriteChanges } = useGame();
@@ -113,6 +114,7 @@ export function CloudSaves({ open, onClose }: { open: boolean; onClose: () => vo
     </div>
     <p className="mb-4 text-sm boop-cloud-muted">Keep your discoveries, Foundry collection, wallet, and sold-copy history with your Google account.</p>
     {!cloud ? <p className="text-sm boop-cloud-notice">Cloud saves are coming soon. You can keep playing and export a backup from Save Management.</p> : !ready ? <p role="status">Checking your account…</p> : !user ? <>
+      <p className="mb-3 text-sm boop-cloud-muted">Signing in connects your Google account to Boop. Your private sprite library syncs automatically while you’re signed in. Cloud saves of game progress are manual.</p>
       <button className={button} disabled={busy} onClick={() => run(async () => {
         // Google's OAuth disallows sign-in inside an embedded Android WebView.
         // Open the consent flow in Chrome, then return the PKCE code to Boop.
@@ -205,9 +207,11 @@ export function CloudSaves({ open, onClose }: { open: boolean; onClose: () => vo
         })}>Sign out</button>
       </div>
       <p className="text-xs boop-cloud-secondary">Signing out keeps this device’s collection here. Other people using this browser can see it.</p>
+      <div key={user.id}><AccountDeletionAction userId={user.id} disabled={busy} /></div>
     </div>}
     <p role="status" aria-live="polite" className="mt-3 text-sm boop-cloud-status">{busy ? (message || 'Working…') : message}</p>
     <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-700 pt-3">
+      <a className={button} href="/privacy">Privacy policy</a>
       <button className={button} onClick={() => downloadBackup(game.current.exportSaveData())}>Export device backup</button>
       {hasRecovery && <button className={button} onClick={async () => {
         try { const json = await readLocalRecovery(); if (json) downloadBackup(json, 'coco-kemon-before-cloud-load'); }

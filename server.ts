@@ -17,6 +17,8 @@ import { registerArenaProxy } from './server/arenaProxy.js';
 import { registerKitchenRoute } from './server/kitchen.js';
 import { registerEmojiRoute } from './server/emoji.js';
 import { registerSpriteRecoveryRoutes } from './server/spriteRecovery.js';
+import { registerPlayerReports } from './server/playerReports.js';
+import { registerAccountDeletion } from './server/accountDeletion.js';
 import path from 'path';
 import dotenv from 'dotenv';
 import { callGeminiStructured, ApiFailure, publicFailure, getGeminiModels, getGroqModels } from './server/gemini.js';
@@ -49,6 +51,8 @@ app.use((error: any, _req: express.Request, res: express.Response, next: express
 });
 registerEmojiRoute(app);
 registerSpriteRecoveryRoutes(app);
+registerPlayerReports(app);
+registerAccountDeletion(app);
 registerKitchenRoute(app);
 registerArenaProxy(app);
 

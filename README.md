@@ -53,11 +53,9 @@ Recipe memory compares exact ingredient counts: A+A never reuses A+B or unary A.
 
 ## Android / Google Play
 
-The repository now includes a Capacitor 8 Android packaging layer in `mobile/` and a manual GitHub Actions workflow named **Android Play Bundle**. It generates an Android App Bundle (`.aab`) for Google Play plus a debug APK for device testing while loading the production Cloudflare Workers deployment.
+For the current native Boop package, use the **Boop Native Play Bundle** workflow and verify the package ID against the Play Console listing first. That workflow builds the signed App Bundle for `app.boop.collect`. The older Capacitor packaging workflow under `mobile/` uses a different package ID.
 
-The default Android package ID is `com.logaandavid.quarkpop`; choose the final package ID before the first Play Console upload because it should not change afterward. Release signing is supported through GitHub Actions secrets so the upload keystore never needs to be committed.
-
-See [mobile/README.md](mobile/README.md) for build commands and [docs/google-play-release.md](docs/google-play-release.md) for the Play Console checklist.
+See [the native Android guide](android-shell/README.md) and [the Google Play release checklist](docs/google-play-release.md).
 
 ## Craft accessibility and progress
 

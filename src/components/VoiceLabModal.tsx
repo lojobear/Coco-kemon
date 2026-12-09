@@ -192,6 +192,7 @@ export function VoiceLabModal({ onClose }: { onClose: () => void }) {
         <p className="text-xs text-[#cbd5e1] leading-relaxed">
           Speak natural experimental hypotheses directly to the foundry (e.g., "Mix soil and water", "Freeze water", "Incubate plant matter").
         </p>
+        <p className="text-xs text-[#cbd5e1]">Your browser handles speech recognition. Boop sends the resulting text to its AI service to interpret the experiment.</p>
 
         {/* Big Microphone button */}
         <div className="py-6 flex flex-col items-center justify-center space-y-3">

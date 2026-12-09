@@ -1,4 +1,5 @@
 import { WalletBalance } from './ElementValue';
+import { PlayerReport } from './PlayerReport';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../lib/gameStore';
 import { cloud } from '../lib/cloudSave';
@@ -244,6 +245,10 @@ export function PlayerProfile({ onOpenCloud, backgroundPreferences, onBackground
         <button onClick={() => { sessionStorage.setItem('boop-open-trophy-room','1'); setActiveTab('archive'); window.dispatchEvent(new Event('boop-open-trophy-room')); }}>Open room</button></div>
       <div className="boop-profile-account"><History size={20}/><div><strong>Your explorer report</strong><p>{stats.firstAt ? `First discovery: ${new Date(stats.firstAt).toLocaleDateString()}. ` : ''}Download your stats and milestones. Export a game save in Settings to back up progress.</p></div><button onClick={exportStats}>Download stats</button></div>
       <div className="boop-profile-account"><Cloud size={20}/><div><strong>{user ? 'Cloud account connected' : 'Connect your profile'}</strong><p>{user ? 'Stats reflect this device’s current collection. Use cloud saves to move progress between devices.' : 'Sign in with Google to save a profile nickname and back up discoveries.'}</p></div><button onClick={onOpenCloud}>{user?'Cloud saves':'Sign in'}</button></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <PlayerReport />
+        <a className="boop-secondary" href="/privacy">Privacy policy</a>
+      </div>
     </section>
   </CraftSprites.Provider>;
 }

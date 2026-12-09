@@ -28,7 +28,7 @@ jobs:
       - name: Validate release inputs
         shell: bash
         run: |
-          [[ "$BOOP_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "Version code must be a positive integer"; exit 1; }
+          [[ "$BOOP_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && (( BOOP_VERSION_CODE <= 2100000000 )) || { echo "Version code must be between 1 and 2100000000"; exit 1; }
           [[ "${#BOOP_VERSION_NAME}" -le 50 && -n "$BOOP_VERSION_NAME" ]] || { echo "Invalid version name"; exit 1; }
           [[ "$HAS_SIGNING_KEY" == true ]] || { echo "Configure the Android upload signing secrets before building"; exit 1; }
       - uses: actions/setup-java@v4
@@ -44,8 +44,17 @@ jobs:
           SDK_TOOL="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDK_TOOL"
           "$SDK_TOOL" 'platforms;android-36' 'build-tools;36.0.0'
-      - name: Build release bundle
-        run: gradle --no-daemon -p android-shell bundleRelease
+      - name: Build release bundle and validation APK
+        run: gradle --no-daemon -p android-shell bundleRelease assembleRelease
+      - name: Check package, target SDK and APK alignment
+        run: |
+          set -euo pipefail
+          TOOLS="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/build-tools/36.0.0"
+          APK=android-shell/app/build/outputs/apk/release/app-release-unsigned.apk
+          BADGING="$("$TOOLS/aapt" dump badging "$APK")"
+          grep -F "package: name='app.boop.collect' versionCode='$BOOP_VERSION_CODE'" <<< "$BADGING"
+          grep -E "^targetSdkVersion:'(3[6-9]|[4-9][0-9]|[1-9][0-9]{2,})'$" <<< "$BADGING"
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
       - name: Sign and verify bundle
         shell: bash
         env:

@@ -8,6 +8,7 @@ import { ProfileSpriteSync } from './components/ProfileSpriteSync';
 import React, { useState, useEffect, useCallback, lazy, Suspense, startTransition } from 'react';
 import { GameProvider, useGame } from './lib/gameStore';
 import { CloudSaves } from './components/CloudSaves';
+import { PlayPolicyPage } from './components/PlayPolicyPage';
 import { Header, type SiteTheme } from './components/Header';
 import { DiscoveryModal } from './components/DiscoveryModal';
 import { BottomNav, type BottomTab } from './components/BottomNav';
@@ -267,6 +268,10 @@ function GameContent() {
 }
 
 export default function App() {
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '/privacy' || path === '/account-deletion') {
+    return <PlayPolicyPage deletion={path === '/account-deletion'} />;
+  }
   return (
     <GameProvider>
       <ProfileSpriteSync />

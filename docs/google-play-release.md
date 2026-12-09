@@ -1,37 +1,40 @@
-# Google Play release checklist
+# Boop Google Play release
 
-QuarkPop now has an Android packaging workflow under `mobile/`.
+Policy baseline reviewed December 9, 2026. This is a release checklist for the Boop native shell and the live web game it loads. Verify the release in Play Console before distributing it. The shell can load a new web deployment without a new AAB, so the same policy review applies to production web changes.
 
-## Before the first upload
+## Build and distribution
 
-1. Decide the permanent Android application ID. The default is `com.logaandavid.quarkpop`.
-2. Create a Google Play Console developer account if one is not already available.
-3. Create the QuarkPop app entry in Play Console using the same application ID.
-4. Create and securely back up an Android upload keystore.
-5. Add the four Android signing secrets documented in `mobile/README.md`.
-6. Run the GitHub Actions workflow **Android Play Bundle** with version code `1`.
-7. Download the generated `.aab` artifact and upload it to an Internal testing release first.
+- Use **Boop Native Play Bundle** for the current native package, `app.boop.collect`. Verify the package ID against the existing Play Console entry before uploading. If an earlier package is already published, establish the release and signing history before replacing anything. The Capacitor workflow uses a different default ID, `com.logaandavid.quarkpop`.
+- Configure the CI upload-key secrets documented in [android-shell/README.md](../android-shell/README.md). Use the upload certificate registered in Play Console and Play App Signing where required. Use a version code higher than all prior uploads to that application ID and no greater than 2,100,000,000.
+- The native shell targets **Android 16 / API 36**. CI inspects the release variant’s package, target level, and 16 KB ZIP alignment. In Play Console check the uploaded AAB’s App Bundle Explorer for 16 KB compatibility and 64-bit support. If any release dependency adds native libraries, check their ELF segment alignment as well. Test on a 16 KB Android device or emulator and run the pre-launch report.
+- Verify Android 16 layout insets, system back, Google OAuth round-trip, file picking, privacy and deletion links, in-app reporting, offline recovery, and cloud backup round-trip. Verify install and upgrade using the signed release and disposable test accounts. Resolve app crashes, broken paths, placeholder copy, and material accessibility failures before rollout.
+- In Play Console Home, confirm developer and contact verification, Android package registration, and distribution-specific declarations such as EEA/UK trader status. For qualifying new personal accounts, complete closed testing with at least 12 continuously opted-in testers for 14 days and apply for production access. Complete device verification if shown.
 
-## Store listing draft
+[Target API](https://developer.android.com/google/play/requirements/target-sdk) · [16 KB support](https://developer.android.com/guide/practices/page-sizes) · [Developer verification](https://developer.android.com/developer-verification) · [Personal-account testing](https://support.google.com/googleplay/android-developer/answer/14151465) · [Trader status](https://support.google.com/googleplay/android-developer/answer/17594752)
 
-**App name:** QuarkPop
+## App content and store listing
 
-**Short description:** Combine ideas, discover strange new elements, and build a growing collection of Oddkin.
+- Enter Boop’s final app name, accurate descriptions and screenshots, support email, contact details and applicable publishing rights. Complete app category, ads declaration, IARC content rating, target audience, app access, and any additional declarations the console surfaces. Give reviewers working access to optional sign-in features where needed. Verify OAuth production consent and redirect allowlisting with a fresh Play tester account.
+- Open the production `/privacy` and `/account-deletion` pages without signing in first. Confirm the policy identifies Boop and the responsible publisher, and verify contact replies, access/retention, actual service providers, and account deletion. Enter each exact HTTPS URL in its respective Play Console field. The public deletion route requires the same Google account to verify ownership. Allowlist `https://coco-kemon.logaandavid.workers.dev/account-deletion` in Supabase Auth when using the production Workers URL.
+- Complete Data safety from the deployed Android shell **and its live web backend**. Review account identifiers, email and profile fields, game activity and cloud saves, photos/drawings or voice input sent through enabled features, private artwork, support submissions, and diagnostics/security logs. Classify collection, sharing, purpose, optionality, encryption, deletion, provider transfers, and ephemeral processing against the actual configuration and contracts. Confirm backup/log retention, subprocessors, diagnostic SDKs and enabled provider fallbacks. The draft policy must match those facts and the console declaration.
+- Set the audience and store imagery from actual design and marketing. If children are included, review Families, child-data, SDK, and ads requirements before enabling that audience. Verify regional age-related duties for the countries and US states selected. Only use the Play Age Signals API for an applicable requirement and with its data restrictions.
+- Confirm that AI text, art, image inputs, and every live provider fallback enforce Google’s restricted-content rules. Exercise offensive-output reporting from Profile, Craft and Sprite Lab, including using the app while signed out. Review received reports and act on them. Audit public discovery or sharing features in the release configuration. If public player-created content or interactions are enabled, verify the applicable terms, moderation, content/user reporting, and blocking requirements.
+- Verify value, purchases, and promotion flows against the payments and gambling policies. The Boop Coins described by this release are earned in-game and have no cash-out. If purchases of digital goods or currency, ads, paid random items, real prizes, or subscriptions are exposed, re-evaluate billing, disclosures, odds, SDK versions, ad rules, and regional exceptions before offering them.
+- Inspect permissions in the merged release manifest. The native source declares Internet access and uses platform file selection. Review the live web game’s data access, too. Verify restrictive policies on any new permission or SDK, including current and announced contacts, location, SMS/call-log, background service, and network-policy rules if a future release adds these capabilities.
+- Recheck the policy deadlines and any notices in the app’s Play Console Policy status before every upload or material backend change.
 
-**Category:** Game / Puzzle or Casual
+[Developer Program Policy](https://support.google.com/googleplay/android-developer/answer/18265346) · [Policy deadlines](https://support.google.com/googleplay/android-developer/answer/9934569) · [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) · [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) · [AI-generated content](https://support.google.com/googleplay/android-developer/answer/13985936) · [UGC](https://support.google.com/googleplay/android-developer/answer/9876937)
 
-**Core features:**
-- infinite-style concept crafting
-- AI-assisted discoveries
-- collectible pixel-inventory element sprites
-- Oddkin creature collection
-- photo and sketch seed tools
-- local saves, backups, and optional cloud saves
+## Handle reports and account deletion
 
-## Release hygiene
+The production Worker uses its private `QUARKPOP_CACHE` namespace for the inbox. Assign an owner before launch. Use Cloudflare’s authenticated KV dashboard or CLI and restrict access to authorized support staff.
 
-- Increase `version_code` for every Play Console upload. Google Play rejects reused version codes.
-- Keep the application ID unchanged after publishing.
-- Test Google sign-in, camera/photo selection, sound, cloud saves, orientation, back navigation, and offline/error states on a physical Android device before production.
-- Use Internal testing first, then Closed/Open testing as required by the Play account.
-- Keep the production Cloudflare Workers URL stable because the native shell loads that deployment (`https://coco-kemon.logaandavid.workers.dev`).
+1. Review keys starting with `boop:player-report:v1:` daily. For harmful outputs, investigate the identified feature and content, remove affected cached content when appropriate, and adjust safety handling. For privacy questions, use the supplied reply address if present. Reports expire after 90 days. Keep the team’s review process and public privacy wording consistent.
+2. Review keys starting with `boop:account-deletion:v1:` daily. Requests include a verified account ID and timestamp. Read the specific record from private KV into a private temporary file. Use the server-only Supabase service-role credential through the approved secrets mechanism.
+3. For each actual verified request, run `node scripts/fulfill-account-deletion.mjs prepare < private-request.json`. Record its preparation timestamp. The command disables sign-in. Wait for the project’s full configured access-token lifetime so existing clients can no longer write artwork.
+4. Set `BOOP_DELETION_PREPARED_AT` and `BOOP_ACCESS_TOKEN_LIFETIME_SECONDS` to the recorded timestamp and the project’s verified lifetime. Run `node scripts/fulfill-account-deletion.mjs fulfill < private-request.json` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` configured. This removes private Storage objects using the Storage API, removes account-owned Bloop controls and hard-deletes the Auth user. The user’s cloud save and sprite index cascade. Verify the result, then remove the private request and local copy. Keep failed requests for a retry or escalation. Never use a live player account for release testing.
+5. Check storage versioning, any additional data stores, backups, report retention and provider logs before publishing the privacy policy. Document supported privacy/deletion turnaround and retained data with the publisher. Account deletion leaves device data, exported copies and the Google account itself intact.
+
+## Release sign-off
+
+Verify the public production pages, live inbox, end-to-end deletion of a disposable account, final policy text, complete Play Console declarations, and the signed bundle’s internal/closed-track behavior. Record evidence in the release review. Google Play’s review and its account-specific notices determine final acceptance.

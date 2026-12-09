@@ -1,4 +1,5 @@
 import { fileToSprite, persistSpriteEdit } from '../lib/customSpriteUpload';
+import { PlayerReport } from './PlayerReport';
 import { resolveSpriteSource } from '../lib/spriteAssets';
 import { PROFILE_SPRITES_UPDATED } from '../lib/profileSprites';
 import { SpriteImage } from './SpriteImage';
@@ -339,6 +340,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
               <div className="boop-artwork-settings"><div><span>Sprite quality</span><strong>High</strong></div><div><span>Upload formats</span><strong>PNG · WebP · JPG</strong></div><div><span>Collection storage</span><strong>Saved automatically</strong></div></div>
               <div className="boop-sprite-tools"><button disabled={uploading} onClick={() => void freshPixelSprite(selected, 'upgrade')}><Sparkles size={16} />Upgrade artwork</button><button disabled={uploading} onClick={() => void restoreDefault(selected)}><RotateCcw size={16} />Restore default</button>{selected.type !== 'oddkin' && <button disabled={uploading} onClick={() => void retryMissingArt(selected)}>Retry missing art</button>}</div>
               <p className="boop-library-caption">Uploads and rerolls save as you go. Open your profile to manage cloud backups.</p>
+              <PlayerReport subject={selected.name + ' sprite'} label="Report sprite" />
               {status && <div className="boop-notice" role="status" aria-live="polite">{status}</div>}
               {embedded && <button className="boop-primary boop-explore" onClick={() => setActiveTab('archive')}>View collection →</button>}
             </> : <div className="boop-empty"><ImagePlus size={36} /><h2>{catalog.length?'No matching sprite':'Your art starts here.'}</h2><p>{catalog.length?'Try another search or filter. Your collection is unchanged.':'Craft a discovery, then give it your own sprite.'}</p></div>}

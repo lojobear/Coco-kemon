@@ -336,7 +336,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 Uri url = request.getUrl();
-                if (isGameUrl(url)) return false;
+                if (isGameUrl(url) && !"/privacy".equals(url.getPath()) && !"/account-deletion".equals(url.getPath())) return false;
                 // Never embed Google OAuth or arbitrary third-party sites in
                 // WebView. External links open with the real browser.
                 if ("https".equals(url.getScheme())) {
