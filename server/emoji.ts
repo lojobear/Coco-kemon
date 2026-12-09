@@ -1,7 +1,7 @@
-import type { Express } from 'express';
+import type { Express, Request, Response } from 'express';
 import { generateGeminiImage, publicFailure, ApiFailure, type GeminiImageResult } from './gemini.js';
 import { emojiKey } from '../src/lib/emojiGeometry.js';
-import { cachedWork } from './persistentCache.js';
+import { cachedWork, readPersistentJson } from './persistentCache.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
 import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
 import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
@@ -94,7 +94,7 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
     }
   };
 
-  app.post('/api/element-emoji', async (req, res) => {
+  const handleSprite = (cacheOnly: boolean) => async (req: Request, res: Response) => {
     try {
       if (typeof req.body?.name !== 'string' || !req.body.name.trim() || req.body.name.length > 160) {
         throw new ApiFailure(400, 'Provide an element name under 160 characters.');
@@ -102,7 +102,7 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
 
       const client = clientId(req);
       const key = emojiKey(req.body.name);
-      const regenerate = req.body?.regenerate === true;
+      const regenerate = !cacheOnly && req.body?.regenerate === true;
       const shiny = req.body?.shiny === true;
       if (req.body?.style !== undefined && (!regenerate || !isSpriteArtStyle(req.body.style))) {
         throw new ApiFailure(400, 'Choose a valid art style for an explicit reroll.');
@@ -116,7 +116,11 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
 
       let image = regenerate ? undefined : completed.get(cacheKey);
       if (!image) {
-        if (!regenerate) {
+        if (cacheOnly) {
+          const saved = await readPersistentJson<GeminiImageResult>('element-sprite-v9', cacheKey);
+          if (!saved) throw new ApiFailure(404, 'Saved sprite is not available yet.');
+          image = validBase64Image(saved);
+        } else if (!regenerate) {
           // Default art is generated once per engine version and then reused from Cloudflare's
           // persistent edge cache. This removes repeat image-model calls without changing art quality.
           const resolved = await cachedWork<GeminiImageResult>('element-sprite-v9', cacheKey, () => generate(buildSpritePrompt(key, '', shiny), client));
@@ -162,5 +166,7 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
       const failure = publicFailure(error);
       res.status(failure.status).json({ error: failure.error });
     }
-  });
+  };
+  app.post('/api/element-emoji', handleSprite(false));
+  app.post('/api/element-emoji/cached', handleSprite(true));
 }

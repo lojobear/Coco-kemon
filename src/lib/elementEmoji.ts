@@ -180,10 +180,11 @@ export async function storeProfileElementSprite(name: string, data: string, shin
   announceSpriteReady(key);
 }
 
-export function getElementEmoji(name: string, upgrade = false, variation = '', generateIfMissing = true, isShiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE, previewOnly = false): Promise<string> {
+export function getElementEmoji(name: string, upgrade = false, variation = '', generateIfMissing: boolean | 'server-cache' = true, isShiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE, previewOnly = false): Promise<string> {
+  const cacheOnly = generateIfMissing === 'server-cache';
   const key = spriteVariantKey(name, isShiny);
   // Collection previews may read cached/local/profile art but cannot trigger AI.
-  const jobKey = upgrade ? `${key}:upgrade:${style}:${previewOnly ? 'preview:' : ''}${variation || 'fresh'}` : generateIfMissing ? key : `${key}:cache-only`;
+  const jobKey = cacheOnly ? `${key}:server-cache` : upgrade ? `${key}:upgrade:${style}:${previewOnly ? 'preview:' : ''}${variation || 'fresh'}` : generateIfMissing ? key : `${key}:cache-only`;
 
   const inMemory = upgrade ? undefined : recallArtwork(key);
   if (inMemory) return Promise.resolve(inMemory);
@@ -255,7 +256,7 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       mimeType: string;
       engineVersion?: string;
       style?: unknown;
-    }>('/api/element-emoji', {
+    }>(cacheOnly ? '/api/element-emoji/cached' : '/api/element-emoji', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, regenerate: upgrade, variation: upgrade ? variation : undefined, shiny: isShiny, ...(upgrade ? { style } : {}) }),
@@ -301,6 +302,11 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
     () => { if (jobs.get(jobKey) === job) jobs.delete(jobKey); },
   );
   return job;
+}
+
+/** Load recovered server artwork without starting another image generation. */
+export function restoreRecoveredElementSprite(name: string, shiny = false): Promise<string> {
+  return getElementEmoji(name, false, '', 'server-cache', shiny);
 }
 
 export function retryElementEmoji(name: string, shiny = false): Promise<string> {

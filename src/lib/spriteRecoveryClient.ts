@@ -1,5 +1,5 @@
 import { requestJson } from './api';
-import { getElementEmoji } from './elementEmoji';
+import { getElementEmoji, restoreRecoveredElementSprite } from './elementEmoji';
 import { spriteInventoryItems } from './missingSpriteInventory';
 import { spriteVariantKey } from './spriteVariant';
 import { readCraftElements, SAVE_CHANGED_EVENT, SAVE_IMPORTED_EVENT } from './saveData';
@@ -56,13 +56,12 @@ export async function scanAndRecoverSprites(isCancelled:()=>boolean=()=>false) {
         const result=await syncRecoveryBatch(missing.map(({name,shiny})=>({name,shiny})));
         queued+=result.added+result.waiting;
         const ready=new Set(result.ready);
-        // These are confirmed server-cached. Loading them through the usual API
-        // uses cachedWork and the established image cleanup, not paid generation.
+        // A cache entry may disappear after the readiness check. Fetch it without generating again.
         for(const item of missing) {
           if(isCancelled())break;
           if(!ready.has(spriteVariantKey(item.name,item.shiny)))continue;
           try {
-            const art=await getElementEmoji(item.name,false,'',true,item.shiny);
+            const art=await restoreRecoveredElementSprite(item.name,item.shiny);
             if(art) restored++;
           } catch { /* Will retry on focus or next launch. */ }
         }
