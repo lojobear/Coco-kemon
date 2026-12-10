@@ -92,9 +92,14 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     assert.equal(refreshed.status, 200);
     assert.equal((await refreshed.json()).style, 'tactics');
     assert.equal(calls, 2);
+    const repeated = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
+    assert.equal(repeated.status, 200);
+    assert.equal(calls, 2, 'Retrying the same reroll token must not spend again');
+    assert.equal((await post('Moon Rock', { regenerate: true, variation: 'reroll-b' })).status, 200);
+    assert.equal(calls, 3, 'A new reroll still generates fresh art');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   } finally {
     server.closeAllConnections();
     await new Promise<void>(r => server.close(() => r()));
