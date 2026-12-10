@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { setPersistentCacheBinding } from '../server/cacheBinding';
 import { setImageBudgetBinding } from '../server/imageBudgetBinding';
 import { BoopImageBudgetLedger } from '../server/imageBudgetLedger';
-import { BOOP_DAILY_IMAGE_NEURON_LIMIT, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_8STEP_NEURONS, ImageBudgetExceeded, reserveFreeImageNeurons, getImageNeuronsUsed, utcBudgetDay } from '../server/imageSpendingGuard';
+import { BOOP_DAILY_IMAGE_NEURON_LIMIT, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_4STEP_NEURONS, ImageBudgetExceeded, reserveFreeImageNeurons, getImageNeuronsUsed, utcBudgetDay } from '../server/imageSpendingGuard';
 import { setWorkersAiBinding } from '../server/workersAi';
 import { generateGeminiImage, publicFailure } from '../server/gemini';
 
@@ -42,7 +42,7 @@ test('Daily image budget is transactionally reserved even for concurrent request
   try {
     assert.equal(BOOP_DAILY_IMAGE_NEURON_LIMIT, 10_000);
     assert.equal(FLUX2_KLEIN_512_NEURONS, 104.2);
-    assert.equal(FLUX1_SCHNELL_8STEP_NEURONS, 326.4);
+    assert.equal(FLUX1_SCHNELL_4STEP_NEURONS, 172.8);
     assert.equal(utcBudgetDay(Date.UTC(2026, 9, 28, 23, 30)), '2026-10-28');
     await reserveFreeImageNeurons(9900);
     const outcomes = await Promise.allSettled([
@@ -74,10 +74,10 @@ test('a failed Klein attempt cannot trigger Schnell when its metered cost exceed
     throw new Error('Model temporarily unavailable');
   } });
   try {
-    await reserveFreeImageNeurons(9700);
+    await reserveFreeImageNeurons(9800);
     await assert.rejects(generateGeminiImage('A pixel-art watering can'), ImageBudgetExceeded);
     assert.deepEqual(models, ['@cf/black-forest-labs/flux-2-klein-4b']);
-    assert.equal(await getImageNeuronsUsed(), 9804.2);
+    assert.equal(await getImageNeuronsUsed(), 9904.2);
   } finally {
     setWorkersAiBinding(undefined);
     setImageBudgetBinding(undefined);
@@ -111,7 +111,7 @@ test('production uses the atomic ledger and disables paid image provider fallbac
   assert.match(worker, /setImageBudgetBinding\(env.BOOP_IMAGE_BUDGET\)/);
   const provider = readFileSync(new URL('../server/gemini.ts', import.meta.url), 'utf8');
   assert.match(provider, /await reserveFreeImageNeurons\(FLUX2_KLEIN_512_NEURONS\)/);
-  assert.match(provider, /await reserveFreeImageNeurons\(FLUX1_SCHNELL_8STEP_NEURONS\)/);
+  assert.match(provider, /await reserveFreeImageNeurons\(FLUX1_SCHNELL_4STEP_NEURONS\)/);
   assert.match(provider, /if \(safeImageSpendingEnabled\(\)\) throw new ImageBudgetExceeded\(\)/);
   const guard = readFileSync(new URL('../server/imageSpendingGuard.ts', import.meta.url), 'utf8');
   assert.match(guard, /NOT a hard billing cap/);
