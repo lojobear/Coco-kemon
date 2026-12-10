@@ -15,9 +15,9 @@ import { getImageBudgetBinding } from './imageBudgetBinding.js';
 export const BOOP_DAILY_IMAGE_NEURON_LIMIT = 10_000;
 export const BLOOP_DAILY_IMAGE_NEURON_LIMIT = 1_000;
 // Workers AI metered the current 512px Klein requests as 1 MP of output
-// (four 512px tiles). The Schnell fallback returns four tiles at eight steps.
+// (four 512px tiles). The Schnell fallback conservatively reserves four tiles at four steps.
 export const FLUX2_KLEIN_512_NEURONS = 4 * 26.05;
-export const FLUX1_SCHNELL_8STEP_NEURONS = 4 * (4.8 + 8 * 9.6);
+export const FLUX1_SCHNELL_4STEP_NEURONS = Math.round(4 * (4.8 + 4 * 9.6) * 100) / 100;
 
 export function safeImageSpendingEnabled() {
   return process.env.BOOP_SAFE_SPENDING === '1';

@@ -6,7 +6,7 @@ import { generateRunwareSprite } from './runware.js';
 import { generateRunwaySprite, RunwayPendingError } from './runway.js';
 import { readPromptArtStyle, styleDirection } from '../src/lib/spriteArtStyles.js';
 import { BOOP_SPRITE_STYLE_COMPACT } from './spriteStyle.js';
-import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_8STEP_NEURONS } from './imageSpendingGuard.js';
+import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_4STEP_NEURONS } from './imageSpendingGuard.js';
 
 export class ApiFailure extends Error {
   status: number;
@@ -464,9 +464,9 @@ async function generateWorkersAiImage(prompt: string, scope?: 'bloop'): Promise<
           },
         });
       } else {
-        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX1_SCHNELL_8STEP_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX1_SCHNELL_8STEP_NEURONS);
-        response = await ai.run(model, { prompt: compactSchnellImagePrompt(prompt), steps: 8 });
+        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX1_SCHNELL_4STEP_NEURONS, Date.now(), 'bloop');
+        else await reserveFreeImageNeurons(FLUX1_SCHNELL_4STEP_NEURONS);
+        response = await ai.run(model, { prompt: compactSchnellImagePrompt(prompt), steps: 4 });
       }
 
       const normalized = await normalizeWorkersImagePayload(response);

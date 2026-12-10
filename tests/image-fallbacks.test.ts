@@ -82,6 +82,7 @@ test('FLUX.2 receives the original detailed prompt; Schnell fallback receives th
     const form = await new Response(calls[0].input.multipart.body, { headers: { 'content-type': calls[0].input.multipart.contentType } }).formData();
     assert.equal(form.getAll('input_image_0').length, 0, 'Never send a previous sprite or the style reference as image input');
     assert.match(String(form.get('prompt')), /Obsidian Dragon/);
+    assert.equal(calls[1].input.steps, 4, 'Use the standard lower-cost fallback');
     assert.ok(calls[1].input.prompt.length <= 2048);
     assert.match(calls[1].input.prompt, /Obsidian Dragon/);
     assert.match(calls[1].input.prompt, /#FF00FF/);
