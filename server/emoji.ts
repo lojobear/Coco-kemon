@@ -121,6 +121,11 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
           // persistent edge cache. This removes repeat image-model calls without changing art quality.
           const resolved = await cachedWork<GeminiImageResult>('element-sprite-v9', cacheKey, () => generate(buildSpritePrompt(key, '', shiny), client));
           image = validBase64Image(resolved.value);
+        } else if (variation) {
+          // A new variation token requests new art; retrying the same token is idempotent.
+          // Keep previews separate from canonical sprites, including style and shiny identity.
+          const resolved = await cachedWork<GeminiImageResult>('element-sprite-reroll-v1', pendingKey, () => generate(buildSpritePrompt(key, variation, shiny, style), client), 86400);
+          image = validBase64Image(resolved.value);
         } else {
           // Explicit rerolls stay fresh by design. Same simultaneous reroll is still deduplicated.
           let job = pending.get(pendingKey);
