@@ -19,6 +19,6 @@ try{for(const width of [320,412,1440]){
  await page.getByRole('button', { name: 'Close settings' }).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Sprites',exact:true}).click();
  const style=page.getByLabel('Change art style',{exact:true});await style.waitFor();assert.equal(await style.inputValue(),'furni');assert.equal(await style.locator('option:checked').innerText(),'Isometric Furni');
- await style.selectOption('boop');assert.equal(await style.inputValue(),'boop');await style.selectOption('furni');assert.equal(requests,0,'opening the style menu must not generate artwork');assert.deepEqual(errors,[]);
- console.log(`${width}px: Isometric Furni defaults, Boop Starter Pixel remains selectable and no artwork generation is triggered`);await page.close();
+ await style.selectOption('collectible');assert.equal(await style.locator('option:checked').innerText(),'Bold Collectible');await style.selectOption('boop');assert.equal(await style.inputValue(),'boop');await style.selectOption('furni');assert.equal(requests,0,'opening the style menu must not generate artwork');assert.deepEqual(errors,[]);
+ console.log(`${width}px: Isometric Furni defaults, Bold Collectible and Boop Starter Pixel are selectable and no artwork generation is triggered`);await page.close();
 }}finally{await browser.close();}

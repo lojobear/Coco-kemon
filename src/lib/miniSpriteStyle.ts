@@ -127,6 +127,15 @@ export function composeFurniStylePixels(pixels: Uint8ClampedArray, width: number
   const footprint = Math.round(size * 0.84);
   return composeSpritePixels(pixels, width, height, {
     size, footprintWidth: footprint, footprintHeight: footprint,
-    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 40,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 48,
+  });
+}
+
+export function composeCollectibleStylePixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const size = spriteStyleSize('collectible');
+  const footprint = Math.round(size * 0.90);
+  return composeSpritePixels(pixels, width, height, {
+    size, footprintWidth: footprint, footprintHeight: footprint,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 64,
   });
 }

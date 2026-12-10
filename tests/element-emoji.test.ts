@@ -60,7 +60,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
   app.use(express.json());
   let calls = 0;
   registerEmojiRoute(app, async prompt => {
-    assert.match(prompt,/ART STYLE ID: tactics/);
+    assert.match(prompt, calls < 2 ? /ART STYLE ID: furni/ : /ART STYLE ID: collectible/);
     calls++;
     await new Promise(r => setTimeout(r, 20));
     return fakeImage;
@@ -80,8 +80,8 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     const firstReply = await replies[0].json() as any;
     const secondReply = await replies[1].json() as any;
     assert.deepEqual(firstReply, secondReply);
-    assert.equal(firstReply.engineVersion, 'v24-natural-surfaces:tactics');
-    assert.equal(firstReply.style, 'tactics');
+    assert.equal(firstReply.engineVersion, 'v25-detailed-isometric:furni');
+    assert.equal(firstReply.style, 'furni');
     assert.equal(firstReply.provenance, 'gemini-native-image-pixel-art');
     assert.equal(firstReply.mimeType, 'image/png');
     assert.equal(firstReply.imageBase64, fakeImage.data);
@@ -90,11 +90,15 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
 
     const refreshed = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(refreshed.status, 200);
-    assert.equal((await refreshed.json()).style, 'tactics');
+    assert.equal((await refreshed.json()).style, 'furni');
     assert.equal(calls, 2);
+    const collectible = await post('Moon Rock', { regenerate: true, variation: 'collectible-preview', style: 'collectible' });
+    assert.equal(collectible.status, 200);
+    assert.equal((await collectible.json()).style, 'collectible');
+    assert.equal((await (await post('Moon Rock')).json()).style, 'furni');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   } finally {
     server.closeAllConnections();
     await new Promise<void>(r => server.close(() => r()));

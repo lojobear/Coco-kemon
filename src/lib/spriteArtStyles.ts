@@ -11,8 +11,13 @@ export const SPRITE_ART_STYLES = {
   advance: { label: 'GBA-style Pixel', description: 'Colourful 64px handheld RPG art', prompt: 'Original 64x64 handheld RPG inventory icon with a rich but limited palette, crisp local-colour outlines, readable clusters, vibrant highlights and stepped shadows.' },
   furni: {
     label: 'Isometric Furni',
-    description: 'Bold 64px pixel art with deep shadows and bright highlights',
-    prompt: 'Original 64x64 game sprite. Use a lively three-quarter view where it suits the subject, with a compact silhouette and a dark, stepped 1–2 pixel outline. Shade in chunky, connected pixel clusters with deep coloured shadows, saturated midtones and a few bright upper-left highlights. Place the subject’s defining details in crisp one-pixel accents. Use a tight, subject-specific palette and a slim clear margin. Hard square pixels only; no smooth gradients, soft glow, noisy dithering or base tile.',
+    description: 'Detailed 112px isometric sprites with thin outlines and distinct materials',
+    prompt: 'Original 2:1 isometric inventory sprite on a 112x112 pixel canvas. Show the top and two sides where they clarify the subject, with precise thin local-colour outlines, distinct material colours, small crisp functional details and stepped upper-left highlights. Use the subject’s real proportions and natural contours. Let only genuine flat surfaces be flat; avoid generic slabs, metal braces and decorative base tiles.',
+  },
+  collectible: {
+    label: 'Bold Collectible',
+    description: 'Full-frame 128px sprites with thick dark outlines and saturated pixel shading',
+    prompt: 'Original bold 16-bit collectible on a 128x128 pixel canvas. A single distinctive silhouette fills 85–95% of the frame with a narrow clear margin. Use a strong dark 2–4px staircase outline, chunky connected pixel clusters, rich subject-specific colours, bright stepped highlights and deep shadows. A lively three-quarter view can reveal the real shape. Keep all details within the subject.',
   },
   dungeon: { label: 'Dungeon RPG', description: 'Dark fantasy loot with dramatic highlights', prompt: 'Original dark fantasy dungeon loot pixel icon, deep cool shadows, bright metallic or magical highlights, strong silhouette, controlled 24-colour palette, sharp square pixels.' },
   cozy: { label: 'Cozy Farming Pixel', description: 'Warm, cheerful farming-game inventory art', prompt: 'Original cozy farming RPG inventory pixel art, warm cheerful colours, soft rounded pixel clusters, crisp brown or local-colour outlines, simple tactile material details.' },
@@ -26,7 +31,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'tactics';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'furni';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
@@ -35,6 +40,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:64, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:112, collectible:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

@@ -7,7 +7,8 @@ import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, sp
 import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
 import { BOOP_MINI_REFERENCE_VERSION } from './spriteReference.js';
 
-export const SPRITE_ENGINE_VERSION = 'v24-natural-surfaces:tactics';
+export const SPRITE_ENGINE_VERSION = 'v25-detailed-isometric:furni';
+export const NATURAL_SURFACES_SPRITE_ENGINE_VERSION = 'v24-natural-surfaces:tactics';
 export const SUBJECT_FIRST_SPRITE_ENGINE_VERSION = 'v23-subject-first:tactics';
 export const PREVIOUS_TACTICAL_SPRITE_ENGINE_VERSION = 'v22-tactical-isometric:tactics';
 export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni';
@@ -24,7 +25,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
   return [
     pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
     `SHAPE PRIORITY: ${SPRITE_SHAPE_DIRECTION}`,
-    style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nThis art direction replaces all default pixel-art styling. One isolated object centered with generous margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
+    style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nOne isolated object centered with clear margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
     `SUBJECT DESIGN: ${spriteSubjectDirection(key)}`,
     `SUBJECT-BASED PALETTE: ${spriteColorDirection(key)}`,
     pixel ? 'DESIGN BRIEF: For hybrids, keep the primary subject recognizable and express the secondary concept through material, colour, or small accents. Show edible surfaces for foods and natural contours for living things. Use texture and highlights appropriate to the actual material. Match detail density to the selected style and keep it readable at inventory size.' : '',
