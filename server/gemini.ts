@@ -431,6 +431,9 @@ async function generateWorkersAiImage(prompt: string): Promise<GeminiImageResult
       throw new ApiFailure(429, 'The image provider reached a request limit. Try again later.');
     }
     console.warn(`Workers AI image model ${model} failed: ${message.slice(0, 180)}`);
+    if (/\b3030\b|your output has been flagged/i.test(message)) {
+      throw new ApiFailure(422, 'The image provider blocked this sprite. You can preview a different art style in Sprites.');
+    }
     if (safeImageSpendingEnabled()) {
       throw new ApiFailure(503, 'Sprite generation is temporarily unavailable. Your discovery is saved.');
     }

@@ -34,6 +34,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
     return [
       `ART STYLE ID: ${style}`,
       styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
+      key.toLowerCase() === 'steam' ? 'SUBJECT: A pale blue curl of water vapor from boiling water.' : '',
       shiny ? SHINY_SPRITE_DIRECTION : '',
       variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
     ].filter(Boolean).join('\n');

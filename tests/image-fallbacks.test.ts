@@ -81,6 +81,25 @@ test('provider limits are surfaced without calling another image model', async (
   }
 });
 
+test('Steam uses a literal subject and flagged output does not trigger another model call', async () => {
+  const prompt = buildSpritePrompt('steam');
+  assert.match(prompt, /curl of water vapor from boiling water/);
+  let calls = 0;
+  setWorkersAiBinding({ run: async () => {
+    calls++;
+    throw new Error('3030: Your output has been flagged.');
+  } });
+  try {
+    await assert.rejects(generateGeminiImage(prompt), {
+      status: 422,
+      message: /image provider blocked this sprite/,
+    });
+    assert.equal(calls, 1);
+  } finally {
+    setWorkersAiBinding(undefined);
+  }
+});
+
 test('Gemini image fallback defaults to valid image model IDs', () => {
   const original = process.env.GEMINI_IMAGE_MODEL;
   try {
