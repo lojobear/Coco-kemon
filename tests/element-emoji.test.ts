@@ -59,8 +59,10 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
   const app = express();
   app.use(express.json());
   let calls = 0;
+  let lastPrompt = '';
   registerEmojiRoute(app, async prompt => {
-    assert.match(prompt,/ART STYLE ID: original/);
+    lastPrompt = prompt;
+    assert.match(prompt, /ART STYLE ID: (original|monstermenu)/);
     calls++;
     await new Promise(r => setTimeout(r, 20));
     return fakeImage;
@@ -97,9 +99,16 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     assert.equal(calls, 2, 'Retrying the same reroll token must not spend again');
     assert.equal((await post('Moon Rock', { regenerate: true, variation: 'reroll-b' })).status, 200);
     assert.equal(calls, 3, 'A new reroll still generates fresh art');
+    const menu = await post('Moon Rock', { regenerate: true, variation: 'reroll-b', style: 'monstermenu' });
+    assert.equal(menu.status, 200);
+    assert.equal((await menu.json()).style, 'monstermenu');
+    assert.match(lastPrompt, /readable handheld roster pixel icon/);
+    assert.equal(calls, 4, 'A different style uses a separate preview cache entry');
+    assert.equal((await post('Moon Rock', { style: 'monstermenu' })).status, 400);
+    assert.equal((await (await post('Moon Rock')).json()).style, 'original');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
-    assert.equal(calls, 3);
+    assert.equal(calls, 4);
   } finally {
     server.closeAllConnections();
     await new Promise<void>(r => server.close(() => r()));

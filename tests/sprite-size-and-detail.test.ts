@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildSpritePrompt } from '../server/emoji';
 import { compactSchnellImagePrompt } from '../server/gemini';
 import { BOOP_MINI_REFERENCE_VERSION } from '../server/spriteReference';
-import { composeFurniStylePixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
 
 const css = readFileSync(new URL('../src/boop.css', import.meta.url), 'utf8');
 test('sprite artwork is ~8.9% bigger without changing layout and touch-target geometry', () => {
@@ -71,4 +71,24 @@ test('new Furni sprites retain more shades and fill the 128px canvas with a clea
     if (output[i + 3]) colors.add((output[i] << 16) | (output[i + 1] << 8) | output[i + 2]);
   }
   assert.equal(colors.size, 64);
+});
+
+
+test('monster menu sprites fit the 32px icon with a limited palette and hard transparency', () => {
+  const size = 64;
+  const source = new Uint8ClampedArray(size * size * 4);
+  for (let y = 8; y < 56; y++) for (let x = 8; x < 56; x++) {
+    source.set([x * 4, y * 4, 95, 255], (y * size + x) * 4);
+  }
+  const sprite = composeMonsterMenuPixels(source, size, size);
+  assert.equal(sprite.length, 32 * 32 * 4);
+  assert.deepEqual(alphaBounds(sprite, 32, 32), {
+    left: 3, top: 3, right: 28, bottom: 28, width: 26, height: 26,
+  });
+  const colours = new Set<string>();
+  for (let i = 0; i < sprite.length; i += 4) {
+    assert.ok(sprite[i + 3] === 0 || sprite[i + 3] === 255);
+    if (sprite[i + 3]) colours.add(sprite.slice(i, i + 3).join(','));
+  }
+  assert.equal(colours.size, 8);
 });

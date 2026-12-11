@@ -8,7 +8,7 @@ test('explicit styles keep subject and survive compact fallback', () => {
     const prompt = buildSpritePrompt('Treasure Chest', 'style-test', false, style);
     assert.match(prompt, /Treasure Chest/);
     if (isPixelSpriteStyle(style)) {
-      assert.match(prompt, /highly detailed 2\.5D pixel sprite/);
+      assert.match(prompt, style === 'monstermenu' ? /readable handheld roster pixel icon/ : /highly detailed 2\.5D pixel sprite/);
       assert.match(prompt, new RegExp(`${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid`));
       assert.match(prompt, /Square transparent PNG/);
       assert.match(prompt, /nearest-neighbour scaling/);
@@ -45,14 +45,14 @@ test('default generation restores the original 2.5D pixel art and unknown styles
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);
-  assert.equal(Object.keys(SPRITE_ART_STYLES).length,21);
+  assert.equal(Object.keys(SPRITE_ART_STYLES).length,25);
   assert.equal(isSpriteArtStyle('__proto__'), false);
   assert.equal(isSpriteArtStyle('arbitrary prompt'), false);
 });
 
-test('pixel-first menu has eighteen pixel styles and three smooth experiments',()=>{
+test('pixel-first menu has twenty-two pixel styles and three smooth experiments',()=>{
  const styles=Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[];
- assert.equal(styles.filter(isPixelSpriteStyle).length,18);
+ assert.equal(styles.filter(isPixelSpriteStyle).length,22);
  assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,3);
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });
@@ -74,7 +74,7 @@ test('subject shape takes precedence in full and fallback image prompts', () => 
   assert.match(compactSchnellImagePrompt(fruit), /flesh and peel around the sides/);
 
   const longName = `Glassblowing ${'x'.repeat(147)}`;
-  for (const style of ['tactics', 'classic', 'furni', 'original'] as const) {
+  for (const style of ['tactics', 'classic', 'furni', 'original', 'monstermenu', 'sticker', 'blueprint', 'stamp'] as const) {
     const compact = compactSchnellImagePrompt(buildSpritePrompt(longName, 'a'.repeat(64), true, style));
     assert.ok(compact.length <= 2048);
     assert.match(compact, /#FF00FF/);
