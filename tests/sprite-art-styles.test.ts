@@ -23,24 +23,24 @@ test('explicit styles keep subject and survive compact fallback', () => {
     }
   }
 });
-test('default generation uses Tactical Isometric and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'tactics');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'tactics'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'tactics');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'tactics');
+test('default generation uses Isometric Furni and unknown styles are rejected', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'furni');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'furni'));
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'furni');
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'furni');
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /named subject as detailed pixel art/);
-    assert.match(prompt, /3\/4 view when it helps show the actual form/);
-    assert.match(prompt, /deliberate colour clusters/);
-    assert.match(prompt, /crisp diagonal pixel stair-steps/);
+    assert.match(prompt, /ART STYLE ID: furni|Original 64x64 game sprite/);
+    assert.match(prompt, /three-quarter view/);
+    assert.match(prompt, /connected pixel clusters/);
+    assert.match(prompt, /deep coloured shadows/);
     assert.match(prompt, /#FF00FF/);
   }
   assert.match(compact, /SHINY: change/);
   assert.match(compact, /side-view/);
   assert.ok(compact.length <= 2048);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),128);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),64);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
