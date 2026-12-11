@@ -5,15 +5,10 @@ import { discoveryIdentity } from './unifiedCollection';
 import { displayConceptName } from './conceptMeaning';
 export interface ArenaCard { key: string; name: string; emoji: string; category: string; coins: number; form: string }
 export type BotDifficulty = 'Easy'|'Medium'|'Hard'|'Expert';
-export interface BotProfile {
-  id:string; name:string; avatar:string; difficulty:BotDifficulty; specialty:string;
-  level:number; crafts:number; discoveries:number; shinies:number; wins:number; losses:number; draws:number;
-  lastCraftAt:number|null; cards:ArenaCard[]; recent:ArenaCard[];
-}
 export interface ArenaPlayer { id: string; name: string; bot: boolean; cards: ArenaCard[]; difficulty?:BotDifficulty; avatar?:string; level?:number }
 export interface ArenaView {
-  phase: 'waiting'|'picking'|'finished'; category: string; room?: string; deadline?: number; botAt?: number;
-  waiting?: number; botUnavailable?:boolean; cards?: ArenaCard[]; locked?: boolean; opponent?: { name: string; bot: boolean; locked: boolean; difficulty?:BotDifficulty; avatar?:string; level?:number };
+  phase: 'waiting'|'picking'|'finished'; category: string; room?: string; deadline?: number;
+  waiting?: number; cards?: ArenaCard[]; locked?: boolean; opponent?: { name: string; bot: boolean; locked: boolean; difficulty?:BotDifficulty; avatar?:string; level?:number };
   picks?: { you: ArenaCard|null; opponent: ArenaCard|null }; result?: 'win'|'loss'|'draw'; reason?: string;
 }
 export function arenaCards(items: InfiniteElement[]): ArenaCard[] {
