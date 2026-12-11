@@ -11,6 +11,26 @@ export const SPRITE_ART_STYLES = {
   retro: { label: 'Retro 16-bit', description: 'Chunky pixels, classic RPG palette', prompt: 'Classic 16-bit RPG inventory pixel art; chunky square pixel clusters, limited 16–24 color palette, strong silhouette, stepped shadows, crisp hard edges. No gradients.' },
   hd: { label: 'HD Pixel Art', description: 'Fine pixels, richer textures', prompt: 'High-definition pixel art inventory icon; fine crisp pixel clusters, rich material texture, precise highlights, detailed readable silhouette, no smooth gradients or anti-aliasing.' },
   handheld: { label: 'Handheld Monster Pixel', description: 'Expressive collectible sprites with crisp outlines', prompt: 'Original handheld monster-collecting RPG inventory sprite, clean 1–2 pixel dark outlines, saturated local colours, compact expressive silhouette, crisp stepped highlights and shadows; no text or franchise branding.' },
+  monstermenu: {
+    label: 'Handheld Monster Menu',
+    description: '32px roster icons with chunky outlines and up to eight colours',
+    prompt: 'Original 32x32 handheld creature-collection roster icon that reads at actual menu size. Center one compact silhouette using a side or slight three-quarter pose. Use a one-pixel dark local outline, 4–8 flat colours, large connected shapes, one shadow step and tiny highlights. Preserve the named subject and its distinguishing parts; objects stay objects. Keep faces and patterns simple. Use original silhouettes and no franchise characters, symbols, interface, text or borders.',
+  },
+  sticker: {
+    label: 'Pixel Sticker',
+    description: 'Flat bright shapes with a crisp paper-cut border',
+    prompt: 'Original 96x96 pixel sticker of the named subject, with flat saturated fills, simple overlapping shapes and a clean two-pixel ivory cutline hugging the silhouette. Show the most recognizable angle. Use one compact shadow colour inside the subject. Keep the area outside the cutline clear; no paper sheet, drop shadow, lettering or decorative frame.',
+  },
+  blueprint: {
+    label: 'Blueprint Pixel',
+    description: 'Cyan technical linework with navy recesses',
+    prompt: 'Original 96x96 technical pixel illustration of the named subject. Trace its real structure in thin pale-cyan lines, with deep navy fills on the shadow faces and one brighter accent on important edges. Prefer a readable oblique view and use open negative spaces where the real subject has gaps. Keep diagram details inside the silhouette. No blueprint sheet, grid, measurements, arrows or labels.',
+  },
+  stamp: {
+    label: 'Ink Stamp Pixel',
+    description: 'Two-tone print with carved highlights and sharp edges',
+    prompt: 'Original 64x64 pixel icon styled as a small carved ink print. Use exactly two opaque colours: deep indigo for bold ink areas and warm ivory for sparse carved highlights. Keep the shape instantly recognizable, with a few short stepped marks to suggest texture. Let true openings show through transparently. No paper rectangle, badge rim, lettering, drop shadow or gradients.',
+  },
   arcade: { label: 'Arcade 32-bit', description: 'Bold arcade shading and punchy colours', prompt: 'Detailed 32-bit arcade game inventory sprite, punchy contrast, clean stepped pixel clusters, saturated colours, dramatic readable highlights, no blurred gradients.' },
   micro: { label: 'Micro 8-bit', description: 'Tiny 32px icons with a restricted palette', prompt: '32x32 original 8-bit pixel inventory icon, 4–8 colours, bold clusters, minimal detail, no gradients or antialiasing.' },
   gameboy: { label: 'Monochrome Handheld', description: 'Four green-gray shades, retro handheld look', prompt: 'Original classic monochrome handheld game sprite, four distinct olive-green and charcoal shades, crisp 48x48 pixel grid, strong silhouette, no extra colours.' },
@@ -41,6 +61,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }
