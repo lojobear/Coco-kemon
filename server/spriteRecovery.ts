@@ -127,9 +127,7 @@ export async function runRecoveryPass(limit = RECOVERY_IMAGES_PER_CRON) {
         await markTask(task); ready++; continue;
       }
       const budget = await getRecoveryBudget();
-      // Leave 150 neurons for foreground artwork within Boop's 10,000-neuron
-      // daily allowance. This is NOT headroom from the Cloudflare account quota:
-      // other Workers AI calls can still cause paid overages on Workers Paid.
+      // Leave room in Boop's daily image budget for foreground artwork.
       // The image model reserves neurons before EVERY actual inference attempt.
       if (budget.remaining < 150) break;
       const result = await cachedWork<GeminiImageResult>(
@@ -142,7 +140,7 @@ export async function runRecoveryPass(limit = RECOVERY_IMAGES_PER_CRON) {
       if (result.cache === 'miss') generated++;
     } catch(error) {
       if (error instanceof ImageBudgetExceeded) {
-        task.state='retry';task.lastError='Daily free allowance reached';
+        task.state='retry';task.lastError='Daily image budget reached';
         task.nextAttemptAt=nextUtcReset();await markTask(task);break;
       }
       task.state='retry'; task.attempts=Math.min(20,task.attempts+1);

@@ -19,22 +19,22 @@ test('random mode never calls a text generation provider and respects owned ingr
   assert.ok(result.recipe);assert.equal(result.strategy,'random');assert.ok(calls<=4);
   assert.throws(()=>applyBloopRecipe(state,{first:'Unowned',second:'Fire',outcome:{result:'Steam',emoji:'💨',isNew:false}},0));
 });
-test('bot reservation is atomic with both the 1,000 bot cap and shared 10,000 cap',async()=>{
+test('bot reservation is atomic with both the 1,000 bot cap and shared 25,000 cap',async()=>{
   const map=new Map<string,unknown>();let tail=Promise.resolve();
   const storage={get:async<T>(key:string)=>map.get(key) as T|undefined,transaction:async<T>(fn:any):Promise<T>=>{const previous=tail;let release!:()=>void;tail=new Promise<void>(r=>release=r);await previous;try{return await fn({get:storage.get,put:async(key:string,value:unknown)=>{map.set(key,value);}});}finally{release();}}};
   const ledger=new BoopImageBudgetLedger({storage});
   const reserve=async(neurons:number,scope?:'bloop',day='2026-11-13')=>await (await ledger.fetch(new Request('https://budget.internal/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({day,neurons,scope,floor:0})}))).json() as {allowed:boolean;used:number;botUsed:number};
-  assert.equal(BLOOP_DAILY_IMAGE_NEURON_LIMIT,1000);assert.equal(BOOP_DAILY_IMAGE_NEURON_LIMIT,10000);
+  assert.equal(BLOOP_DAILY_IMAGE_NEURON_LIMIT,1000);assert.equal(BOOP_DAILY_IMAGE_NEURON_LIMIT,25000);
   assert.equal((await reserve(900,'bloop')).allowed,true);
   const races=await Promise.all([reserve(80,'bloop'),reserve(80,'bloop')]);assert.equal(races.filter(x=>x.allowed).length,1);
   assert.equal((await reserve(20,'bloop')).botUsed,1000);
   assert.equal((await reserve(1,'bloop')).allowed,false);
-  assert.equal((await reserve(9000)).used,10000);
+  assert.equal((await reserve(24000)).used,25000);
   assert.equal((await reserve(1)).allowed,false);
   assert.equal((await reserve(1000,'bloop','2026-11-14')).allowed,true);
-  assert.equal((await reserve(9001,undefined,'2026-11-14')).allowed,false);
+  assert.equal((await reserve(24001,undefined,'2026-11-14')).allowed,false);
 });
-test('Bloop cron is isolated from existing recovery and uses only free Workers AI',()=>{
+test('Bloop cron is isolated from existing recovery and uses only Workers AI',()=>{
   const config=readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8');
   assert.match(config,/\*\/10 \* \* \* \*/);assert.match(config,/\*\/15 \* \* \* \*/);
   const worker=readFileSync(new URL('../worker.ts',import.meta.url),'utf8');assert.match(worker,/runBloopTick/);

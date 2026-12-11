@@ -7,12 +7,11 @@ import { getImageBudgetBinding } from './imageBudgetBinding.js';
  * Boop reserves Workers AI neurons atomically through a Durable Object.
  * Paid Gemini/Runware/Runway image fallbacks are blocked in safe mode.
  *
- * The 10,000-neuron app ceiling equals Cloudflare's ACCOUNT-WIDE free
- * allowance, leaving NO headroom for other Workers AI usage. This remains
- * best-effort, NOT a hard billing cap on the Cloudflare account: other
- * Workers, products, taxes and provider billing are outside this ledger.
+ * Boop's 25,000-neuron ceiling includes usage above Cloudflare's 10,000-neuron
+ * account-wide daily free allowance. The reservation ledger limits Boop image
+ * requests and is NOT a hard billing cap on the Cloudflare account.
  */
-export const BOOP_DAILY_IMAGE_NEURON_LIMIT = 10_000;
+export const BOOP_DAILY_IMAGE_NEURON_LIMIT = 25_000;
 export const BLOOP_DAILY_IMAGE_NEURON_LIMIT = 1_000;
 // Workers AI metered the current 512px Klein requests as 1 MP of output
 // (four 512px tiles). The Schnell fallback conservatively reserves four tiles at four steps.
@@ -28,7 +27,7 @@ export function utcBudgetDay(now = Date.now()): string {
 export class ImageBudgetExceeded extends Error {
   readonly status = 429;
   constructor() {
-    super('Boop safe daily image allowance reached. No paid image request was made. Your artwork is queued for the free allowance to reset at 00:00 UTC.');
+    super('Boop safe daily image allowance reached. Artwork will retry after the daily budget resets at 00:00 UTC.');
     this.name = 'ImageBudgetExceeded';
   }
 }

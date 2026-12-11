@@ -131,7 +131,7 @@ export function MissingSpritesList({
           : recovery.error
             ? `Background sync unavailable: ${recovery.error}`
             : `Background recovery active · ${recovery.restored} finished sprites restored in the latest scan`}
-        {dailyBudget ? ` · Daily free image budget: ${Math.round(dailyBudget.used)}/${dailyBudget.limit} neurons` : ''}
+        {dailyBudget ? ` · Daily image budget: ${Math.round(dailyBudget.used)}/${dailyBudget.limit} neurons` : ''}
       </p>
       <div className="boop-missing-stats">
         <div><strong>{totals.missing}</strong><span>Need generating</span></div>
