@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildSpritePrompt } from '../server/emoji';
-import { compactSchnellImagePrompt } from '../server/gemini';
 import { BOOP_MINI_REFERENCE_VERSION } from '../server/spriteReference';
 import { composeFurniStylePixels, composeMonsterMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
 
@@ -23,14 +22,9 @@ test('Classic artwork stays 112px with its established silhouette and crisp deta
   assert.equal(MINI_MAX_OPAQUE_COLORS,48);
   assert.match(BOOP_MINI_REFERENCE_VERSION,/^v19-/);
   const premium=buildSpritePrompt('Fire Truck','',false,'classic');
-  const compact=compactSchnellImagePrompt(premium);
   assert.match(premium,/112x112/);
   assert.match(premium,/55–70%/);
   assert.match(premium,/one or two tiny subject-specific details/i);
-  assert.match(compact,/112x112/);
-  assert.match(compact,/55–70%/);
-  assert.match(compact,/1–2 tiny subject-specific details/);
-  assert.ok(compact.length<=2048);
   const client=readFileSync(new URL('../src/lib/elementEmoji.ts',import.meta.url),'utf8');
   assert.match(client,/saved\/uploads keep their exact bytes/i);
 });

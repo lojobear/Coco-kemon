@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSpritePrompt } from '../server/emoji.js';
-import { compactSchnellImagePrompt } from '../server/gemini.js';
 import { SPRITE_ART_STYLES, DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, readPromptArtStyle, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
-test('explicit styles keep subject and survive compact fallback', () => {
+test('explicit styles keep the subject and their own art direction', () => {
   for (const style of Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]) {
     const prompt = buildSpritePrompt('Treasure Chest', 'style-test', false, style);
     assert.match(prompt, /Treasure Chest/);
@@ -14,11 +13,9 @@ test('explicit styles keep subject and survive compact fallback', () => {
       assert.match(prompt, /nearest-neighbour scaling/);
     }
     assert.equal(readPromptArtStyle(prompt), style);
-    const compact = compactSchnellImagePrompt(prompt);
-    assert.match(compact, /Treasure Chest/);
-    assert.match(compact, /#FF00FF/);
+    assert.match(prompt, /#FF00FF/);
     if (style !== 'classic') {
-      assert.ok(compact.includes(SPRITE_ART_STYLES[style].prompt));
+      assert.ok(prompt.includes(SPRITE_ART_STYLES[style].prompt));
       assert.doesNotMatch(prompt, /BOOP v19 COMPACT ISOMETRIC/);
     }
   }
@@ -29,17 +26,13 @@ test('default generation uses the Classic Boop Food Ferry preset and unknown sty
   assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'classic');
   assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'classic');
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
-  const compact = compactSchnellImagePrompt(full);
-  for (const prompt of [full, compact]) {
-    assert.match(prompt, /BOOP v19/);
-    assert.match(prompt, /112x112 canvas/);
-    assert.match(prompt, /local-colour.*outlines/);
-    assert.match(prompt, /20–48.*flat pixel colours/);
-    assert.match(prompt, /#FF00FF/);
-  }
-  assert.match(compact, /SHINY: change/);
-  assert.match(compact, /side-view/);
-  assert.ok(compact.length <= 2048);
+  assert.match(full, /BOOP v19/);
+  assert.match(full, /112x112 canvas/);
+  assert.match(full, /local-colour.*outlines/);
+  assert.match(full, /20–48.*flat pixel colours/);
+  assert.match(full, /#FF00FF/);
+  assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
+  assert.match(full, /side-view/);
   assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
@@ -57,29 +50,16 @@ test('pixel-first menu has twenty-three pixel styles and three smooth experiment
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });
 
-test('subject shape takes precedence in full and fallback image prompts', () => {
+test('subject shape takes precedence in image prompts', () => {
   for (const name of ['Mushroom', 'Power Drill', 'Gold Ingot']) {
-    const full = buildSpritePrompt(name);
-    for (const prompt of [full, compactSchnellImagePrompt(full)]) {
-      assert.match(prompt, /SHAPE PRIORITY: Build the silhouette from the named subject/);
-      assert.match(prompt, /Keep the same natural material across adjoining faces/);
-      assert.match(prompt, /real outline and proportions on every side/);
-      assert.match(prompt, /foods edible surfaces|edible surfaces for foods/);
-      assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('BOOP v19'));
-    }
+    const prompt = buildSpritePrompt(name);
+    assert.match(prompt, /SHAPE PRIORITY: Build the silhouette from the named subject/);
+    assert.match(prompt, /Keep the same natural material across adjoining faces/);
+    assert.match(prompt, /real outline and proportions on every side/);
+    assert.match(prompt, /edible surfaces for foods/);
+    assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('BOOP v19'));
   }
-
   const fruit = buildSpritePrompt('Pear Slice');
   assert.match(fruit, /natural flesh, peel and seed colours/);
-  assert.match(compactSchnellImagePrompt(fruit), /flesh and peel around the sides/);
-
-  const longName = `Glassblowing ${'x'.repeat(147)}`;
-  for (const style of ['tactics', 'classic', 'furni', 'original', 'monstermenu', 'sticker', 'blueprint', 'stamp', 'toybox'] as const) {
-    const compact = compactSchnellImagePrompt(buildSpritePrompt(longName, 'a'.repeat(64), true, style));
-    assert.ok(compact.length <= 2048);
-    assert.match(compact, /#FF00FF/);
-    assert.match(compact, /metal blowpipe/);
-    assert.match(compact, /SHINY: change/);
-    assert.match(compact, /Reroll variant/);
-  }
+  assert.match(fruit, /flesh and peel around the sides/);
 });
