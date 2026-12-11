@@ -23,25 +23,24 @@ test('explicit styles keep subject and survive compact fallback', () => {
     }
   }
 });
-test('default generation uses the Toybox Isometric reference style and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'toybox');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'toybox'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'toybox');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'toybox');
+test('default generation uses the Classic Boop Food Ferry preset and unknown styles are rejected', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'classic');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'classic'));
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'classic');
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'classic');
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /elevated three-quarter view/);
-    assert.match(prompt, /bold near-black stepped outline/);
-    assert.match(prompt, /bright saturated local colours/);
-    assert.match(prompt, /3–5 clean stepped shades per material/);
-    assert.match(prompt, /small subject-specific details crisp/);
+    assert.match(prompt, /BOOP v19/);
+    assert.match(prompt, /112x112 canvas/);
+    assert.match(prompt, /local-colour.*outlines/);
+    assert.match(prompt, /20–48.*flat pixel colours/);
     assert.match(prompt, /#FF00FF/);
   }
   assert.match(compact, /SHINY: change/);
   assert.match(compact, /side-view/);
   assert.ok(compact.length <= 2048);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),192);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
@@ -66,7 +65,7 @@ test('subject shape takes precedence in full and fallback image prompts', () => 
       assert.match(prompt, /Keep the same natural material across adjoining faces/);
       assert.match(prompt, /real outline and proportions on every side/);
       assert.match(prompt, /foods edible surfaces|edible surfaces for foods/);
-      assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('ART DIRECTION:'));
+      assert.ok(prompt.indexOf('SHAPE PRIORITY:') < prompt.indexOf('BOOP v19'));
     }
   }
 
