@@ -1,5 +1,10 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  toybox: {
+    label: 'Toybox Isometric',
+    description: 'Colorful three-quarter pixel art with dark outlines and detailed materials',
+    prompt: 'Hand-drawn 192x192 isometric toybox pixel art. Use an elevated three-quarter view that makes the subject’s main parts and depth easy to read. Give the silhouette a bold near-black stepped outline, with thinner dark local outlines between parts. Use bright saturated local colours, broad lit planes and 3–5 clean stepped shades per material. Keep small subject-specific details crisp, such as painted markings, a fabric seam or woven fibers where the real object calls for them. Leave real gaps open and keep the subject readable at thumbnail size. Center it large with a clear margin. Use hard square pixels and a flat background for transparency. Avoid blur, gradients, noisy dithering, random props or base tiles.',
+  },
   original: {
     label: 'Original 2.5D Pixel',
     description: 'Bright local colours, crisp outlines, and polished RPG inventory art',
@@ -52,7 +57,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'original';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'toybox';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
@@ -61,6 +66,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }
