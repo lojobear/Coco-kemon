@@ -11,8 +11,8 @@ export const SPRITE_ART_STYLES = {
   advance: { label: 'GBA-style Pixel', description: 'Colourful 64px handheld RPG art', prompt: 'Original 64x64 handheld RPG inventory icon with a rich but limited palette, crisp local-colour outlines, readable clusters, vibrant highlights and stepped shadows.' },
   furni: {
     label: 'Isometric Furni',
-    description: 'Bold 64px pixel art with deep shadows and bright highlights',
-    prompt: 'Original 64x64 game sprite. Use a lively three-quarter view where it suits the subject, with a compact silhouette and a dark, stepped 1–2 pixel outline. Shade in chunky, connected pixel clusters with deep coloured shadows, saturated midtones and a few bright upper-left highlights. Place the subject’s defining details in crisp one-pixel accents. Use a tight, subject-specific palette and a slim clear margin. Hard square pixels only; no smooth gradients, soft glow, noisy dithering or base tile.',
+    description: 'Detailed 128px isometric pixel art with distinct materials and crisp shading',
+    prompt: 'Original 128x128 virtual-hotel inventory pixel art. Use a classic 2:1 isometric view with near-vertical uprights and crisp stepped diagonals for furniture and objects with planar faces. Preserve natural poses and contours for living or irregular subjects. Show distinct parts, believable materials and fine details that identify this subject, such as joinery, trim, seams or surface grain where they belong. Keep broad readable colour clusters alongside the smaller details. Use thin local-colour outlines, shaded side faces and precise upper-left highlights. Use hard square pixels and a clear margin, with no smooth gradients, noisy dithering, decorative base or fake hardware.',
   },
   dungeon: { label: 'Dungeon RPG', description: 'Dark fantasy loot with dramatic highlights', prompt: 'Original dark fantasy dungeon loot pixel icon, deep cool shadows, bright metallic or magical highlights, strong silhouette, controlled 24-colour palette, sharp square pixels.' },
   cozy: { label: 'Cozy Farming Pixel', description: 'Warm, cheerful farming-game inventory art', prompt: 'Original cozy farming RPG inventory pixel art, warm cheerful colours, soft rounded pixel clusters, crisp brown or local-colour outlines, simple tactile material details.' },
@@ -35,6 +35,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:64, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }
