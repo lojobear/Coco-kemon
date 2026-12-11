@@ -1,5 +1,11 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  original: {
+    label: 'Original 2.5D Pixel',
+    description: 'Bright local colours, crisp outlines, and polished RPG inventory art',
+    // Boop’s original v9 art direction. Lighting and colour are part of the style.
+    prompt: 'High-end 32-bit crafting RPG inventory sprite with a polished 2.5D finish. Center the subject at 72–82% of the canvas. Use a crisp 1–2 pixel outline in a deep, saturated local colour. Keep 65–75% of the sprite in bright or medium-light local colours, with 4–6 hue-shifted colour steps and small coloured shadows. Use bright upper-left light, crisp rectangular highlights, layered planes and pixel-stepped bevels. Prefer a subtle three-quarter or isometric view where it helps show volume. Work on an implied 96x96 pixel grid. Show material-specific facets, joints, seams or veins where they help identify the subject. Avoid muddy brown casts, default black outlines, soft airbrushing and noisy texture.',
+  },
   boop: { label: 'Boop Starter Pixel', description: 'Bold silhouettes, crisp 32px edges, and warm top-left light', prompt: 'Hand-authored-style 32x32 game sprite. One instantly recognizable subject with a clean silhouette, crisp dark navy or local-colour outline, and 8–16 flat colours in large, deliberate pixel clusters. Use top-left light, small stepped highlights and distinct lower-right shadows. Use the Boop starter treatment: bold shape, meaningful negative space, and one or two distinctive details that read at thumbnail size. Draw the requested subject with its own silhouette, local colours and anatomy. No white sticker border, gradients, antialiasing, texture noise, platform or external glow.' },
   classic: { label: 'Classic Boop', description: 'Compact isometric furni pixel art', prompt: '' },
   retro: { label: 'Retro 16-bit', description: 'Chunky pixels, classic RPG palette', prompt: 'Classic 16-bit RPG inventory pixel art; chunky square pixel clusters, limited 16–24 color palette, strong silhouette, stepped shadows, crisp hard edges. No gradients.' },
@@ -26,7 +32,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'furni';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'original';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
@@ -35,6 +41,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

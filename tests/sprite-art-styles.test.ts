@@ -23,36 +23,36 @@ test('explicit styles keep subject and survive compact fallback', () => {
     }
   }
 });
-test('default generation uses Isometric Furni and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'furni');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'furni'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'furni');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'furni');
+test('default generation restores the original 2.5D pixel art and unknown styles are rejected', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'original');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'original'));
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'original');
+  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'original');
   const full = buildSpritePrompt('Fire Truck', 'side-view', true);
   const compact = compactSchnellImagePrompt(full);
   for (const prompt of [full, compact]) {
-    assert.match(prompt, /Original 128x128 virtual-hotel inventory pixel art/);
-    assert.match(prompt, /2:1 isometric view/);
-    assert.match(prompt, /fine details that identify this subject/);
-    assert.match(prompt, /thin local-colour outlines/);
+    assert.match(prompt, /32-bit crafting RPG inventory sprite/);
+    assert.match(prompt, /bright upper-left light/);
+    assert.match(prompt, /4–6 hue-shifted colour steps/);
+    assert.match(prompt, /implied 96x96 pixel grid/);
     assert.match(prompt, /#FF00FF/);
   }
   assert.match(compact, /SHINY: change/);
   assert.match(compact, /side-view/);
   assert.ok(compact.length <= 2048);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),128);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),96);
   assert.equal(spriteStyleSize('classic'),112);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);
-  assert.equal(Object.keys(SPRITE_ART_STYLES).length,20);
+  assert.equal(Object.keys(SPRITE_ART_STYLES).length,21);
   assert.equal(isSpriteArtStyle('__proto__'), false);
   assert.equal(isSpriteArtStyle('arbitrary prompt'), false);
 });
 
-test('pixel-first menu has seventeen pixel styles and three smooth experiments',()=>{
+test('pixel-first menu has eighteen pixel styles and three smooth experiments',()=>{
  const styles=Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[];
- assert.equal(styles.filter(isPixelSpriteStyle).length,17);
+ assert.equal(styles.filter(isPixelSpriteStyle).length,18);
  assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,3);
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });
@@ -74,7 +74,7 @@ test('subject shape takes precedence in full and fallback image prompts', () => 
   assert.match(compactSchnellImagePrompt(fruit), /flesh and peel around the sides/);
 
   const longName = `Glassblowing ${'x'.repeat(147)}`;
-  for (const style of ['tactics', 'classic', 'furni'] as const) {
+  for (const style of ['tactics', 'classic', 'furni', 'original'] as const) {
     const compact = compactSchnellImagePrompt(buildSpritePrompt(longName, 'a'.repeat(64), true, style));
     assert.ok(compact.length <= 2048);
     assert.match(compact, /#FF00FF/);

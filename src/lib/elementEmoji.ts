@@ -113,8 +113,9 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
     sourceContext.putImageData(sourcePixels, 0, 0);
   }
 
-  // Smooth styles keep the full-resolution alpha cutout, without pixel quantization.
-  if (!isPixelSpriteStyle(style)) return source.toDataURL('image/png');
+  // Match the original 2.5D sprite pipeline: an implied pixel grid in the
+  // artwork, followed by a full-resolution cutout without forced resampling.
+  if (style === 'original' || !isPixelSpriteStyle(style)) return source.toDataURL('image/png');
   // Process ONLY freshly generated art; saved/uploads keep their exact bytes.
   // Preserve pixel steps and use alpha-masked nearest-neighbour framing.
   const logicalSize = style === 'classic' ? MINI_CANVAS_SIZE : spriteStyleSize(style);
