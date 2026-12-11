@@ -13,13 +13,21 @@ export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni'
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
-export const SPRITE_ENGINE_VERSION = CLASSIC_SPRITE_ENGINE_VERSION;
+export const SPRITE_ENGINE_VERSION = 'v28-party-menu:party';
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
 type ImageGenerator = (prompt: string) => Promise<GeminiImageResult>;
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
+  if (style === 'party') {
+    return [
+      `ART STYLE ID: ${style}`,
+      styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
+      shiny ? 'SHINY / ALTERNATE COLORWAY: Use different pigment colors on the same subject and preserve its silhouette.' : '',
+      variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
+    ].filter(Boolean).join('\n');
+  }
   const pixel = isPixelSpriteStyle(style);
   return [
     style === 'monstermenu' ? `Create one readable handheld roster pixel icon of this exact subject: ${JSON.stringify(key)}.`

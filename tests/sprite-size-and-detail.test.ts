@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildSpritePrompt } from '../server/emoji';
-import { compactSchnellImagePrompt } from '../server/gemini';
 import { BOOP_MINI_REFERENCE_VERSION } from '../server/spriteReference';
-import { composeFurniStylePixels, composeMonsterMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
+
+import { removeEdgeConnectedBackground } from '../src/lib/spritePixelCleanup';
 
 const css = readFileSync(new URL('../src/boop.css', import.meta.url), 'utf8');
 test('sprite artwork is ~8.9% bigger without changing layout and touch-target geometry', () => {
@@ -23,14 +24,9 @@ test('Classic artwork stays 112px with its established silhouette and crisp deta
   assert.equal(MINI_MAX_OPAQUE_COLORS,48);
   assert.match(BOOP_MINI_REFERENCE_VERSION,/^v19-/);
   const premium=buildSpritePrompt('Fire Truck','',false,'classic');
-  const compact=compactSchnellImagePrompt(premium);
   assert.match(premium,/112x112/);
   assert.match(premium,/55–70%/);
   assert.match(premium,/one or two tiny subject-specific details/i);
-  assert.match(compact,/112x112/);
-  assert.match(compact,/55–70%/);
-  assert.match(compact,/1–2 tiny subject-specific details/);
-  assert.ok(compact.length<=2048);
   const client=readFileSync(new URL('../src/lib/elementEmoji.ts',import.meta.url),'utf8');
   assert.match(client,/saved\/uploads keep their exact bytes/i);
 });
@@ -91,4 +87,26 @@ test('monster menu sprites fit the 32px icon with a limited palette and hard tra
     if (sprite[i + 3]) colours.add(sprite.slice(i, i + 3).join(','));
   }
   assert.equal(colours.size, 8);
+});
+
+
+test('party-menu cutout preserves an enclosed white highlight and generous transparent margins', () => {
+  const size = 64;
+  const source = new Uint8ClampedArray(size * size * 4).fill(255);
+  function paint(from: number, to: number, rgba: number[]) {
+    for (let y = from; y < to; y++) for (let x = from; x < to; x++) {
+      source.set(rgba, (y * size + x) * 4);
+    }
+  }
+  paint(8, 56, [20, 22, 35, 255]);
+  paint(12, 52, [182, 52, 110, 255]);
+  paint(24, 40, [255, 255, 255, 255]);
+  removeEdgeConnectedBackground(source, size, size);
+  const output = composePartyMenuPixels(source, size, size);
+  assert.deepEqual(alphaBounds(output, 32, 32), {
+    left: 4, top: 4, right: 27, bottom: 27, width: 24, height: 24,
+  });
+  const center = (16 * 32 + 16) * 4;
+  assert.deepEqual([...output.slice(center, center + 4)], [255, 255, 255, 255]);
+  assert.equal(output[3], 0);
 });

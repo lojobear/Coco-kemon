@@ -122,6 +122,13 @@ export function composeStarterStylePixels(pixels: Uint8ClampedArray, width: numb
   });
 }
 
+export function composePartyMenuPixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const size = spriteStyleSize('party');
+  return composeSpritePixels(pixels, width, height, {
+    size, footprintWidth: 24, footprintHeight: 24, centerX: size / 2, bottom: 28, maxColors: 15,
+  });
+}
+
 export function composeMonsterMenuPixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   const size = spriteStyleSize('monstermenu');
   return composeSpritePixels(pixels, width, height, {

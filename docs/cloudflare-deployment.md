@@ -43,11 +43,9 @@ defined in `wrangler.jsonc`. That object serializes image-neuron reservations
 across simultaneous Worker requests. The prior day's KV values are read during
 migration so switching ledgers does not grant extra allowance mid-day.
 
-Boop reserves **104.2 neurons** for the current FLUX.2 Klein request and
-**172.8 neurons** for the four-step FLUX.1 Schnell fallback. These estimates match
-the production Workers AI meter. Each retry reserves
-its own estimate before inference. Existing reservations are carried forward until
-the next midnight UTC reset.
+Boop reserves **104.2 neurons** for a 512px FLUX.2 Klein image request.
+Boop's persistent sprite cache is checked before generation. The daily
+reservation ledger resets at midnight UTC.
 
 **On first release only:** Cloudflare's `wrangler versions upload` preview
 command cannot apply a new Durable Object migration. An authorized operator

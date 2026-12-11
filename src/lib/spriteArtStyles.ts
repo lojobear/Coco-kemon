@@ -1,5 +1,10 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  party: {
+    label: 'Party Menu Pixel',
+    description: '32px three-quarter icons with compact silhouettes and cel shading',
+    prompt: 'Miniature pixel art party menu icon of [SUBJECT], modeled on a 32x32 pixel grid upscaled with sharp, crisp nearest-neighbor pixel edges. Three-quarter front-facing icon pose with slightly exaggerated, compact proportions for clear readability at small scale. Continuous 1-pixel dark outer outline around the silhouette, with selective dark-tinted colored interior outlines instead of harsh black everywhere. Limited palette of roughly 10–15 colors with crisp 2-step cel-shading (base tone, shadow tone, and single-pixel specular highlights), zero anti-aliasing, zero gradients, and zero blur. Centered with generous breathing room on a completely flat, pure solid white (#FFFFFF) background with no drop shadows, borders, floor, text, or grid lines.',
+  },
   toybox: {
     label: 'Toybox Isometric',
     description: 'Colorful three-quarter pixel art with dark outlines and detailed materials',
@@ -57,7 +62,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'classic';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'party';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
@@ -66,6 +71,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }
