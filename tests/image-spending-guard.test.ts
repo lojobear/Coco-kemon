@@ -116,6 +116,5 @@ test('production uses the atomic ledger and disables paid image provider fallbac
   const guard = readFileSync(new URL('../server/imageSpendingGuard.ts', import.meta.url), 'utf8');
   assert.match(guard, /NOT a hard billing cap/);
   assert.match(guard, /account-wide daily free allowance/);
-  const queue = readFileSync(new URL('../src/lib/artworkQueue.ts', import.meta.url), 'utf8');
-  assert.match(queue, /Daily image budget reached/);
+  assert.match(guard, /Try again after the daily budget resets at 00:00 UTC/);
 });

@@ -28,10 +28,9 @@ test('former collector exclusives are reachable through the shared recipe table'
   assert.equal((await resolveSharedPair('Water', 'Fire')).result, 'Steam');
 });
 
-test('the production cron runs sprite recovery without launching collector jobs', () => {
+test('the production Worker has no scheduled collector jobs', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
-  assert.deepEqual(config.triggers.crons, ['*/10 * * * *']);
+  assert.deepEqual(config.triggers?.crons ?? [], []);
   const worker = readFileSync(new URL('../worker.ts', import.meta.url), 'utf8');
-  assert.match(worker, /runRecoveryPass\(\)/);
   assert.doesNotMatch(worker, /runBloopTick|tickBots|registerBloopRoutes/);
 });

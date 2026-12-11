@@ -16,7 +16,6 @@ export type SpriteInventoryState = 'ready' | 'queued' | 'retry' | 'missing' | 'c
 export interface SpriteInventoryStatus {
   state: SpriteInventoryState;
   label: string;
-  nextAttemptAt?: number;
 }
 
 export function spriteInventoryItems(elements: readonly InfiniteElement[]): SpriteInventoryItem[] {
@@ -51,12 +50,8 @@ export function spriteInventoryState(
   if (entry.customArt) return { state: 'ready', label: 'Custom art saved' };
   if (scanned === true) return { state: 'ready', label: 'Sprite saved' };
   const task = pending.find(item => spriteVariantKey(item.name, item.shiny) === entry.key);
-  if (task) {
-    if (task.lastError || task.nextAttemptAt > Date.now()) {
-      return { state: 'retry', label: 'Retry scheduled', nextAttemptAt: task.nextAttemptAt };
-    }
-    return { state: 'queued', label: 'Queued for generation' };
-  }
+  if (task?.scheduled) return { state: 'queued', label: 'Queued for generation' };
+  if (task) return { state: 'retry', label: 'Ready to try again' };
   return scanned === false
     ? { state: 'missing', label: 'Needs generating' }
     : { state: 'checking', label: 'Checking saved art' };

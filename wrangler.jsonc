@@ -15,7 +15,6 @@
   "vars": {
     "BOOP_SAFE_SPENDING": "1"
   },
-  "triggers": { "crons": ["*/10 * * * *"] },
   "ai": {
     "binding": "AI"
   },

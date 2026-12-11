@@ -7,13 +7,12 @@ test('Discover persists pending artwork and does not show repeated provider quot
   const queue=readFileSync(new URL('../src/lib/artworkQueue.ts',import.meta.url),'utf8');
   const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
   const studio=readFileSync(new URL('../src/components/SpriteLabModal.tsx',import.meta.url),'utf8');
-  assert.match(app,/startArtworkQueue/);
+  assert.doesNotMatch(app,/startArtworkQueue|startSpriteRecovery/);
   assert.match(studio,/artworkQueueStatus/);
   assert.match(studio,/Repair missing sprites/);
   assert.match(source,/enqueueArtwork\(cleanName, false\)/);
   assert.match(studio,/retryPendingArtwork/);
-  assert.match(queue,/ARTWORK_FAILURE_DELAY_MS/);
-  assert.match(queue,/pausedUntil/);
+  assert.match(queue,/scheduled.clear\(\)/);
   assert.doesNotMatch(source,/\{spriteIssue\.message\} Your discovery is saved and temporary pixel art is available/);
 });
 

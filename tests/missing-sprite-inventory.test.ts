@@ -21,8 +21,8 @@ test('inventory includes all Craft variants newest first and distinguishes custo
 test('saved images, pending jobs, and missing art have distinct statuses', () => {
   const [custom, regular, shiny, missing] = spriteInventoryItems(discoveries as any);
   const pending: ArtworkTask[] = [
-    { name: 'Opal Dragon', shiny: true, attempts: 2, nextAttemptAt: Date.now() + 30_000, lastError: 'Provider unavailable' },
-    { name: 'Opal Dragon', shiny: false, attempts: 0, nextAttemptAt: 0 },
+    { name: 'Opal Dragon', shiny: true, lastError: 'Provider unavailable' },
+    { name: 'Opal Dragon', shiny: false, scheduled: true },
   ];
   assert.equal(spriteInventoryState(custom, undefined, pending).state, 'ready');
   assert.equal(spriteInventoryState(regular, true, pending).state, 'ready');

@@ -4,7 +4,6 @@ import { handleAsNodeRequest } from 'cloudflare:node';
 import { app } from './server.js';
 import { setWorkersAiBinding } from './server/workersAi.js';
 import { setPersistentCacheBinding } from './server/cacheBinding.js';
-import { runRecoveryPass } from './server/spriteRecovery.js';
 import { setImageBudgetBinding } from './server/imageBudgetBinding.js';
 export { BoopImageBudgetLedger } from './server/imageBudgetLedger.js';
 
@@ -24,13 +23,5 @@ export default {
     setPersistentCacheBinding(env.QUARKPOP_CACHE);
     setImageBudgetBinding(env.BOOP_IMAGE_BUDGET);
     return handleAsNodeRequest(3000, request);
-  },
-  scheduled(event: {cron?:string}, env: { AI?: any; QUARKPOP_CACHE?: any; BOOP_IMAGE_BUDGET?: any } & ArenaEnv, ctx: { waitUntil(p: Promise<unknown>):void }) {
-    if (event.cron !== '*/10 * * * *') return;
-    setWorkersAiBinding(env.AI);
-    setPersistentCacheBinding(env.QUARKPOP_CACHE);
-    setImageBudgetBinding(env.BOOP_IMAGE_BUDGET);
-    ctx.waitUntil(runRecoveryPass().then(report => console.info('Boop scheduled sprite recovery', report))
-      .catch(error => console.warn('Boop scheduled recovery retry pending:', String(error).slice(0,220))));
   },
 };

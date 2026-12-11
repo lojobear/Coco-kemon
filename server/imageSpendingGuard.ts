@@ -27,7 +27,7 @@ export function utcBudgetDay(now = Date.now()): string {
 export class ImageBudgetExceeded extends Error {
   readonly status = 429;
   constructor() {
-    super('Boop safe daily image allowance reached. Artwork will retry after the daily budget resets at 00:00 UTC.');
+    super('Boop safe daily image allowance reached. Try again after the daily budget resets at 00:00 UTC.');
     this.name = 'ImageBudgetExceeded';
   }
 }

@@ -13,7 +13,7 @@ import { sound } from '../lib/audio';
 import { ElementSprite, MaterialSprite, isProceduralDefault } from './ElementSprite';
 import { buildSpriteCatalog, type SpriteSourceType } from '../lib/spriteCatalog';
 import { getElementEmoji, retryElementEmoji, upgradeElementEmoji, cleanSavedSpriteMask } from '../lib/elementEmoji';
-import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, queueMissingArtwork, retryPendingArtwork } from '../lib/artworkQueue';
+import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, clearFinishedArtwork, queueMissingArtwork, retryPendingArtwork } from '../lib/artworkQueue';
 import { MissingSpritesList } from './MissingSpritesList';
 import { spriteVariantKey } from '../lib/spriteVariant';
 import { spriteLabInventoryElements } from '../lib/spriteLabInventory';
@@ -252,6 +252,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     try {
       const art = await retryElementEmoji(target.name);
       if (!art) throw new Error('No sprite was returned. Please try again later.');
+      clearFinishedArtwork(target.name);
       setStatus(`${target.name} artwork is ready and saved to your sprite cache.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The AI image service is unavailable right now.');
@@ -272,7 +273,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
         setStatus(`Queued ${queued} missing ${queued === 1 ? 'sprite' : 'sprites'}. They will appear as generation finishes.`);
       } else {
         setStatus(checked
-          ? 'Checked recent discoveries. Artwork is already saved or pending; use Retry queued art if it is stuck.'
+          ? 'Checked recent discoveries. Artwork is already saved or pending; use Retry missing art if generation failed.'
           : 'No unqueued missing artwork found in recent discoveries.');
       }
     } catch (error) {
@@ -352,8 +353,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
                 Repair missing sprites
               </button>
               {artworkStatus.pending > 0 && <>
-                <span role="status">{artworkStatus.pending} queued{artworkStatus.blocked ? ' · retry scheduled' : artworkStatus.running ? ' · generating' : ''}</span>
-                <button type="button" disabled={uploading || artworkStatus.running} onClick={retryPendingArtwork}>Retry queued art</button>
+                <span role="status">{artworkStatus.pending} need art{artworkStatus.running ? ' · generating' : ''}</span>
+                <button type="button" disabled={uploading || artworkStatus.running} onClick={retryPendingArtwork}>Retry missing art</button>
               </>}
             </div>
             <MissingSpritesList elements={inventoryElements} onSelect={id => {
