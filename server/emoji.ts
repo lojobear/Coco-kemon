@@ -19,12 +19,22 @@ export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:ta
 
 type ImageGenerator = (prompt: string) => Promise<GeminiImageResult>;
 
+const SHINY_SPRITE_DIRECTION = [
+  'SHINY / ALTERNATE COLORWAY: This is a RARE SHINY variant of the SAME item, not a different subject.',
+  'Change the primary and secondary pigment colors substantially from its ordinary real-world palette.',
+  'Use an unmistakable alternative colorway: luminous violet/cyan/rose/gold accents selected for contrast and collector appeal.',
+  'Keep the characteristic silhouette and recognizable object parts intact. Do not just add glitter or a golden border.',
+  'Draw the changed pigments across the actual subject surfaces; it must look distinctly different at thumbnail size.',
+  'Use a few sharp iridescent pixel highlights only within the subject, with NO external glow or particles.',
+  'Never write SHINY or any words.',
+].join('\n');
+
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
   if (style === 'party') {
     return [
       `ART STYLE ID: ${style}`,
       styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
-      shiny ? 'SHINY / ALTERNATE COLORWAY: Use different pigment colors on the same subject and preserve its silhouette.' : '',
+      shiny ? SHINY_SPRITE_DIRECTION : '',
       variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
     ].filter(Boolean).join('\n');
   }
@@ -39,17 +49,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
     pixel ? 'DESIGN BRIEF: For hybrids, keep the primary subject recognizable and express the secondary concept through material, colour, or small accents. Show edible surfaces for foods and natural contours for living things. Use texture and highlights appropriate to the actual material. Match detail density to the selected style and keep it readable at inventory size.' : '',
     pixel ? `RENDER: One coherent subject in a three-quarter view where appropriate, showing depth and structure. Use a crisp ${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid, enlarged with nearest-neighbour scaling. Draw deliberate square pixel clusters, stepped highlights and shadows, sharp edges and a readable silhouette; no smooth gradients or antialiasing.` : '',
     pixel ? 'OUTPUT: Square transparent PNG, whole subject in frame with clear margins. No backdrop, pedestal, cast shadow, unrelated props or caption. For generators without native alpha, use only uniform #FF00FF chroma for removal; never leave magenta in the final sprite.' : '',
-    shiny
-      ? [
-        'SHINY / ALTERNATE COLORWAY: This is a RARE SHINY variant of the SAME item, not a different subject.',
-        'Change the primary and secondary pigment colors substantially from its ordinary real-world palette.',
-        'Use an unmistakable alternative colorway: luminous violet/cyan/rose/gold accents selected for contrast and collector appeal.',
-        'Keep the characteristic silhouette and recognizable object parts intact. Do not just add glitter or a golden border.',
-        'Draw the changed pigments across the actual subject surfaces; it must look distinctly different at thumbnail size.',
-        'Use a few sharp iridescent pixel highlights only within the subject, with NO external glow or particles.',
-        'Never write SHINY or any words.',
-      ].join('\n')
-      : '',
+    shiny ? SHINY_SPRITE_DIRECTION : '',
     variation
       ? `Generate a fresh standalone depiction, not an edit or reuse of another sprite. Variation token: ${JSON.stringify(variation)}. Preserve this exact named subject while changing pose, orientation, or small details; no previous image is supplied.`
       : '',
