@@ -96,7 +96,14 @@ test('failed sprite requests stay idle until explicitly retried', async t => {
     else Reflect.deleteProperty(globalThis, 'window');
   });
   t.mock.method(globalThis, 'fetch', async (_url: unknown, options: RequestInit) => {
-    requests.push(JSON.parse(String(options.body)).name);
+    const { name } = JSON.parse(String(options.body));
+    requests.push(name);
+    if (name === 'Blocked Item') {
+      return Response.json({ error: 'The image provider blocked this sprite.' }, { status: 422 });
+    }
+    if (name === 'Rate Limited Item') {
+      return Response.json({ error: 'Too many requests. Please wait a moment and try again.' }, { status: 429 });
+    }
     return Response.json({ error: 'Temporary render failure' }, { status: 502 });
   });
   const attempt = (act: () => void) => new Promise<void>(resolve => {
@@ -121,4 +128,20 @@ test('failed sprite requests stay idle until explicitly retried', async t => {
 
   await attempt(() => retryArtwork('Fresh Item'));
   assert.deepEqual(requests, ['Fresh Item', 'Fresh Item']);
+
+  await attempt(() => {
+    enqueueArtwork('Blocked Item');
+    enqueueArtwork('Next Item');
+  });
+  assert.deepEqual(requests.slice(2), ['Blocked Item', 'Next Item']);
+  const blocked = artworkQueueEntries().find(item => item.name === 'Blocked Item');
+  assert.equal(blocked?.lastError, 'The image provider blocked this sprite.');
+  assert.equal(blocked?.scheduled, false);
+
+  await attempt(() => {
+    enqueueArtwork('Rate Limited Item');
+    enqueueArtwork('Deferred Item');
+  });
+  assert.deepEqual(requests.slice(4), ['Rate Limited Item']);
+  assert.equal(artworkQueueEntries().find(item => item.name === 'Deferred Item')?.scheduled, false);
 });
