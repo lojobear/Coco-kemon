@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5e4d8">
+<title>Lucky Factory · After Dark</title>
+<meta name="description" content="Pull the crank, send a capsule through clear tubes and two switch gates, and build a collection of procedurally generated sprites.">
+<style>
+:root{color-scheme:light;--ink:#3b2137;--wine:#9b3155;--line:#e7cbbb;--paper:#faeee6;--muted:#75596c}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 45% 3%,#fff5e7 0,#f6e1d8 58%,#efd5d9 100%) fixed;font:16px/1.38 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{margin:auto;width:min(100%,900px);padding:16px max(15px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;max-width:850px}
+.brand{display:flex;gap:9px;align-items:center;font-size:23px;font-weight:950;letter-spacing:-.075em;line-height:1}
+.logo{width:35px;height:35px;display:grid;place-items:center;border-radius:13px;background:#531833;color:#fff7ed;letter-spacing:-.3em;padding-right:.29em}
+.badge{border:1px solid var(--line);background:#fff7ed;padding:6px 10px;border-radius:999px;color:#694154;font-size:12px;font-weight:750;white-space:nowrap}
+.board{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(235px,.77fr);gap:18px;align-items:center}
+.stage{position:relative;border:1px solid #e2c0b5;border-radius:23px;background:radial-gradient(ellipse at 50% 38%,#fff9ec 8%,#f3d5cd 79%);overflow:hidden;isolation:isolate;min-width:0}
+.stage:after{content:"";position:absolute;inset:7px;border:1px solid #fff9;pointer-events:none;border-radius:17px}
+#machine{height:min(64svh,620px);min-height:365px;width:100%}canvas{display:block;width:100%;height:100%}
+#machine{position:relative}canvas.trace{position:absolute;inset:0;pointer-events:none}
+.course-readout{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:3px;font-size:14px;color:#634459}
+#section{font-weight:800}.stages{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+.stages li{width:clamp(11px,3vw,19px);height:5px;border-radius:5px;background:#e3c8c0}
+.stages li[data-state=passed]{background:#367365}.stages li[data-state=current]{background:#a52c56}
+.panel{min-width:0;display:grid;gap:12px}
+h1{font-size:clamp(31px,5.3vw,50px);letter-spacing:-.071em;line-height:.99;margin:2px 0 4px;color:#4b233c}
+.kicker{font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#9b3155}.headline p{margin:0;color:var(--muted);font-size:15px}
+.details{background:#fff4e9;border:1px solid var(--line);border-radius:16px;padding:11px 12px;display:grid;gap:4px}
+.readout{display:flex;gap:9px;justify-content:space-between;align-items:center}
+.readout b{font-size:15px;font-weight:800}.hits{color:#67364e;font-size:14px;white-space:nowrap}.hits strong{font-variant-numeric:tabular-nums}
+#pull{border:1px solid #661c3a;border-radius:14px;min-height:51px;color:#fff8f1;font-size:16px;font-weight:900;background:linear-gradient(#a83f63,#8c244d);box-shadow:0 4px 0 #651c3b;cursor:pointer}.action{display:grid;margin-bottom:4px}
+#pull:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #651c3b}#pull:disabled{opacity:.72;cursor:default}
+.settings{display:flex;gap:8px;flex-wrap:wrap}.settings button{min-height:42px;padding:6px 12px;border:1px solid var(--line);color:var(--ink);border-radius:10px;background:#fff7ed;font-size:14px;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid #356e63;outline-offset:2px}
+#prize{min-height:47px;border:1px dashed #d5afa8;border-radius:12px;display:flex;align-items:center;gap:8px;padding:5px 9px;color:#75596c;background:#fff7ed80}#prize[data-revealed="true"]{border-style:solid;border-color:#79aa96;color:#214b45;background:#e8f3de}
+#prize img{width:40px;height:40px;image-rendering:pixelated;object-fit:contain}#prize[data-revealed="false"] img{visibility:hidden}#prize small{display:block;font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:800}#prize b{font-size:14px}
+.note{margin:0;color:var(--muted);font-size:12px}
+@media(max-width:650px){
+ main{padding-top:10px}
+ .board{grid-template-columns:1fr;gap:10px}.stage{grid-row:2}
+ .panel{display:contents}.headline{grid-row:1}.action{grid-row:3}.details{grid-row:4}.settings{grid-row:5}#prize{grid-row:7}.panel .note{grid-row:auto}.steering{grid-row:5}.settings{grid-row:6}
+ .headline p{display:none}.headline{display:flex;justify-content:space-between;align-items:end;gap:4px;flex-wrap:wrap}h1{font-size:30px;margin:0}.kicker{font-size:10px;line-height:1.55}
+ #machine{height:min(57svh,520px);min-height:334px}.details{padding:7px 10px}.settings{gap:7px}
+}
+@media(max-height:650px) and (max-width:650px){#machine{min-height:310px}}
+
+[hidden]{display:none!important}
+#prize{min-height:64px}#prize img{width:46px;height:46px;flex-shrink:0}#prizeSummary{display:block;font-size:12px}.prize-text{flex:1;min-width:0}
+#prize[data-rare=Mythic],.collect-card[data-rare=Mythic]{border-color:#ab7737;background:#fff0c8}
+#prize[data-rare=Rare],.collect-card[data-rare=Rare]{border-color:#9770b1;background:#f4e8fe}
+#inspectPrize,#closeSpecimen,#collectionPages button{min-height:41px;border:1px solid var(--line);border-radius:9px;background:#fff7ed;color:var(--ink);font:700 14px system-ui;cursor:pointer;padding:0 10px}
+.collection{margin:14px 0 0;border:1px solid var(--line);border-radius:18px;background:#fff4e9;padding:13px;min-width:0}
+.collection-head,.specimen-top{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.collection h2,#specimen h2{font-size:clamp(22px,4.3vw,32px);margin:1px 0 8px;letter-spacing:-.055em;line-height:1.02}
+.collect-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(102px,.43fr);gap:7px;margin:7px 0 9px}
+.collect-filter label{display:block;font-size:13px;color:#644459;font-weight:750;margin-bottom:2px}
+.collect-filter input,.collect-filter select{width:100%;min-height:44px;border:1px solid var(--line);background:#fff9f3;color:var(--ink);border-radius:8px;padding:5px 9px;font:inherit;font-size:14px}
+#collectGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.collect-card{padding:6px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:10px;background:#fff9ed;color:var(--ink);font:inherit;cursor:pointer}
+.collect-card img,#specimenImg{image-rendering:pixelated;object-fit:contain;background:radial-gradient(ellipse,#efcddd 0%,transparent 68%)}
+.collect-card b{font-size:13px;line-height:1.08}.collect-card span{font-size:11px;color:#6b5262;line-height:1.17}
+.collection .note{margin-top:9px}.empty-state{margin:4px 0;color:var(--muted);grid-column:1/-1}
+#collectionPages{display:flex;align-items:center;justify-content:space-between;margin:8px 0 0;font-size:13px}
+#collectionPages button:disabled{opacity:.5;cursor:default}
+#specimen{max-width:min(90vw,400px);width:100%;border-radius:20px;background:#fff3e8;border:1px solid #bb857a;color:var(--ink);padding:15px}
+#specimen::backdrop{background:#312130aa}
+#specimenImg{width:100%;height:160px;display:block}
+#specimenMeta{margin:5px 0 11px;font-size:15px;color:var(--muted)}#specimenPng{display:inline-grid;place-items:center;padding:8px 12px;color:#fff7ec;background:var(--wine);border-radius:8px;min-height:44px;font-weight:800}
+@media(max-width:530px){#collectGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hits{font-size:12px}.readout b{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){#prize[data-revealed=true] img{animation:reveal .25s ease-out}@keyframes reveal{from{opacity:.25;transform:scale(.7)}to{opacity:1;transform:scale(1)}}}
+
+/* After Dark: near-black room, with colored ambient spill outside the playable window. */
+:root{color-scheme:dark;--ink:#fff3e5;--wine:#a13457;--line:#604151;--paper:#18101b;--muted:#c5a9bb}
+body{background:radial-gradient(ellipse at 49% 2%,#2e1934,#130e1d 45%,#080711 90%) fixed}
+.logo{background:#64213c;color:#ffe8bc;box-shadow:0 0 20px #c1316844}.badge{color:#fff0db;background:#281a2e;border-color:#634959}
+.stage{background:radial-gradient(ellipse at 50% 88%,#452b45 0,#1d152d 24%,#0a0a15 68%);border-color:#604454}
+.stage:after{border-color:#c5836d35}
+h1{color:#fff1df}.kicker{color:#f3ac8e}.details,.steering{background:#25182a;color:#ffe8da;border:1px solid #5b3d56}
+.hits,.course-readout,.steering p,#nudgeCount{color:#e0bfcc}
+.stages li{background:#62465d}.stages li[data-state=passed]{background:#81c3b2}.stages li[data-state=current]{background:#ffd592}
+.steering{padding:8px 10px;border-radius:13px}.steerTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+#nudgeCount{font-size:12px;font-variant-numeric:tabular-nums}.steerButtons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:5px 0}
+.steerButtons button{min-height:44px;border-radius:8px;border:1px solid #bc8568;background:#58323b;color:#fff0db;font:750 14px system-ui;cursor:pointer;touch-action:manipulation}
+.steerButtons button:disabled{background:#271c2b;color:#ae8e9f;border-color:#5b3d56;cursor:default}
+.steerButtons button:active:not(:disabled){background:#945346}.steering p{font-size:12px;margin:0}
+.settings button,#inspectPrize,#closeSpecimen,#collectionPages button{background:#302034;color:#ffe8d7;border-color:#62455a}
+#prize,#prize[data-revealed=true],.collect-card,#specimen{background:#2c2035;color:#ffecd9;border-color:#775564}
+#prize[data-revealed=true]{box-shadow:0 0 22px #b24c711f}
+#prize[data-rare=Rare],.collect-card[data-rare=Rare]{background:#352340;border-color:#b887e1}
+#prize[data-rare=Mythic],.collect-card[data-rare=Mythic]{background:#3a2a33;border-color:#efbe78;box-shadow:0 0 18px #db996333}
+.collection{background:#211727}.collect-filter label,.collect-card span{color:#d8bfcc}
+.collect-filter input,.collect-filter select{color:#ffe7d6;background:#261b2f;border-color:#674b61}
+.collect-card img,#specimenImg{background:radial-gradient(ellipse,#754a6c 0%,transparent 68%)}
+#specimen::backdrop{background:#080611ca}#cloudArtNote{margin-bottom:7px}#buildCloudArt{display:inline-block;min-height:44px;padding:6px 10px;margin:0 6px 5px 0;color:#ffe7d6;background:#39243d;border:1px solid #93708a;border-radius:8px;font:750 14px system-ui}#buildRecipe{margin:5px 0 12px;color:#e9c8da;font-size:14px}#buildParts{max-height:30vh;overflow:auto}#specimenPng{background:#a43762}
+@media(max-width:650px){
+ .board{gap:7px}.headline{grid-row:1}.stage{grid-row:2}.action{grid-row:3}.details{grid-row:4}.steering{grid-row:5}.settings{grid-row:6}#prize{grid-row:7}
+ #machine{height:min(52svh,490px);min-height:285px}.steering p{display:none}.collection{margin-top:10px}
+ /* Keep the steer buttons within sight of the track on short Android viewports. */
+}
+@media(max-height:655px) and (max-width:650px){#machine{min-height:245px}}
+.steerButtons button[aria-pressed=true]{background:#632e49;border-color:#ffe3a0;color:#fff5da;box-shadow:0 0 14px #ffd79b45}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><span class="logo" aria-hidden="true">∞</span><span>boop</span></div><span class="badge">Free pulls · After Dark</span></header>
+<div class="board">
+ <div class="stage"><div id="machine"></div></div>
+ <div class="panel">
+  <div class="headline"><span class="kicker">After Dark</span><h1>Lucky Factory</h1><p>Follow the capsule down. The machine makes a new specimen when it lands.</p></div>
+  <div class="action"><button id="pull" type="button" disabled>Pull the crank</button></div>
+  <div class="steering" aria-labelledby="steerLabel"><div class="steerTop"><b id="steerLabel">Switch the track</b><span id="nudgeCount">Upper fork · Random</span></div><div class="steerButtons"><button type="button" id="nudgeLeft" disabled>Switchback</button><button type="button" id="nudgeRight" disabled>High bank</button></div><p>Set the next gate before the capsule reaches it. Tap again to leave it random.</p></div>
+  <div class="details"><div class="readout"><b id="status" role="status" aria-live="polite">Warming up the machine…</b><span class="hits">Gates passed <strong id="counter">0</strong></span></div><div class="course-readout"><span id="section">Ready at the gate</span><ol class="stages" id="stages" aria-label="Course stages"><li aria-label="Release gate"></li><li aria-label="Upper switch"></li><li aria-label="Glass crossover"></li><li aria-label="Lower switch"></li><li aria-label="Catch tray"></li></ol></div></div>
+  <div class="settings"><button type="button" id="motion" aria-pressed="false">Slow motion</button><button type="button" id="sound" aria-pressed="false">Sound off</button></div>
+  <div id="prize" data-revealed="false"><img id="prizeImage" alt=""><div class="prize-text"><small>Last capsule</small><b id="prizeName">Nothing in the tray yet</b><span id="prizeSummary"></span></div><button type="button" id="inspectPrize" hidden>Inspect</button></div>
+  <p class="note" id="cloudArtMode" hidden></p><p class="note" id="recipeMode" hidden></p><p class="note" id="comboCount">The ring follows the active capsule through five stages.</p>
+ </div>
+</div>
+<section class="collection" aria-labelledby="collectTitle">
+ <div class="collection-head"><div><span class="kicker">YOUR FINDS</span><h2 id="collectTitle">Specimen shelf</h2></div><span class="badge" id="collectCount">0 finds</span></div>
+ <div class="collect-filter"><div><label for="findCollect">Search specimens</label><input type="search" id="findCollect" placeholder="Name, origin, or markings"></div><div><label for="rarityFilter">Rarity</label><select id="rarityFilter"><option value="">All rarities</option></select></div></div>
+ <div id="collectGrid"></div>
+ <div id="collectionPages" hidden><button type="button" id="newer">Newer</button><span id="pageNumber"></span><button type="button" id="older">Older</button></div>
+ <p class="note" id="localHint">Your shelf saves on this browser. Open any specimen for its details or a transparent PNG.</p>
+ </section>
+ <dialog id="specimen" aria-labelledby="specimenTitle"><div class="specimen-top"><span class="kicker" id="specimenRarity"></span><button type="button" id="closeSpecimen">Close</button></div><img id="specimenImg" alt=""><div id="specimenId" class="note"></div><h2 id="specimenTitle"></h2><p id="specimenMeta"></p><details id="buildRecipe" hidden><summary>Build recipe</summary><ol id="buildParts"></ol></details><p id="cloudArtNote" class="note" hidden></p><button type="button" id="buildCloudArt" hidden>Generate with Cloudflare</button><a id="specimenPng" download>Download PNG</a></dialog>
+</main><script>/*__BUNDLE__*/</script></body></html>

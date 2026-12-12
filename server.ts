@@ -17,6 +17,7 @@ import { registerArenaProxy } from './server/arenaProxy.js';
 import { registerKitchenRoute } from './server/kitchen.js';
 import { registerEmojiRoute } from './server/emoji.js';
 import { registerSpriteRecoveryRoutes } from './server/spriteRecovery.js';
+import { registerLuckyFactoryArt } from './server/luckyFactoryArt.js';
 import path from 'path';
 import dotenv from 'dotenv';
 import { callGeminiStructured, ApiFailure, publicFailure, getGeminiModels, getGroqModels } from './server/gemini.js';
@@ -41,6 +42,7 @@ const PORT = Number(process.env.PORT) || (cliPortIndex >= 0 ? Number(process.arg
 // Only the image routes need large bodies; everything else is small JSON. body-parser skips a request
 // that an earlier parser already handled, so the per-route image parsers must come first.
 app.use(['/api/photo-seed', '/api/sketch-seed'], express.json({ limit: '16mb' }));
+app.use('/api/lucky-factory/art', express.json({ limit: '1kb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use((error: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (error?.type === 'entity.too.large' || error?.status === 413) return res.status(413).json({ error: 'Request is too large.' });
@@ -49,6 +51,7 @@ app.use((error: any, _req: express.Request, res: express.Response, next: express
 });
 registerEmojiRoute(app);
 registerSpriteRecoveryRoutes(app);
+registerLuckyFactoryArt(app);
 registerKitchenRoute(app);
 registerArenaProxy(app);
 

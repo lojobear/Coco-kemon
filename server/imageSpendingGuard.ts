@@ -32,7 +32,10 @@ export class ImageBudgetExceeded extends Error {
     this.name = 'ImageBudgetExceeded';
   }
 }
-type Usage = { allowed?: boolean; used?: number; limit?: number; botUsed?: number };
+type Usage = { allowed?: boolean; used?: number; limit?: number; botUsed?: number; alreadyClaimed?: boolean };
+export class LuckyArtAlreadyReserved extends Error {
+  constructor() { super('Cloudflare artwork was already requested for this specimen today.'); this.name = 'LuckyArtAlreadyReserved'; }
+}
 function imageLedger() {
   const binding = getImageBudgetBinding();
   if (!binding) throw new ImageBudgetExceeded();
@@ -48,7 +51,15 @@ async function legacyBudgetFloor(day: string): Promise<number> {
 }
 /** Reserve before every image inference call; any ledger failure blocks it. */
 export async function reserveFreeImageNeurons(neurons: number, now = Date.now(), scope?: 'bloop'): Promise<void> {
-  if (!safeImageSpendingEnabled()) { if (scope === 'bloop') throw new ImageBudgetExceeded(); return; }
+  return reserveImageNeurons(neurons, now, scope);
+}
+
+export async function reserveLuckyImageNeurons(neurons: number, claimKey: string, now = Date.now()): Promise<void> {
+  if (!/^[0-9a-f]{64}$/.test(claimKey)) throw new ImageBudgetExceeded();
+  return reserveImageNeurons(neurons, now, undefined, claimKey);
+}
+async function reserveImageNeurons(neurons: number, now: number, scope?: 'bloop', luckyArtKey?: string): Promise<void> {
+  if (!safeImageSpendingEnabled()) { if (scope === 'bloop' || luckyArtKey) throw new ImageBudgetExceeded(); return; }
   if (!Number.isFinite(neurons) || neurons <= 0 || neurons > BOOP_DAILY_IMAGE_NEURON_LIMIT)
     throw new ImageBudgetExceeded();
   try {
@@ -56,11 +67,13 @@ export async function reserveFreeImageNeurons(neurons: number, now = Date.now(),
     const floor = await legacyBudgetFloor(day);
     const response = await imageLedger().fetch(new Request('https://budget.internal/reserve', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ day, neurons, floor, ...(scope ? {scope} : {}) }),
+      body: JSON.stringify({ day, neurons, floor, ...(scope ? {scope} : {}), ...(luckyArtKey ? {luckyArtKey} : {}) }),
     }));
     const result = response.ok ? await response.json() as Usage : null;
+    if (luckyArtKey && result?.alreadyClaimed) throw new LuckyArtAlreadyReserved();
     if (result?.allowed !== true) throw new ImageBudgetExceeded();
   } catch (error) {
+    if (error instanceof LuckyArtAlreadyReserved) throw error;
     if (!(error instanceof ImageBudgetExceeded))
       console.warn('Boop atomic image ledger unavailable; inference blocked.');
     throw new ImageBudgetExceeded();
