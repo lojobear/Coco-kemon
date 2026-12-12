@@ -17,13 +17,14 @@ test('sprite overhaul preserves offline previews and consumes no AI for gallery 
   assert.match(viewport, /new IntersectionObserver/);
 });
 
-test('recovery scans yield to paint and never regenerate known cached art on browse', () => {
-  const recovery = readFileSync(new URL('../src/lib/spriteRecoveryClient.ts', import.meta.url), 'utf8');
+test('missing-sprite scans yield to paint and never generate artwork on browse', () => {
+  const scan = readFileSync(new URL('../src/lib/spriteScan.ts', import.meta.url), 'utf8');
+  const list = readFileSync(new URL('../src/components/MissingSpritesList.tsx', import.meta.url), 'utf8');
   const profile = readFileSync(new URL('../src/lib/spriteAssets.ts', import.meta.url), 'utf8');
   const image = readFileSync(new URL('../src/components/SpriteImage.tsx', import.meta.url), 'utf8');
-  assert.match(recovery, /SCAN_BATCH_SIZE = 8/);
-  assert.match(recovery, /setTimeout\(resolve,32\)/);
-  assert.match(recovery, /getElementEmoji\(item.name,false,'',false,item.shiny\)/);
+  assert.match(scan, /concurrency = 4/);
+  assert.match(scan, /setTimeout\(resolve, 0\)/);
+  assert.match(list, /getElementEmoji\(name, false, '', false, shiny\)/);
   assert.match(profile, /MAX_PROFILE_DOWNLOADS = 48/);
   assert.match(image, /if \(!hasFailed\) return/);
   assert.doesNotMatch(image, /window\.addEventListener\('quarkpop-sprite-ready'/);

@@ -4,29 +4,21 @@ import type { InfiniteElement } from './infiniteCraftData';
 /**
  * Best-effort artwork queue for new discoveries. No credits are spent on album
  * previews; discoveries are saved independently of image generation.
- * Browser work resumes while open; Cloudflare Cron also recovers missing art while closed.
+ * Only new discoveries and explicit repair actions authorize generation.
  */
 export const ARTWORK_QUEUE_KEY = 'boop-artwork-pending-v1';
 export const ARTWORK_QUEUE_EVENT = 'boop-artwork-queue-updated';
-export const ARTWORK_FAILURE_DELAY_MS = 30 * 60_000;
-export function nextArtworkQuotaResetUtc(now = Date.now()): number {
-  const date = new Date(now);
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
-}
 export interface ArtworkTask {
   name: string;
   shiny: boolean;
-  attempts: number;
-  nextAttemptAt: number;
+  scheduled?: boolean;
   lastError?: string;
 }
 let tasks: ArtworkTask[] | null = null;
-let running = false;
-let pausedUntil = 0;
+let active: ArtworkTask | undefined;
+// Persist the missing-art list, but only keep generation authorization in this tab.
+const scheduled = new Map<ArtworkTask, boolean>();
 let timer: ReturnType<typeof setTimeout> | undefined;
-let attemptsThisSession = 0;
-// A per-session limit stopped all artwork after four attempts, even on long
-// sessions. Use a rolling window and automatically resume instead.
 export const ARTWORK_RATE_WINDOW_MS = 5 * 60_000;
 export const ARTWORK_RATE_MAX_ATTEMPTS = 6;
 let attemptsThisWindow = 0;
@@ -58,8 +50,6 @@ export function parseArtworkTasks(raw: unknown): ArtworkTask[] {
     if (seen.has(key)) continue;
     seen.add(key);
     valid.push({ name, shiny,
-      attempts: Number.isInteger(item.attempts) ? Math.min(20, Math.max(0, item.attempts!)) : 0,
-      nextAttemptAt: Number.isFinite(item.nextAttemptAt) ? Math.max(0, item.nextAttemptAt!) : 0,
       lastError: typeof item.lastError === 'string' ? item.lastError.slice(0, 200) : undefined });
   }
   return valid.slice(0, 400);
@@ -73,33 +63,49 @@ function readTasks() {
 }
 function broadcast() {
   try {
-    localStorage.setItem(ARTWORK_QUEUE_KEY, JSON.stringify(readTasks()));
+    localStorage.setItem(ARTWORK_QUEUE_KEY, JSON.stringify(readTasks().slice(0, 400)));
     window.dispatchEvent(new Event(ARTWORK_QUEUE_EVENT));
   } catch { /* Browsing remains playable even if local storage is full. */ }
 }
 /** Read-only view for the Missing Sprites screen. Never silently queue art while browsing. */
 export function artworkQueueEntries(): ArtworkTask[] {
-  return readTasks().map(entry => ({ ...entry }));
+  return readTasks().map(entry => ({ ...entry, scheduled: active === entry || scheduled.has(entry) }));
 }
 
 export function artworkQueueStatus() {
-  const entries=readTasks();
-  return { pending: entries.length, running,
-    blocked: pausedUntil > Date.now() || rateLimitDelay() > 0,
-    failures: entries.filter(x=>x.lastError).length };
+  return { pending: readTasks().length, running: Boolean(active || scheduled.size) };
 }
-export function enqueueArtwork(name: string, shiny = false): void {
-  const list=readTasks();
-  const trimmed=name.trim();
+
+function requestArtwork(name: string, shiny: boolean, manual: boolean) {
+  const trimmed = name.trim();
   if (!trimmed || trimmed.length > 160) return;
-  if (!list.some(t=>t.shiny===shiny && t.name.toLowerCase()===trimmed.toLowerCase())) {
-    // Recently crafted items should not sit behind a backlog of old artwork.
-    list.unshift({name:trimmed,shiny,attempts:0,nextAttemptAt:0});
-    if(list.length>400) list.pop();
-    broadcast();
-  }
+  const list = readTasks();
+  const existing = list.find(task => task.shiny === shiny && task.name.toLowerCase() === trimmed.toLowerCase());
+  if (existing && (!manual || active === existing || scheduled.has(existing))) return;
+  const entry = existing ?? { name: trimmed, shiny };
+  if (!existing) list.unshift(entry);
+  entry.lastError = undefined;
+  scheduled.set(entry, manual);
+  broadcast();
   void pumpArtworkQueue();
 }
+
+export function enqueueArtwork(name: string, shiny = false): void {
+  requestArtwork(name, shiny, false);
+}
+
+export function retryArtwork(name: string, shiny = false): void {
+  requestArtwork(name, shiny, true);
+}
+
+export function clearFinishedArtwork(name: string, shiny = false): void {
+  const entry = readTasks().find(task => task.shiny === shiny && task.name.toLowerCase() === name.trim().toLowerCase());
+  if (!entry) return;
+  scheduled.delete(entry);
+  tasks = readTasks().filter(task => task !== entry);
+  broadcast();
+}
+
 /**
  * Manually repair historical discoveries after provider downtime.
  * Reads caches/profile artwork FIRST with generateIfMissing=false, so the scan
@@ -125,80 +131,56 @@ export async function queueMissingArtwork(elements: readonly InfiniteElement[], 
         // Storage or account lookup errors are not proof artwork is missing.
         continue;
       }
-      enqueueArtwork(element.name,shiny);
+      retryArtwork(element.name,shiny);
       queued++;
     }
   }
   return {checked,queued};
 }
 
-function planNext() {
-  if (timer) clearTimeout(timer);
-  if (running || !readTasks().length || typeof window==='undefined') return;
-  const next=Math.max(pausedUntil,Math.min(...readTasks().map(t=>t.nextAttemptAt)),Date.now()+rateLimitDelay());
-  // Long timers aren't needed if browser goes to sleep: online/focus also wake us.
-  timer=setTimeout(()=>void pumpArtworkQueue(),Math.min(Math.max(1000,next-Date.now()),60_000));
-}
-export async function pumpArtworkQueue(force=false): Promise<void> {
-  if (running || typeof window==='undefined') return;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-  if (!force && (pausedUntil>Date.now() || rateLimitDelay()>0)) { planNext(); return; }
-  const entry=readTasks().find(x=>force || x.nextAttemptAt<=Date.now());
-  if (!entry) { planNext();return; }
-  running=true; attemptsThisWindow++;
+/**
+ * Drain one authorization per entry. Failed and restored entries remain
+ * visible for manual repair and the worker never sees a recovery task.
+ */
+async function pumpArtworkQueue(): Promise<void> {
+  if (active || !scheduled.size || typeof window === 'undefined') return;
+  const delay = rateLimitDelay();
+  if (delay > 0) {
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      void pumpArtworkQueue();
+    }, delay);
+    return;
+  }
+  const next = scheduled.entries().next();
+  if (next.done) return;
+  const [entry, manual] = next.value;
+  scheduled.delete(entry);
+  active = entry;
+  attemptsThisWindow++;
   broadcast();
   try {
-    const result=force ? await retryElementEmoji(entry.name,entry.shiny)
-      : await getElementEmoji(entry.name,false,'',true,entry.shiny);
-    if (!result) throw new Error('No sprite was generated.');
-    tasks=readTasks().filter(x=>x!==entry);
-  } catch(error) {
-    const message=error instanceof Error?error.message:'Image provider is unavailable.';
-    if (/Runway artwork is rendering/i.test(message)) {
-      // HTTP 425 means the same paid task is still rendering. Poll that ID,
-      // not a fresh generation. This is not a failed/charged retry.
-      attemptsThisWindow=Math.max(0,attemptsThisWindow-1);
-      entry.lastError=undefined;
-      entry.nextAttemptAt=Date.now()+12_000;
-    } else {
-      entry.attempts++;
-      if (/Daily image allowance used up|Cloudflare resets at 00:00 UTC|Boop safe daily image allowance reached|Boop image spending guard/i.test(message)) {
-        // All Cloudflare image calls would fail until the next UTC day. Stop
-        // hammering providers, but preserve the pending discovery and retry
-        // once allocation renews. The user can override after adding billing.
-        const resetAt = nextArtworkQuotaResetUtc() + 5_000;
-        pausedUntil = Math.max(pausedUntil, resetAt);
-        entry.lastError = 'Daily free-image allowance reserved. Artwork will retry after 00:00 UTC. This guard limits Boop\'s own free allowance and is not an account-wide billing cap.';
-        entry.nextAttemptAt = resetAt;
-      } else {
-        // Provider credentials/quota problems affect every task. Do not flood
-        // every subsequent discovery with the same expensive failed request.
-        const credentialIssue=/runware|quota|allocation|unauthorized|API key|provider|503|429/i.test(message);
-        if (credentialIssue) pausedUntil=Date.now()+ARTWORK_FAILURE_DELAY_MS;
-        entry.lastError=credentialIssue
-          ? 'Artwork providers are temporarily unavailable. Your discovery is saved.'
-          : 'Artwork will be retried when the service is available.';
-        entry.nextAttemptAt=Date.now()+Math.min(24*60*60_000,ARTWORK_FAILURE_DELAY_MS*Math.max(1,entry.attempts));
-      }
-    }
+    const art = manual ? await retryElementEmoji(entry.name, entry.shiny)
+      : await getElementEmoji(entry.name, false, '', true, entry.shiny);
+    if (!art) throw new Error('No sprite was generated.');
+    clearFinishedArtwork(entry.name, entry.shiny);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Artwork is unavailable.';
+    entry.lastError = message.slice(0, 200);
+    // A provider-wide error also stops unstarted jobs. Their discoveries are
+    // saved and remain available from Missing sprites.
+    if (/quota|allowance|allocation|unauthorized|api key|provider|503|429/i.test(message)) scheduled.clear();
   } finally {
-    running=false;broadcast();planNext();
+    active = undefined;
+    broadcast();
+    void pumpArtworkQueue();
   }
-  if (!pausedUntil || Date.now()>=pausedUntil) void pumpArtworkQueue();
 }
+
 export function retryPendingArtwork(): void {
-  pausedUntil=0;
-  attemptsThisWindow=0;
-  windowStartedAt=Date.now();
-  if (timer) clearTimeout(timer);
-  for(const entry of readTasks()) { entry.nextAttemptAt=0;entry.lastError=undefined; }
-  broadcast();void pumpArtworkQueue();
-}
-export function startArtworkQueue() {
-  const online=()=>void pumpArtworkQueue();
-  const focus=()=>{if(document.visibilityState==='visible')void pumpArtworkQueue();};
-  window.addEventListener('online',online);
-  document.addEventListener('visibilitychange',focus);
+  for (const entry of readTasks()) {
+    if (entry !== active && !scheduled.has(entry)) scheduled.set(entry, true);
+  }
+  broadcast();
   void pumpArtworkQueue();
-  return ()=>{window.removeEventListener('online',online);document.removeEventListener('visibilitychange',focus);if(timer) clearTimeout(timer);};
 }

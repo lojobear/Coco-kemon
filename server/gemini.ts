@@ -4,9 +4,7 @@ import { conceptDNAFor, normalizeDiscoveryCandidates } from './discovery.js';
 import { getWorkersAiBinding } from './workersAi.js';
 import { generateRunwareSprite } from './runware.js';
 import { generateRunwaySprite, RunwayPendingError } from './runway.js';
-import { readPromptArtStyle, styleDirection } from '../src/lib/spriteArtStyles.js';
-import { BOOP_SPRITE_STYLE_COMPACT } from './spriteStyle.js';
-import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_4STEP_NEURONS } from './imageSpendingGuard.js';
+import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS } from './imageSpendingGuard.js';
 
 export class ApiFailure extends Error {
   status: number;
@@ -380,6 +378,7 @@ async function normalizeWorkersImagePayload(payload: any): Promise<{ data: strin
 
   if (typeof Response !== 'undefined' && payload instanceof Response) {
     const mimeType = payload.headers.get('content-type')?.split(';')[0] || 'image/png';
+    if (mimeType === 'application/json') return normalizeWorkersImagePayload(await payload.json());
     return { data: bytesToBase64(new Uint8Array(await payload.arrayBuffer())), mimeType };
   }
 
@@ -393,38 +392,7 @@ async function normalizeWorkersImagePayload(payload: any): Promise<{ data: strin
   return null;
 }
 
-/**
- * The premium sprite brief is too long for FLUX.1 Schnell's 2048-character limit.
- * Only Schnell receives this compact fallback; FLUX.2 and Gemini keep full detail.
- */
-export function compactSchnellImagePrompt(prompt: string): string {
-  const artStyle = readPromptArtStyle(prompt);
-  const firstLine = prompt.split('\n', 1)[0]?.trim() || '';
-  const subject = (firstLine.startsWith('Create a highly detailed 2.5D pixel sprite of this exact subject:') || firstLine.startsWith('Create one premium pixel-art inventory sprite for this exact subject:') || firstLine.startsWith('Create one premium inventory sprite for this exact subject:'))
-    ? firstLine.slice(0, 400)
-    : `Create one pixel-art inventory sprite of: ${JSON.stringify(prompt.slice(0, 180))}.`;
-  const rerollToken = prompt.match(/Variation token: ([^\n]+)\./)?.[1]?.slice(0, 100);
-  const isShiny = /SHINY \/ ALTERNATE COLORWAY/.test(prompt);
-  const paletteLine = prompt.match(/^SUBJECT-BASED PALETTE:\s*(.+)$/m)?.[1]?.slice(0, 350);
-  const subjectDesign = prompt.match(/^SUBJECT DESIGN:\s*(.+)$/m)?.[1]?.slice(0, 620);
-  const shapePriority = prompt.match(/^SHAPE PRIORITY: .+$/m)?.[0];
-
-  const concise = [
-    subject,
-    shapePriority,
-    artStyle === 'classic' ? BOOP_SPRITE_STYLE_COMPACT
-      : `ART DIRECTION: ${styleDirection(artStyle)}. One isolated subject on solid #FF00FF with clear margins; no floor, text, scene, frame or cast shadow.`,
-    isShiny ? 'SHINY: change the surface pigments to a distinct colourway while keeping the same silhouette and parts.' : '',
-    rerollToken ? `Reroll variant ${rerollToken}: change angle or pose; preserve subject identity.` : '',
-    subjectDesign ? `RECOGNIZABLE SUBJECT, NOT GEOMETRIC PLACEHOLDER: ${subjectDesign}` : '',
-    prompt.includes('DESIGN BRIEF:') ? 'Give foods edible surfaces and living things natural contours. Use subject-appropriate textures and crisp pixels.' : '',
-    paletteLine ? `Distinct subject material colours: ${paletteLine}` : '',
-  ].filter(Boolean).join('\n');
-  return concise.slice(0, 2048);
-}
-
-// Once Cloudflare's free neuron allowance is depleted, both FLUX models share
-// that exhausted pool. Avoid hammering them on every requested sprite.
+// Avoid sending image requests while the Workers AI daily quota is exhausted.
 let workersImageQuotaBackoffUntil = 0;
 
 /** Workers AI free neurons refresh at 00:00 UTC, not every five minutes. */
@@ -432,90 +400,45 @@ export function nextWorkersAiResetUtc(now = Date.now()): number {
   const date = new Date(now);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
 }
-async function generateWorkersAiImage(prompt: string, scope?: 'bloop'): Promise<GeminiImageResult | null> {
+async function generateWorkersAiImage(prompt: string): Promise<GeminiImageResult | null> {
   const ai = getWorkersAiBinding();
   if (!ai?.run || Date.now() < workersImageQuotaBackoffUntil) return null;
 
-  const models = [
-    '@cf/black-forest-labs/flux-2-klein-4b',
-    '@cf/black-forest-labs/flux-1-schnell',
-  ];
+  const model = '@cf/black-forest-labs/flux-2-klein-4b';
+  const fields = { prompt, width: '512', height: '512', guidance: '4.5' };
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  const serialized = new Response(form);
+  await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
 
-  let last: unknown;
-  for (const model of models) {
-    try {
-      let response: any;
-      if (model.includes('flux-2-klein-4b')) {
-        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
-        const form = new FormData();
-        form.append('prompt', prompt);
-        // Text-only art direction: sending the complete soft-serve reference
-        // as input_image_0 made unrelated items inherit parts of that subject.
-        // Each generation and reroll is independent of previous artwork.
-        form.append('width', '512');
-        form.append('height', '512');
-        form.append('guidance', '4.5');
-        const serialized = new Response(form);
-        response = await ai.run(model, {
-          multipart: {
-            body: serialized.body,
-            contentType: serialized.headers.get('content-type'),
-          },
-        });
-      } else {
-        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX1_SCHNELL_4STEP_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX1_SCHNELL_4STEP_NEURONS);
-        response = await ai.run(model, { prompt: compactSchnellImagePrompt(prompt), steps: 4 });
-      }
-
-      const normalized = await normalizeWorkersImagePayload(response);
-      if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) {
-        console.info(`Sprite image generated with ${model}.`);
-        return { ...normalized, model };
-      }
-      throw new Error('Workers AI returned no usable image payload.');
-    } catch (error) {
-      if (error instanceof ImageBudgetExceeded) throw error;
-      last = error;
-      const message = error instanceof Error ? error.message : String(error);
-      if (/(?:3036|4006).*(?:daily|allocation|neuron)|used up your daily free allocation/i.test(message)) {
-        workersImageQuotaBackoffUntil = nextWorkersAiResetUtc() + 3_000;
-        console.warn('Cloudflare daily image allocation exhausted; pausing Workers AI until 00:00 UTC reset and trying independent fallbacks.');
-        break;
-      }
-      if (readPromptArtStyle(prompt) === 'classic' && model.includes('flux-2-klein-4b') && /3030|flagged/i.test(message)) {
-        // A long decorative prompt may trip the image safety filter. Retry with a
-        // compact, neutral inventory-art prompt; never attempt to bypass a filter
-        // on a genuinely disallowed subject.
-        const subject = prompt.match(/exact subject:\s*([^\n]+)/i)?.[1]?.slice(0, 120);
-        if (subject && !/violence|weapon|sexual|nude|gore/i.test(subject)) {
-          try {
-            const form = new FormData();
-            form.append('prompt', `An original small isometric virtual-hotel furni pixel-art inventory sprite of ${subject}; one recognizable 2:1 angled object centered in 112x112 canvas, fills 55-70% of canvas with transparent margins, up to 48 crisp clustered subject-specific colours, tidy 1-2px local-colour outlines, one or two tiny recognizable details and precise stepped highlights and shadows, no thick black sticker outline, uniform #FF00FF magenta background for transparency, no floor, text or scene.`);
-            form.append('width', '512');
-            form.append('height', '512');
-            const serialized = new Response(form);
-            if (scope === 'bloop') await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
-            const retry = await ai.run(model, { multipart: { body: serialized.body, contentType: serialized.headers.get('content-type') } });
-            const normalized = await normalizeWorkersImagePayload(retry);
-            if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) return { ...normalized, model };
-          } catch (retryError) {
-            if (retryError instanceof ImageBudgetExceeded) throw retryError;
-            console.warn(`Simplified FLUX image retry failed: ${String(retryError).slice(0, 180)}`);
-          }
-        }
-      }
-      console.warn(`Workers AI image model ${model} failed: ${message}. Trying fallback...`);
+  try {
+    const response = await ai.run(model, {
+      multipart: { body: serialized.body, contentType: serialized.headers.get('content-type') },
+    });
+    const normalized = await normalizeWorkersImagePayload(response);
+    if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) {
+      console.info(`Sprite image generated with ${model}.`);
+      return { ...normalized, model };
     }
+    throw new Error('Workers AI returned no usable image payload.');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/(?:3036|4006).*(?:daily|allocation|neuron)|used up your daily free allocation/i.test(message)) {
+      workersImageQuotaBackoffUntil = nextWorkersAiResetUtc() + 3_000;
+      throw new ImageBudgetExceeded();
+    }
+    if ((error as { status?: number } | null)?.status === 429 || /429|rate.limit|limit exceeded/i.test(message)) {
+      throw new ApiFailure(429, 'The image provider reached a request limit. Try again later.');
+    }
+    console.warn(`Workers AI image model ${model} failed: ${message.slice(0, 180)}`);
+    if (/\b3030\b|your output has been flagged/i.test(message)) {
+      throw new ApiFailure(422, 'The image provider blocked this sprite. You can preview a different art style in Sprites.');
+    }
+    if (safeImageSpendingEnabled()) {
+      throw new ApiFailure(503, 'Sprite generation is temporarily unavailable. Your discovery is saved.');
+    }
+    return null;
   }
-
-  // Crucially, do not strand every sprite when Workers AI changes response shape or a model is
-  // temporarily unavailable. Returning null lets generateGeminiImage use the configured Gemini
-  // image model as the secondary provider.
-  console.warn('Workers AI image generation unavailable; trying original Gemini fallback.', last instanceof Error ? last.name : 'unknown');
-  return null;
 }
 
 /**
@@ -523,14 +446,6 @@ async function generateWorkersAiImage(prompt: string, scope?: 'bloop'): Promise<
  * This is intentionally separate from structured JSON generation because image models do
  * not support structured outputs.
  */
-/** Bloop can ONLY use Workers AI and its atomic sub-budget. Never call external paid providers. */
-export async function generateBloopImage(prompt: string): Promise<GeminiImageResult> {
-  if (!safeImageSpendingEnabled()) throw new ImageBudgetExceeded();
-  const image = await generateWorkersAiImage(prompt, 'bloop');
-  if (!image) throw new ImageBudgetExceeded();
-  return image;
-}
-
 export async function generateGeminiImage(
   prompt: string,
   injectedClient?: Pick<GoogleGenAI, 'models'>

@@ -173,7 +173,7 @@
 .boop-app .boop-archive .boop-archive-art { width:104px; height:104px; padding:0; border:0; background:transparent!important; }
 .boop-app .boop-archive .boop-archive-sprite { width:96px; height:96px; object-fit:contain; }
 .boop-app .boop-archive .archive-card > button { background:var(--boop-sage); color:var(--boop-forest); }
-.boop-sprite-lab { width:100%; padding:28px 24px; max-width:1120px; margin:0 auto; }
+.boop-sprite-lab { width:100%; padding:28px 24px; max-width:1120px; margin:0 auto; --sprite-lab-display-scale:.4; }
 .boop-lab-content { width:100%; }
 .boop-lab-content > .boop-screen-intro { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
 .boop-lab-layout { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
@@ -196,6 +196,7 @@
 .boop-sprite-picker-grid .boop-sprite-card { min-width:0; width:100%; border:1px solid var(--boop-line); border-radius:12px; display:flex; align-items:center; flex-direction:column; gap:5px; padding:10px; flex:1; }
 .boop-sprite-picker-grid .boop-sprite-card[aria-pressed="true"] { border-color:var(--boop-forest); box-shadow:inset 0 0 0 1px var(--boop-forest); background:var(--boop-sage); }
 .boop-sprite-picker-grid .boop-picker-sprite { width:64px; height:64px; font-size:32px; object-fit:contain; }
+.boop-sprite-lab :is(.boop-picker-sprite,.boop-style-preview-sprite) { scale:var(--sprite-lab-display-scale); }
 .boop-sprite-picker-grid strong { font-size:12px; width:100%; text-align:center; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .boop-sprite-picker-grid small { font-size:10px; color:var(--boop-muted); text-transform:capitalize; }
 .boop-lab-overlay { position:fixed; inset:0; background:#10241acc; z-index:80; display:grid; place-items:center; padding:20px; }

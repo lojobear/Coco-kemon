@@ -19,13 +19,12 @@ try{
   await page.route('**/api/arena/**',async route=>{
    const action=new URL(route.request().url()).pathname.split('/').pop();const body=route.request().postDataJSON()||{};
    if(action==='collection')return route.fulfill({json:{cards}});
-   if(action==='bots')return route.fulfill({json:{profiles:[]}});
    if(action==='cancel'){games++;locked=false;return route.fulfill({json:{ok:true}});}
    if(fail)return route.fulfill({status:503,json:{error:'Arena connection interrupted. Retry shortly.'}});
-   const opponent={name:games?'Byte Badger':'Online rival',bot:games>0,locked:games>0};
+   const opponent={name:games?'Second rival':'Online rival',bot:false,locked:games>0};
    const current={phase:'picking',category:'Animals',room,cards,deadline:Date.now()+45000,locked,opponent};
-   const finish={...current,phase:'finished',result:games?'loss':'win',reason:'Both picks are revealed.',picks:{you:cards.find(card=>card.key===(games?'fox':'whale')),opponent:{...cards[0],name:games?'Bot Panther':'Rival Turtle',coins:games?500:50}}};
-   if(action==='queue')return route.fulfill({json:++queueCalls===1?{phase:'waiting',category:'Animals',botAt:Date.now()+12000,waiting:1}:current});
+   const finish={...current,phase:'finished',result:games?'loss':'win',reason:'Both picks are revealed.',picks:{you:cards.find(card=>card.key===(games?'fox':'whale')),opponent:{...cards[0],name:games?'Rival Panther':'Rival Turtle',coins:games?500:50}}};
+   if(action==='queue')return route.fulfill({json:++queueCalls===1?{phase:'waiting',category:'Animals',waiting:1}:current});
    if(action==='pick'){assert.equal(body.key,games?'fox':'whale');assert.equal(body.coins,undefined);locked=true;return route.fulfill({json:games?finish:{...current,locked:true}});}
    return route.fulfill({json:locked?finish:current});
   });
@@ -33,11 +32,11 @@ try{
   await page.getByRole('button',{name:'Quick match',exact:true}).click();await page.getByRole('heading',{name:'Finding your rival…'}).waitFor();
   const arena=page.getByRole('region',{name:'Value Arena'});await arena.getByText('Online rival',{exact:false}).waitFor();assert.ok(!(await arena.innerText()).includes('Rival Turtle'));
   assert.ok(await page.getByRole('button',{name:'Lock pick',exact:true}).isDisabled());await page.getByRole('button',{name:/Whale.*300/}).click();await page.getByRole('button',{name:'Lock pick',exact:true}).click();await page.getByRole('heading',{name:'You win!',exact:true}).waitFor();assert.ok((await arena.innerText()).includes('Rival Turtle'));
-  await page.getByRole('button',{name:'Play again',exact:true}).click();await page.getByRole('button',{name:'Quick match',exact:true}).click();await arena.getByText('Byte Badger',{exact:false}).waitFor();assert.match(await arena.innerText(),/BOT/);
+  await page.getByRole('button',{name:'Play again',exact:true}).click();await page.getByRole('button',{name:'Quick match',exact:true}).click();await arena.getByText('Second rival',{exact:false}).waitFor();
   await page.getByRole('button',{name:/Fox.*100/}).click();await page.getByRole('button',{name:'Lock pick',exact:true}).click();await page.getByRole('heading',{name:'Your rival wins',exact:true}).waitFor();
   await page.screenshot({path:`${output}/arena-${width}.png`});
   await page.getByRole('button',{name:'Play again',exact:true}).click();fail=true;await page.getByRole('button',{name:'Quick match',exact:true}).click();await page.getByRole('alert').filter({hasText:'connection interrupted'}).waitFor();
   const size=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(size.s<=size.w+1);assert.deepEqual(errors,[]);
-  console.log(`${width}px: guest sign-in, public lobby, hidden human picks, server reveal, bot label, replay and connection failure passed`);await page.close();
+  console.log(`${width}px: guest sign-in, public lobby, hidden human picks, server reveal, replay and connection failure passed`);await page.close();
  }
 }finally{await browser.close();}

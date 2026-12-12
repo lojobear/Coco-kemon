@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildSpritePrompt, LEGACY_FURNI_SPRITE_ENGINE_VERSION, SPRITE_ENGINE_VERSION } from '../server/emoji';
-import { compactSchnellImagePrompt } from '../server/gemini';
 import { BOOP_MINI_REFERENCE_PNG_BASE64, BOOP_MINI_REFERENCE_VERSION, miniSpriteReferenceBlob } from '../server/spriteReference';
 import { composeMiniSpritePixels, composeStarterStylePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT } from '../src/lib/miniSpriteStyle';
 
@@ -24,16 +23,8 @@ test('Classic Boop retains its compact reference prompt when explicitly selected
   assert.match(full,/20–48 flat pixel colours/);
   assert.match(full,/Center in a 112x112 canvas/i);
   assert.match(full,/2:1 isometric/i);
-  const compact=compactSchnellImagePrompt(full);
-  assert.ok(compact.length<=2048);
-  assert.match(compact,/112x112/);
-  assert.match(compact,/55–70%/);
-  assert.match(compact,/#FF00FF/);
-  const shiny=buildSpritePrompt('Fox','',true);
+  const shiny=buildSpritePrompt('Fox','',true,'classic');
   assert.match(shiny,/SHINY \/ ALTERNATE COLORWAY/);
-  assert.match(compactSchnellImagePrompt(shiny),/Fox/);
-  assert.match(compactSchnellImagePrompt(shiny),/SHINY:/);
-  assert.match(compactSchnellImagePrompt(buildSpritePrompt('Clock','other-angle')),/other-angle/);
 });
 
 test('new generated sprites retain crisp 112px canvas and up to 48 colours',()=>{

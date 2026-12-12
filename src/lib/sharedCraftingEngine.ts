@@ -9,7 +9,7 @@ import { addCraftCopy } from './elementCopies';
 import { requestJson } from './api';
 import { CANONICAL_INFINITE_CRAFT_RECIPES, makePairKey, validNewElementName, type DiscoveryRecipe, type InfiniteCraftPairResponse, type InfiniteElement } from './infiniteCraftData';
 import { PLAYFUL_RECIPES } from './playfulRecipes';
-import { BUILT_IN_PAIR_RECIPES } from './builtInPairs';
+import { BUILT_IN_PAIR_RECIPES, RETIRED_COLLECTOR_RECIPES } from './builtInPairs';
 import { discoveryIdentity } from './unifiedCollection';
 import { categoryForDiscovery } from './collectionCategories';
 import { generatePhysicalData, rollIsShiny } from './physicalDataEngine';
@@ -24,8 +24,8 @@ export async function resolveSharedPair(
 ): Promise<InfiniteCraftPairResponse> {
   const key = makePairKey(first, second);
   // New curated discoveries are instant/offline; the same table is used by
-  // the server and bots. Existing trail/culture routes keep their API behavior.
-  const local = CANONICAL_INFINITE_CRAFT_RECIPES[key] || (PLAYFUL_RECIPES[key] && BUILT_IN_PAIR_RECIPES[key]);
+  // the server. Existing trail/culture routes keep their API behavior.
+  const local = CANONICAL_INFINITE_CRAFT_RECIPES[key] || ((PLAYFUL_RECIPES[key] || RETIRED_COLLECTOR_RECIPES[key]) && BUILT_IN_PAIR_RECIPES[key]);
   const result: InfiniteCraftPairResponse = local
     ? { ...local, isNew: false }
     : await requestJson<InfiniteCraftPairResponse>(
