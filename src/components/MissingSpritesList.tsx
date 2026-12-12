@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Clock3, ImageOff, Layers3, Search } from 'lucide-react';
 import type { InfiniteElement } from '../lib/infiniteCraftData';
 import { getElementEmoji } from '../lib/elementEmoji';
-import { recoveryBudgetStatus } from '../lib/spriteRecoveryClient';
+import { meteredNeuronUsage, recoveryBudgetStatus } from '../lib/spriteRecoveryClient';
+import { cloud } from '../lib/cloudSave';
+import type { CloudflareNeuronUsage } from '../lib/neuronUsage';
 import {
   ARTWORK_QUEUE_EVENT, artworkQueueEntries, retryArtwork,
   type ArtworkTask,
@@ -36,6 +38,45 @@ export function MissingSpritesList({
     refreshBudget();
     window.addEventListener(ARTWORK_QUEUE_EVENT, refreshBudget);
     return () => window.removeEventListener(ARTWORK_QUEUE_EVENT, refreshBudget);
+  }, []);
+
+  const [meter, setMeter] = useState<CloudflareNeuronUsage | 'unavailable' | null>(null);
+  useEffect(() => {
+    if (!cloud) return;
+    let active = true;
+    let latest: AbortController | undefined;
+    const refresh = async () => {
+      latest?.abort();
+      const controller = new AbortController();
+      latest = controller;
+      try {
+        const { data } = await cloud!.auth.getSession();
+        if (!active || controller.signal.aborted) return;
+        const value = data.session
+          ? await meteredNeuronUsage(data.session.access_token, controller.signal)
+          : null;
+        if (active && !controller.signal.aborted) setMeter(value);
+      } catch {
+        if (active && !controller.signal.aborted) setMeter('unavailable');
+      }
+    };
+    void refresh();
+    const interval = window.setInterval(() => { if (!document.hidden) void refresh(); }, 120_000);
+    const { data: { subscription } } = cloud.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        latest?.abort();
+        setMeter(null);
+      } else if (event === 'SIGNED_IN') {
+        // Do not call getSession from inside the auth callback lock.
+        window.setTimeout(() => { if (active) void refresh(); }, 0);
+      }
+    });
+    return () => {
+      active = false;
+      latest?.abort();
+      window.clearInterval(interval);
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Scan saved/profile art in bounded batches to keep Android scrolling responsive.
@@ -120,8 +161,13 @@ export function MissingSpritesList({
       </div>
       <p className="boop-recovery-progress" role="status">
         Automatic retries are off.
-        {dailyBudget ? ` · Daily image budget: ${Math.round(dailyBudget.used)}/${dailyBudget.limit} neurons` : ''}
+        {dailyBudget ? ` · Boop sprite reservations: ${Math.round(dailyBudget.used).toLocaleString()}/${dailyBudget.limit.toLocaleString()} neurons (not billed usage)` : ''}
       </p>
+      {meter && <p className="boop-recovery-progress" role="status">
+        {meter === 'unavailable' || meter.resetAt <= Date.now()
+          ? 'Cloudflare usage temporarily unavailable.'
+          : `Cloudflare metered today (whole account): ${Math.round(meter.used).toLocaleString()} of ${meter.freeAllowance.toLocaleString()} free neurons · Checked ${new Date(meter.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Resets 00:00 UTC`}
+      </p>}
       <div className="boop-missing-stats">
         <div><strong>{totals.missing + totals.retry}</strong><span>Need generating</span></div>
         <div><strong>{pending}</strong><span>Queued</span></div>
