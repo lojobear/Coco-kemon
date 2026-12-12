@@ -71,3 +71,22 @@ After deployment, check `/api/health`: it should return JSON with `status: "ok"`
 and `hasGeminiKey: true`. Water + Fire should produce Steam. Also try a new
 AI-generated combination; local deterministic tests do not verify your production
 Gemini credentials, model availability, or quota.
+
+### Owner-only Cloudflare neuron meter
+
+The Sprites view shows Cloudflare-reported Workers AI usage across the account
+only to the confirmed Supabase account matching `BOOP_USAGE_OWNER_EMAIL`.
+This can include text and other apps. It is separate from Boop's image
+reservation ledger; it does not alter image admission, provider fallback, or
+billing limits. Both counters use the UTC day. Cloudflare analytics may lag.
+
+Configure these bindings on the production Worker:
+- `BOOP_USAGE_OWNER_EMAIL`: the Boop owner's existing, verified cloud-login email.
+- `BOOP_CF_ANALYTICS_ACCOUNT_ID`: the Cloudflare account being metered.
+- `BOOP_CF_ANALYTICS_TOKEN`: **secret**, a Cloudflare API token scoped to that
+  account with **Account Analytics: Read**. Do not reuse a deployment token or
+  put this token in a `VITE_` variable, the repository, or client storage.
+
+Sign in with the configured owner and open Sprites → Missing sprites to check
+the two counters. The owner-only response is not publicly cacheable and a
+missing/unavailable meter never substitutes the reservation balance as usage.
