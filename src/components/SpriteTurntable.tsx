@@ -104,7 +104,7 @@ export default function SpriteTurntable({ image, name }: { image: HTMLImageEleme
   const zoom = (amount: number) => { pose.current.zoom=clamp(pose.current.zoom+amount,.55,1.45); repaint.current(); };
   return <section className="boop-turntable" aria-label={`${name} 3D preview`}>
     <h3>3D preview</h3>
-    <p>Pixel relief from one image. The back mirrors the front.</p>
+    <p>Drag to rotate. The sides and back are estimated from your sprite.</p>
     <div className="boop-turntable-stage" data-ready={ready}>
       <canvas ref={canvas} width={320} height={320} aria-hidden="true"
         onPointerDown={e=>{

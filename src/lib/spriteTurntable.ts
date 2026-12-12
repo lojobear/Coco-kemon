@@ -1,4 +1,4 @@
-import { buildSpriteRelief } from './spriteRelief';
+import { buildSpriteVolume } from './spriteRelief';
 
 const vertex = `
 attribute vec3 position;
@@ -27,14 +27,14 @@ void main(){gl_FragColor=vec4(rgb,1.);}`;
 export function spriteMeshFromImage(img: HTMLImageElement) {
   if (!img.naturalWidth || !img.naturalHeight) throw new Error('The sprite is still loading. Try again in a moment.');
   const canvas = document.createElement('canvas');
-  const ratio = 72 / Math.max(img.naturalWidth, img.naturalHeight);
+  const ratio = Math.min(1, 72 / Math.max(img.naturalWidth, img.naturalHeight));
   canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
   canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
   const ctx = canvas.getContext('2d', {willReadFrequently: true});
   if (!ctx) throw new Error('This browser cannot read sprite artwork.');
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return buildSpriteRelief(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+  return buildSpriteVolume(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
 }
 
 export function createSpriteTurntable(canvas: HTMLCanvasElement, mesh: Float32Array) {
