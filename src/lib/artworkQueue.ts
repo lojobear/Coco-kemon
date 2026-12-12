@@ -1,4 +1,5 @@
 import { getElementEmoji, retryElementEmoji } from './elementEmoji';
+import { JsonRequestError } from './api';
 import type { InfiniteElement } from './infiniteCraftData';
 
 /**
@@ -169,7 +170,9 @@ async function pumpArtworkQueue(): Promise<void> {
     entry.lastError = message.slice(0, 200);
     // A provider-wide error also stops unstarted jobs. Their discoveries are
     // saved and remain available from Missing sprites.
-    if (/quota|allowance|allocation|unauthorized|api key|provider|503|429/i.test(message)) scheduled.clear();
+    if (error instanceof JsonRequestError && [401, 403, 429, 503].includes(error.status)) {
+      scheduled.clear();
+    }
   } finally {
     active = undefined;
     broadcast();
