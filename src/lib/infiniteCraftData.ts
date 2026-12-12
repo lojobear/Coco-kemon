@@ -9,6 +9,12 @@
 import type { KitchenRecipe } from './kitchen/engine';
 import type { RarityTier } from './rarity';
 
+export interface DiscoveryRecipe {
+  first: string;
+  second: string;
+  procedure?: { id: string; name: string; unary: boolean };
+}
+
 export interface InfiniteElement {
   kitchenRecipe?: KitchenRecipe;
   id: string;
@@ -23,7 +29,7 @@ export interface InfiniteElement {
   /** Lifetime earned copies, one highest rolled form per successful craft. */
   copyCounts?: Partial<Record<'normal'|'shiny'|'holo'|'celestial'|'glitch', number>>;
   isNew?: boolean;
-  recipe?: { first: string; second: string };
+  recipe?: DiscoveryRecipe;
   explanation?: string;
   connection?: string;
   variantOf?: string;
@@ -64,7 +70,7 @@ export const STARTER_ELEMENTS: InfiniteElement[] = [
 
 // NFKC + collapsed whitespace so "Sea  Lion" and "Sea Lion" share one recipe/cache entry
 // (and one AI call). Plain single-spaced names produce the same keys as before.
-const normalizeName = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+export const normalizeElementName = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /**
  * A single game element can have at most three spoken/display words.
@@ -86,7 +92,7 @@ export function validNewElementName(name: string): boolean {
 }
 
 export function makePairKey(a: string, b: string): string {
-  return [normalizeName(a), normalizeName(b)].sort().join(':::');
+  return [normalizeElementName(a), normalizeElementName(b)].sort().join(':::');
 }
 
 /**

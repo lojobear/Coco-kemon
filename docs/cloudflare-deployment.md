@@ -38,10 +38,14 @@ Cloud Run Site URL can send users back to the previous deployment.
 
 ## One-time Durable Object budget migration
 
-Boop's free-image budget now uses the `BOOP_IMAGE_BUDGET` Durable Object
+Boop's daily image budget now uses the `BOOP_IMAGE_BUDGET` Durable Object
 defined in `wrangler.jsonc`. That object serializes image-neuron reservations
 across simultaneous Worker requests. The prior day's KV values are read during
 migration so switching ledgers does not grant extra allowance mid-day.
+
+Boop reserves **104.2 neurons** for a 512px FLUX.2 Klein image request.
+Boop's persistent sprite cache is checked before generation. The daily
+reservation ledger resets at midnight UTC.
 
 **On first release only:** Cloudflare's `wrangler versions upload` preview
 command cannot apply a new Durable Object migration. An authorized operator
@@ -51,9 +55,10 @@ works again. Do not try to deploy a pending migration as a preview alone.
 
 Keep `BOOP_SAFE_SPENDING=1` and the `QUARKPOP_CACHE` KV binding. If the
 Durable Object binding, ledger, or legacy KV is unavailable, Boop fails closed
-for new image inference until restored. The 10,000-neuron Boop limit is **not**
-an account-level spending cap: other Workers AI, Durable Object operations,
-or Cloudflare products may still incur usage charges.
+for new image inference until restored. Boop caps daily image reservations at
+25,000 neurons. Cloudflare includes 10,000 free neurons per day across the
+account, then bills usage on Workers Paid at $0.011 per 1,000 neurons. Other
+Workers and Cloudflare products can add charges.
 
 ## Verification
 

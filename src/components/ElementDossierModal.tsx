@@ -102,8 +102,11 @@ export function ElementDossierModal({
               <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">How you made it</div>
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-200">
                 <span className="px-2 py-1 rounded-lg bg-slate-800 font-semibold">{element.recipe.first}</span>
-                <span className="text-cyan-400">+</span>
-                <span className="px-2 py-1 rounded-lg bg-slate-800 font-semibold">{element.recipe.second}</span>
+                {!element.recipe.procedure?.unary && <>
+                  <span className="text-cyan-400">+</span>
+                  <span className="px-2 py-1 rounded-lg bg-slate-800 font-semibold">{element.recipe.second}</span>
+                </>}
+                {element.recipe.procedure && <span>{element.recipe.procedure.name}</span>}
                 <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
                 <span className="font-bold text-white">{element.name}</span>
               </div>

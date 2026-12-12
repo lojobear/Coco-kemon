@@ -59,8 +59,10 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
   const app = express();
   app.use(express.json());
   let calls = 0;
+  let lastPrompt = '';
   registerEmojiRoute(app, async prompt => {
-    assert.match(prompt,/ART STYLE ID: tactics/);
+    lastPrompt = prompt;
+    assert.match(prompt, /ART STYLE ID: (party|monstermenu)/);
     calls++;
     await new Promise(r => setTimeout(r, 20));
     return fakeImage;
@@ -80,8 +82,8 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     const firstReply = await replies[0].json() as any;
     const secondReply = await replies[1].json() as any;
     assert.deepEqual(firstReply, secondReply);
-    assert.equal(firstReply.engineVersion, 'v22-tactical-isometric:tactics');
-    assert.equal(firstReply.style, 'tactics');
+    assert.equal(firstReply.engineVersion, 'v28-party-menu:party');
+    assert.equal(firstReply.style, 'party');
     assert.equal(firstReply.provenance, 'gemini-native-image-pixel-art');
     assert.equal(firstReply.mimeType, 'image/png');
     assert.equal(firstReply.imageBase64, fakeImage.data);
@@ -90,11 +92,23 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
 
     const refreshed = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(refreshed.status, 200);
-    assert.equal((await refreshed.json()).style, 'tactics');
+    assert.equal((await refreshed.json()).style, 'party');
     assert.equal(calls, 2);
+    const repeated = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
+    assert.equal(repeated.status, 200);
+    assert.equal(calls, 2, 'Retrying the same reroll token must not spend again');
+    assert.equal((await post('Moon Rock', { regenerate: true, variation: 'reroll-b' })).status, 200);
+    assert.equal(calls, 3, 'A new reroll still generates fresh art');
+    const menu = await post('Moon Rock', { regenerate: true, variation: 'reroll-b', style: 'monstermenu' });
+    assert.equal(menu.status, 200);
+    assert.equal((await menu.json()).style, 'monstermenu');
+    assert.match(lastPrompt, /readable handheld roster pixel icon/);
+    assert.equal(calls, 4, 'A different style uses a separate preview cache entry');
+    assert.equal((await post('Moon Rock', { style: 'monstermenu' })).status, 400);
+    assert.equal((await (await post('Moon Rock')).json()).style, 'party');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
   } finally {
     server.closeAllConnections();
     await new Promise<void>(r => server.close(() => r()));
@@ -185,7 +199,7 @@ test('client deduplicates, persists normalized high-resolution art, and supports
     return new Response(JSON.stringify({
       imageBase64: fakeImage.data,
       mimeType: fakeImage.mimeType,
-      engineVersion: 'v9-hq-2p5d-pixel',
+      engineVersion: 'v28-party-menu:party',
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },

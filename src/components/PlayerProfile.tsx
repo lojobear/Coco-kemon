@@ -6,6 +6,7 @@ import { SAVE_CHANGED_EVENT, SAVE_IMPORTED_EVENT, readCraftElements, readEconomy
 import { sendToAndroid } from '../lib/nativeShell';
 import { discoveryIdentity } from '../lib/unifiedCollection';
 import { playerCraftStats } from '../lib/playerStats';
+import { orderDeliveryCount } from '../lib/orderProgress';
 import { CraftSprite, CraftSprites } from './CraftSprite';
 import { BackgroundControls, type BackgroundControlsProps } from './BackgroundControls';
 import type { User } from '@supabase/supabase-js';
@@ -47,7 +48,7 @@ export function PlayerProfile({ onOpenCloud, backgroundPreferences, onBackground
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
   const stats = useMemo(() => playerCraftStats(elements), [elements]);
-  const ordersDelivered = (economy.orders?.cycles || []).reduce((sum, count) => sum + count, 0);
+  const ordersDelivered = orderDeliveryCount(economy.orders);
   const copiesSold = Object.values(economy.sold).reduce((sum, forms) =>
     sum + Object.values(forms).reduce((count, quantity) => count + quantity, 0), 0);
   const studioPurchases = (economy.studioStylePurchases?.length || 0) + (economy.studioPurchases?.length || 0);

@@ -9,12 +9,7 @@ export const BOOP_SPRITE_ART_STYLE = [
  'One isolated pixel-art object on absolutely uniform #FF00FF magenta chroma background for transparency removal. No floor, scenery, cast shadow, frame, writing or extra subjects.',
  'Rerolls are fresh standalone depictions; never reuse the prior subject or image. Crisp hard-edged pixels only; no photoreal 3D rendering or disconnected fragments.'
 ].join('\n');
-export const BOOP_SPRITE_STYLE_COMPACT = [
- 'BOOP v19 small 2:1 ISOMETRIC FURNI PIXEL ART of the named subject only. Center in 112x112 canvas; item fills 55–70% of canvas with clear transparent margins.',
- 'Clean 1–2px local-colour outlines, charming angled 3/4 view, 20–48 subject-specific flat pixel colours only as needed, 1–2 tiny subject-specific details, crisp single-pixel highlights, separated material edges and compact shadows.',
- 'Not a giant sticker, thick black border, generic cube, baseplate, noisy fragment, blurry gradient or copied previous item.',
- 'Solid #FF00FF magenta background for transparent cutout; no floor, scenery, cast shadow, text or frame.'
-].join('\n');
+export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Follow its real outline and proportions on every side. Keep the same natural material across adjoining faces unless the subject actually has a material boundary. Use a subject-defined silhouette with no display base.';
 
 /**
  * Translate actions, abstract concepts and unusual discoveries into a specific
@@ -37,7 +32,7 @@ export function spriteSubjectDirection(name: string): string {
     return 'Depict identifiable food ingredients or a complete plated meal and its container. Show actual recognizable food, contrasting textures and distinct components. A flat generic diamond is unacceptable.';
   if (/\b(?:dream|memory|emotion|energy|knowledge|idea|thought|time|sound)\b/i.test(value))
     return 'This is an ABSTRACT IDEA. Choose an iconic pictorial metaphor with recognizably shaped real objects (e.g. hourglass for time, cassette or bell for sound, book with luminous pages for knowledge), not a cube, blob, plate, diamond or invented geometric token.';
-  return 'Choose a concrete recognizable physical silhouette corresponding to the NAME, not a generic isometric cube, plate, block, prism, box, diamond or single flat geometric icon. Invent the smallest specific visual metaphor if the name is abstract.';
+  return 'Choose a concrete shape recognizable by its outline alone. For a compound name, start with the silhouette of the main object or creature and adapt it to the modifier. For abstract names, choose one recognizable physical metaphor.';
 }
 
 /**
@@ -58,6 +53,8 @@ const PALETTE_RULES: Array<{ matches: RegExp; direction: string }> = [
     direction: 'Magical/crystalline: rich saturated purple, sapphire, fuchsia, turquoise or bright gemstone hues with clean angular facets; no brown by default.' },
   { matches: /\b(?:berry|cherry|strawberry|apple|tomato|heart|rose|pepper)\b/i,
     direction: 'Fruit or red-flower elements: glossy cherry red, coral, ruby or leaf green with light peach highlights; never beige by default.' },
+  { matches: /\b(?:fruit|pears?|peach|plum|banana|melon|avocado|pineapple|citrus|grape|kiwi|mango|papaya|guava)\b/i,
+    direction: 'Use the fresh fruit’s natural flesh, peel and seed colours. Shade the same flesh and peel around the sides, including any visible cut surface.' },
   { matches: /\b(?:metal|steel|iron|chrome|silver|aluminum|aluminium|glass|mirror|ceramic)\b/i,
     direction: 'Metal, glass and ceramics: pale silver, blue-gray, turquoise or clean white highlights appropriate to the actual material, not a brown tint.' },
   { matches: /\b(?:bread|toast|burger|steak|chocolate|wood|treehouse|oak|log|leather|coffee|biscuit)\b/i,
@@ -68,7 +65,7 @@ const INVENTED_PALETTES = [
   'Distinct coral-pink and vivid raspberry with a warm cream highlight',
   'Distinct electric indigo and violet with light lilac highlights',
   'Distinct jade green and chartreuse with a cool ivory highlight',
-  'Distinct cobalt blue and golden yellow with clean silver accents',
+  'Distinct cobalt blue and golden yellow with light cream accents',
   'Distinct fresh turquoise and tomato-red with light sky-blue accents',
   'Distinct rosy magenta and pale blue with cool pearl highlights',
   'Distinct ultramarine and mint green with white highlights',
@@ -82,5 +79,5 @@ export function spriteColorDirection(name: string): string {
   let hash = 2166136261;
   for (const char of normalized) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   const palette = INVENTED_PALETTES[(hash >>> 0) % INVENTED_PALETTES.length];
-  return `For an invented or ambiguous concept, choose the object's natural palette first; use ${palette} as a distinct accent only if it suits the subject. Do NOT make it brown by default.`;
+  return `For a recognizable subject, keep its real colours on every visible face. Only for a wholly invented subject, use ${palette} if it suits the material.`;
 }

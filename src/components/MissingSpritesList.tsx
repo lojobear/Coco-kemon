@@ -2,9 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Clock3, ImageOff, Layers3, Search } from 'lucide-react';
 import type { InfiniteElement } from '../lib/infiniteCraftData';
 import { getElementEmoji } from '../lib/elementEmoji';
-import { RECOVERY_PROGRESS_EVENT, spriteRecoveryProgress, recoveryBudgetStatus } from '../lib/spriteRecoveryClient';
+import { recoveryBudgetStatus } from '../lib/spriteRecoveryClient';
 import {
-  ARTWORK_QUEUE_EVENT, artworkQueueEntries, enqueueArtwork,
+  ARTWORK_QUEUE_EVENT, artworkQueueEntries, retryArtwork,
   type ArtworkTask,
 } from '../lib/artworkQueue';
 import {
@@ -30,20 +30,13 @@ export function MissingSpritesList({
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(35);
   const [notice, setNotice] = useState('');
-  const [recovery, setRecovery] = useState(spriteRecoveryProgress);
   const [dailyBudget, setDailyBudget] = useState<{used:number;limit:number;remaining:number;resetAt:number}>();
   useEffect(() => {
-    const update = () => setRecovery(spriteRecoveryProgress());
-    const refreshBudget = () => void recoveryBudgetStatus().then(x => setDailyBudget(x.budget)).catch(()=>undefined);
-    update();refreshBudget();
-    window.addEventListener(RECOVERY_PROGRESS_EVENT,update);
-    window.addEventListener(ARTWORK_QUEUE_EVENT,refreshBudget);
-    return () => {
-      window.removeEventListener(RECOVERY_PROGRESS_EVENT,update);
-      window.removeEventListener(ARTWORK_QUEUE_EVENT,refreshBudget);
-    };
+    const refreshBudget = () => void recoveryBudgetStatus().then(x => setDailyBudget(x.budget)).catch(() => undefined);
+    refreshBudget();
+    window.addEventListener(ARTWORK_QUEUE_EVENT, refreshBudget);
+    return () => window.removeEventListener(ARTWORK_QUEUE_EVENT, refreshBudget);
   }, []);
-
 
   // Scan saved/profile art in bounded batches to keep Android scrolling responsive.
   useEffect(() => {
@@ -64,7 +57,7 @@ export function MissingSpritesList({
     return () => { cancelled = true; };
   }, [items]);
 
-    useEffect(() => {
+  useEffect(() => {
     const refresh = () => setQueue(artworkQueueEntries());
     window.addEventListener(ARTWORK_QUEUE_EVENT, refresh);
     return () => window.removeEventListener(ARTWORK_QUEUE_EVENT, refresh);
@@ -108,15 +101,15 @@ export function MissingSpritesList({
   }, [rows, search, view]);
 
   const queueFive = () => {
-    const missing = rows.filter(({ status }) => status.state === 'missing').slice(0, 5);
-    missing.forEach(({ item }) => enqueueArtwork(item.name, item.shiny));
+    const missing = rows.filter(({ status }) => status.state === 'missing' || status.state === 'retry').slice(0, 5);
+    missing.forEach(({ item }) => retryArtwork(item.name, item.shiny));
     setNotice(missing.length
       ? `Added ${missing.length} missing ${missing.length === 1 ? 'sprite' : 'sprites'} to the artwork queue.`
-      : 'No verified missing sprites to queue. Existing jobs remain scheduled.');
+      : 'No missing sprites are ready to queue.');
   };
 
   const unready = totals.queued + totals.retry + totals.missing + totals.checking;
-  const pending = totals.queued + totals.retry;
+  const pending = totals.queued;
   const scanTotal = items.filter(item => !item.customArt).length;
 
   return (
@@ -126,16 +119,12 @@ export function MissingSpritesList({
         <span className="boop-missing-total">{unready} need art</span>
       </div>
       <p className="boop-recovery-progress" role="status">
-        {recovery.active
-          ? `Checking existing sprites and syncing background recovery… ${recovery.checked}/${recovery.total}`
-          : recovery.error
-            ? `Background sync unavailable: ${recovery.error}`
-            : `Background recovery active · ${recovery.restored} finished sprites restored in the latest scan`}
-        {dailyBudget ? ` · Daily free image budget: ${Math.round(dailyBudget.used)}/${dailyBudget.limit} neurons` : ''}
+        Automatic retries are off.
+        {dailyBudget ? ` · Daily image budget: ${Math.round(dailyBudget.used)}/${dailyBudget.limit} neurons` : ''}
       </p>
       <div className="boop-missing-stats">
-        <div><strong>{totals.missing}</strong><span>Need generating</span></div>
-        <div><strong>{pending}</strong><span>Queued / retrying</span></div>
+        <div><strong>{totals.missing + totals.retry}</strong><span>Need generating</span></div>
+        <div><strong>{pending}</strong><span>Queued</span></div>
         <div><strong>{totals.ready}</strong><span>Saved artwork</span></div>
       </div>
       <div className="boop-missing-tools">
@@ -148,7 +137,7 @@ export function MissingSpritesList({
         </div>
       </div>
       <div className="boop-missing-actions">
-        <button type="button" disabled={totals.missing === 0} onClick={queueFive}>Queue 5 missing</button>
+        <button type="button" disabled={totals.missing + totals.retry === 0} onClick={queueFive}>Queue 5 missing</button>
         <small>{checked < scanTotal ? `Checking saved sprites… ${checked} / ${scanTotal}` : `${items.length} variants checked against available saved art`}</small>
       </div>
       {notice && <p className="boop-missing-message" role="status">{notice}</p>}
@@ -160,17 +149,17 @@ export function MissingSpritesList({
             </div>
             <button type="button" className="boop-missing-name" onClick={() => onSelect(item.id)} title="Edit artwork in Sprite Lab">
               <strong>{item.name}{item.shiny ? ' ✨' : ''}</strong>
-              <small>{status.label}{status.nextAttemptAt && status.nextAttemptAt > Date.now() ? ' · waiting to retry' : ''}</small>
+              <small>{status.label}</small>
             </button>
-            {status.state === 'missing'
-              ? <button type="button" className="boop-missing-queue" onClick={() => { enqueueArtwork(item.name, item.shiny); setNotice(`${item.name} added to queue.`); }}>Queue</button>
-              : <span className={`boop-missing-state boop-missing-state--${status.state}`}>{status.state === 'ready' ? 'Ready' : status.state === 'checking' ? 'Check' : status.state === 'retry' ? 'Retry' : 'Queued'}</span>}
+            {status.state === 'missing' || status.state === 'retry'
+              ? <button type="button" className="boop-missing-queue" onClick={() => { retryArtwork(item.name, item.shiny); setNotice(`${item.name} added to queue.`); }}>{status.state === 'retry' ? 'Retry' : 'Queue'}</button>
+              : <span className={`boop-missing-state boop-missing-state--${status.state}`}>{status.state === 'ready' ? 'Ready' : status.state === 'checking' ? 'Check' : 'Queued'}</span>}
           </div>
         )}
         {!filtered.length && <div className="boop-missing-empty">{checked < scanTotal ? 'Still checking your saved artwork…' : view === 'needs' ? 'All checked discovery sprites have artwork! 🎉' : 'No matching discoveries.'}</div>}
       </div>
       {filtered.length > limit && <button type="button" className="boop-missing-more" onClick={() => setLimit(n => n + 35)}>Show 35 more · {filtered.length - limit} remaining</button>}
-      <p className="boop-missing-footnote">Checking is free. Queued images are also generated by Cloudflare in small scheduled batches while Boop is closed, subject to the existing free-neuron safety limit. Oddkin use their own artwork system.</p>
+      <p className="boop-missing-footnote">Checking saved artwork uses no image credits. A failed sprite stays here until you choose to retry.</p>
     </section>
   );
 }

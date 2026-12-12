@@ -284,7 +284,7 @@ export function CollectionAlbum({
   };
   const latestRecipes=(item:InfiniteElement)=>normalizeElementStats(item).recipeHistory||[];
   const descendants=(item:InfiniteElement)=>catalog.filter(e=>
-    (e.recipeHistory||[]).some(r=>[r.first,r.second].some(n=>n.trim().toLowerCase()===item.name.trim().toLowerCase()))).slice(0,12);
+    (e.recipeHistory||[]).some(r=>(r.procedure?.unary ? [r.first] : [r.first,r.second]).some(n=>n.trim().toLowerCase()===item.name.trim().toLowerCase()))).slice(0,12);
 
   const spinning = Boolean(selected && spinTarget?.id === selected.id && spinTarget.variant === viewVariant);
   useEffect(() => { setSpinTarget(null); }, [selected?.id, viewVariant]);
@@ -478,7 +478,7 @@ export function CollectionAlbum({
           </div></div>
         </section>}
         <div className="boop-album-detail-section"><h3><GitBranch size={17}/> Known recipes</h3>
-          {latestRecipes(selected).length?latestRecipes(selected).map((recipe,i)=><div className="boop-recipe-chip" key={i}><span>{recipe.first}</span>＋<span>{recipe.second}</span><b>→ {selected.name}</b><small>{recipe.count}×</small></div>)
+          {latestRecipes(selected).length?latestRecipes(selected).map((recipe,i)=><div className="boop-recipe-chip" key={i}><span>{recipe.first}</span>{!recipe.procedure?.unary && <>＋<span>{recipe.second}</span></>}{recipe.procedure && <span>{recipe.procedure.name}</span>}<b>→ {selected.name}</b><small>{recipe.count}×</small></div>)
             :<p>No alternate recipes recorded yet. Keep experimenting.</p>}</div>
         <div className="boop-album-detail-section"><h3><Shuffle size={17}/> Discoveries made from this</h3>
           {descendants(selected).length?<div className="boop-descendant-row">{descendants(selected).map(item=><button key={item.id} onClick={()=>openItem(item)}>{item.emoji} {item.name}</button>)}</div>

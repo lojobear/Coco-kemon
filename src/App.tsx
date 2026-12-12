@@ -88,28 +88,6 @@ function GameContent() {
   const [collectionSearch, setCollectionSearch] = useState('');
   const [kitchenOpened, setKitchenOpened] = useState(false);
   const [craftOpened, setCraftOpened] = useState(activeTab === 'infinite-craft');
-  // Keep pending sprite jobs progressing regardless of the selected screen.
-  // Load after first paint so the sprite queue never competes with tab startup.
-  useEffect(() => {
-    let disposed = false;
-    let stopQueue: (() => void) | undefined;
-    let stopRecovery: (() => void) | undefined;
-    const timer = window.setTimeout(() => {
-      void import('./lib/spriteRecoveryClient').then(({ startSpriteRecovery }) => {
-        if (!disposed) stopRecovery = startSpriteRecovery();
-      }).catch(() => { /* Keep browsing if background recovery is offline. */ });
-      void import('./lib/artworkQueue').then(({ startArtworkQueue }) => {
-        if (!disposed) stopQueue = startArtworkQueue();
-      }).catch(() => { /* Offline artwork stays queued for the next launch. */ });
-    }, 1600);
-    return () => {
-      disposed = true;
-      window.clearTimeout(timer);
-      stopQueue?.();
-      stopRecovery?.();
-    };
-  }, []);
-
   useEffect(() => { if (activeTab === 'kitchen') setKitchenOpened(true); }, [activeTab]);
   useEffect(() => { if (activeTab === 'infinite-craft') setCraftOpened(true); }, [activeTab]);
 

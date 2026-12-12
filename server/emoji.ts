@@ -3,41 +3,54 @@ import { generateGeminiImage, publicFailure, ApiFailure, type GeminiImageResult 
 import { emojiKey } from '../src/lib/emojiGeometry.js';
 import { cachedWork } from './persistentCache.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
-import { BOOP_SPRITE_ART_STYLE, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
+import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
 import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
 import { BOOP_MINI_REFERENCE_VERSION } from './spriteReference.js';
 
-export const SPRITE_ENGINE_VERSION = 'v22-tactical-isometric:tactics';
+export const SUBJECT_FIRST_SPRITE_ENGINE_VERSION = 'v23-subject-first:tactics';
+export const PREVIOUS_TACTICAL_SPRITE_ENGINE_VERSION = 'v22-tactical-isometric:tactics';
 export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni';
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
+export const SPRITE_ENGINE_VERSION = 'v28-party-menu:party';
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
 type ImageGenerator = (prompt: string) => Promise<GeminiImageResult>;
 
+const SHINY_SPRITE_DIRECTION = [
+  'SHINY / ALTERNATE COLORWAY: This is a RARE SHINY variant of the SAME item, not a different subject.',
+  'Change the primary and secondary pigment colors substantially from its ordinary real-world palette.',
+  'Use an unmistakable alternative colorway: luminous violet/cyan/rose/gold accents selected for contrast and collector appeal.',
+  'Keep the characteristic silhouette and recognizable object parts intact. Do not just add glitter or a golden border.',
+  'Draw the changed pigments across the actual subject surfaces; it must look distinctly different at thumbnail size.',
+  'Use a few sharp iridescent pixel highlights only within the subject, with NO external glow or particles.',
+  'Never write SHINY or any words.',
+].join('\n');
+
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
+  if (style === 'party') {
+    return [
+      `ART STYLE ID: ${style}`,
+      styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
+      key.toLowerCase() === 'steam' ? 'SUBJECT: A pale blue curl of water vapor from boiling water.' : '',
+      shiny ? SHINY_SPRITE_DIRECTION : '',
+      variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
+    ].filter(Boolean).join('\n');
+  }
   const pixel = isPixelSpriteStyle(style);
   return [
-    pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
+    style === 'monstermenu' ? `Create one readable handheld roster pixel icon of this exact subject: ${JSON.stringify(key)}.`
+      : pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
+    `SHAPE PRIORITY: ${SPRITE_SHAPE_DIRECTION}`,
     style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nThis art direction replaces all default pixel-art styling. One isolated object centered with generous margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
     `SUBJECT DESIGN: ${spriteSubjectDirection(key)}`,
     `SUBJECT-BASED PALETTE: ${spriteColorDirection(key)}`,
-    pixel ? `DESIGN BRIEF: Keep the subject's authentic silhouette, proportions, functional construction and defining features. For a hybrid, integrate the secondary concept into the primary subject through believable materials, surface finishes, colours and small accents rather than attaching unrelated props. Give each material its own intentional colour placement and texture: stepped metallic reflections, tight square clusters for fabric or organic surfaces, distinct seams, edges, joints and tiny functional details wherever appropriate. Match detail density to the selected style; never sacrifice inventory-icon readability. No gratuitous rainbow glow.` : '',
+    pixel ? 'DESIGN BRIEF: For hybrids, keep the primary subject recognizable and express the secondary concept through material, colour, or small accents. Show edible surfaces for foods and natural contours for living things. Use texture and highlights appropriate to the actual material. Match detail density to the selected style and keep it readable at inventory size.' : '',
     pixel ? `RENDER: One coherent subject in a three-quarter view where appropriate, showing depth and structure. Use a crisp ${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid, enlarged with nearest-neighbour scaling. Draw deliberate square pixel clusters, stepped highlights and shadows, sharp edges and a readable silhouette; no smooth gradients or antialiasing.` : '',
     pixel ? 'OUTPUT: Square transparent PNG, whole subject in frame with clear margins. No backdrop, pedestal, cast shadow, unrelated props or caption. For generators without native alpha, use only uniform #FF00FF chroma for removal; never leave magenta in the final sprite.' : '',
-    shiny
-      ? [
-        'SHINY / ALTERNATE COLORWAY: This is a RARE SHINY variant of the SAME item, not a different subject.',
-        'Change the primary and secondary pigment colors substantially from its ordinary real-world palette.',
-        'Use an unmistakable alternative colorway: luminous violet/cyan/rose/gold accents selected for contrast and collector appeal.',
-        'Keep the characteristic silhouette and recognizable object parts intact. Do not just add glitter or a golden border.',
-        'Draw the changed pigments across the actual subject surfaces; it must look distinctly different at thumbnail size.',
-        'Use a few sharp iridescent pixel highlights only within the subject, with NO external glow or particles.',
-        'Never write SHINY or any words.',
-      ].join('\n')
-      : '',
+    shiny ? SHINY_SPRITE_DIRECTION : '',
     variation
       ? `Generate a fresh standalone depiction, not an edit or reuse of another sprite. Variation token: ${JSON.stringify(variation)}. Preserve this exact named subject while changing pose, orientation, or small details; no previous image is supplied.`
       : '',
@@ -46,7 +59,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
     '',
     'SUBJECT FIDELITY',
     '- First identify the clearest literal visual interpretation of the name, then draw that.',
-    '- The distinctive real-world parts named in SUBJECT DESIGN must be present; no cube, slab or geometric placeholder is allowed unless the actual subject is specifically a cube.',
+    '- Show the distinctive parts named in SUBJECT DESIGN. Keep the real geometry of subjects that are themselves bars, blocks, or tiles.',
     '- A sword must unmistakably be a sword; dirt a mound of dirt; a robot a coherent robot; a gemstone a faceted gemstone; a fossil a fossil; a tablet/device a device.',
     '- For compound or fictional concepts, combine only the strongest recognizable visual cues into one coherent sprite.',
     '- Do not invent a crystal, orb, mascot, slime, or magic blob unless the subject actually calls for one.',
@@ -117,6 +130,11 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
           // Default art is generated once per engine version and then reused from Cloudflare's
           // persistent edge cache. This removes repeat image-model calls without changing art quality.
           const resolved = await cachedWork<GeminiImageResult>('element-sprite-v9', cacheKey, () => generate(buildSpritePrompt(key, '', shiny), client));
+          image = validBase64Image(resolved.value);
+        } else if (variation) {
+          // A new variation token requests new art; retrying the same token is idempotent.
+          // Keep previews separate from canonical sprites, including style and shiny identity.
+          const resolved = await cachedWork<GeminiImageResult>('element-sprite-reroll-v1', pendingKey, () => generate(buildSpritePrompt(key, variation, shiny, style), client), 86400);
           image = validBase64Image(resolved.value);
         } else {
           // Explicit rerolls stay fresh by design. Same simultaneous reroll is still deduplicated.

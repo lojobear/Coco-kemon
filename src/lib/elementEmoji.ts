@@ -5,7 +5,7 @@ import { emojiKey } from './emojiGeometry';
 import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
-import { composeFurniStylePixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
 
 const ELEMENT_SPRITE_CACHE_PREFIX = 'pixelimage-v9-2p5d:';
 const LEGACY_NATIVE_IMAGE_V8_CACHE_PREFIX = 'pixelimage-v8:';
@@ -106,15 +106,16 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
     ? sourceContext.getImageData(0, 0, sourceSize, sourceSize)
     : undefined;
   if (sourcePixels) {
-    removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
+    if (style !== 'party') removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
     removeEdgeConnectedBackground(sourcePixels.data, sourceSize, sourceSize);
-    removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
+    if (style !== 'party') removeMagentaMask(sourcePixels.data, sourceSize, sourceSize);
     assertTransparentSprite(sourcePixels.data, sourceSize, sourceSize);
     sourceContext.putImageData(sourcePixels, 0, 0);
   }
 
-  // Smooth styles keep the full-resolution alpha cutout, without pixel quantization.
-  if (!isPixelSpriteStyle(style)) return source.toDataURL('image/png');
+  // Match the original 2.5D sprite pipeline: an implied pixel grid in the
+  // artwork, followed by a full-resolution cutout without forced resampling.
+  if (style === 'original' || !isPixelSpriteStyle(style)) return source.toDataURL('image/png');
   // Process ONLY freshly generated art; saved/uploads keep their exact bytes.
   // Preserve pixel steps and use alpha-masked nearest-neighbour framing.
   const logicalSize = style === 'classic' ? MINI_CANVAS_SIZE : spriteStyleSize(style);
@@ -129,10 +130,17 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   // guard is a graceful fallback for test shims and older embedded browsers.
   if (typeof pixelContext.getImageData !== 'function' || typeof pixelContext.putImageData !== 'function'
       || typeof ImageData === 'undefined') return pixels.toDataURL('image/png');
-  if (style === 'furni' && sourcePixels) {
+  if (style === 'party' && sourcePixels) {
+    const composed = composePartyMenuPixels(sourcePixels.data, sourceSize, sourceSize);
+    assertTransparentSprite(composed, logicalSize, logicalSize);
+    pixelContext.putImageData(new ImageData(composed, logicalSize, logicalSize), 0, 0);
+    return pixels.toDataURL('image/png');
+  }
+  if ((style === 'furni' || style === 'monstermenu') && sourcePixels) {
     // Fit the keyed source directly to the final canvas so small parts survive one resample.
     // Clean specks at the output scale, where the cleanup thresholds are defined.
-    const composed = composeFurniStylePixels(sourcePixels.data, sourceSize, sourceSize);
+    const compose = style === 'monstermenu' ? composeMonsterMenuPixels : composeFurniStylePixels;
+    const composed = compose(sourcePixels.data, sourceSize, sourceSize);
     removeMagentaMask(composed, logicalSize, logicalSize);
     tidyGeneratedSpritePixels(composed, logicalSize, logicalSize);
     removeMagentaMask(composed, logicalSize, logicalSize);

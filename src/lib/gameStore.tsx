@@ -308,6 +308,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     // pair resolver, canonical recipes and caching as the Craft board.
     // Specialized Foundry processes continue through the synthesis route.
     const isSharedMix = selectedProcess.id === 'MIX' && Boolean(slotB);
+    const procedure = isSharedMix ? undefined : { id: selectedProcess.id, name: selectedProcess.name, unary: !slotB };
     const synthesisRequest: Promise<{ data: SynthesisResult; pair?: InfiniteCraftPairResponse }> | null = existingMatch
       ? null
       : isSharedMix && slotB
@@ -384,7 +385,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const record = applySharedPairDiscovery(readCraftElements(), {
           result: existingMatch.displayName, emoji: '✨', isNew: false,
           explanation: existingMatch.discoveryExplanation, connection: existingMatch.category,
-        }, slotA.displayName, slotB?.displayName || selectedProcess.name, rolls);
+        }, slotA.displayName, slotB?.displayName || selectedProcess.name, rolls, Date.now(), procedure);
         saveCraftElements(record.elements);
         publish({
           material: existingMatch,
@@ -438,7 +439,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const creatureRolls = rollSharedPair(creaturePair.result, slotA.displayName, slotB?.displayName || selectedProcess.name);
         const creatureRecord = applySharedPairDiscovery(
           readCraftElements(), creaturePair, slotA.displayName,
-          slotB?.displayName || selectedProcess.name, creatureRolls,
+          slotB?.displayName || selectedProcess.name, creatureRolls, Date.now(), procedure,
         );
         saveCraftElements(creatureRecord.elements);
         if (creatureRecord.isNew) enqueueArtwork(newOddkin.speciesName, false);
@@ -506,7 +507,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const sharedRolls = rollSharedPair(resultPair.result, slotA.displayName, slotB?.displayName || selectedProcess.name);
         const sharedRecord = applySharedPairDiscovery(
           readCraftElements(), resultPair, slotA.displayName,
-          slotB?.displayName || selectedProcess.name, sharedRolls,
+          slotB?.displayName || selectedProcess.name, sharedRolls, Date.now(), procedure,
         );
         const firstAcrossCollection = sharedRecord.isNew;
         const variant = discovery.isNew ? rollMaterialVariant(discovery.material.rarity) : discovery.material.variant;

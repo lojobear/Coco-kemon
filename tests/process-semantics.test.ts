@@ -10,7 +10,7 @@ import { callGeminiStructured } from '../server/gemini';
 
 const action = ALL_PROCESSES.find(p => p.id === 'FREEZE')!;
 const prompt = 'You are the synthesis engine for ODDKIN FOUNDRY\n' + processContract(action, ['Milk', 'Chocolate']);
-const response = () => ({status:'new_material', material:{displayName:'Chocolate Ice Cream'}, recipeCheck:{processId:'FREEZE',contributions:[{input:'Milk', contribution:'The creamy base.'},{input:'Chocolate',contribution:'The chocolate flavor.'}],processEffect:'Freezing sets the flavored milk into a frozen dessert.'}});
+const response = () => ({status:'new_material', material:conceptMaterial({result:'Chocolate Ice Cream',emoji:'🍨',explanation:'Freezing the flavored milk makes a frozen dessert.'}), recipeCheck:{processId:'FREEZE',contributions:[{input:'Milk', contribution:'The creamy base.'},{input:'Chocolate',contribution:'The chocolate flavor.'}],processEffect:'Freezing sets the flavored milk into a frozen dessert.'}});
 
 test('all 500 actions carry their own authoritative meaning and contribution contract', () => {
   for (const action of ALL_PROCESSES) {
@@ -32,10 +32,26 @@ test('process acceptance rejects a missing parent, wrong action, unchanged paren
     (r:any)=>r.recipeCheck.contributions[1].contribution='',
     (r:any)=>r.material.displayName='Milk',
     (r:any)=>r.status='unexpected',
+    (r:any)=>r.recipeCheck.contributions[0].contribution='Ｍｉｌｋ',
+    (r:any)=>r.material.displayName='  Ｍｉｌｋ  ',
+    (r:any)=>r.material.displayName='Extra Thick Chocolate Ice Cream',
+    (r:any)=>delete r.material.spriteDescriptor,
+    (r:any)=>r.oddkin={speciesName:'Unexpected'},
+    (r:any)=>{r.status='life_emergence';r.oddkin={speciesName:'Unexpected'};delete r.material;},
+    (r:any)=>{r.status='no_reaction';r.explanation='No change';},
   ]) { const r=response();mutate(r);assert.equal(acceptProcessResponse(JSON.stringify(r),prompt),null); }
   assert.equal(acceptProcessResponse('{',prompt),null);
   assert.ok(acceptProcessResponse(JSON.stringify({status:'no_reaction',explanation:'Cooling does not create a new connection here.'}),prompt));
   assert.equal(acceptProcessResponse(JSON.stringify({status:'no_reaction',explanation:''}),prompt),null);
+});
+
+test('a result from an incompatible action on the same ingredients is rejected', () => {
+  const contrast = 'You are the synthesis engine for ODDKIN FOUNDRY\n' + processContract(action,
+    ['Milk', 'Chocolate'], { contrasts: [{ action: 'HEAT', result: 'Hot Chocolate' }] });
+  const heated = response();
+  heated.material.displayName = ' Hot  Chocolate ';
+  assert.equal(acceptProcessResponse(JSON.stringify(heated), contrast), null);
+  assert.ok(acceptProcessResponse(JSON.stringify(response()), contrast));
 });
 
 test('recipe matching preserves input multiplicity, exact arity and process identity', () => {
@@ -55,8 +71,14 @@ test('synthesis serves process contrasts offline, with both parents and the sele
   const server=app.listen(0,'127.0.0.1');await once(server,'listening');
   const base=`http://127.0.0.1:${(server.address() as any).port}`;
   try {
+    const single = await fetch(base+'/api/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inputMaterialA:conceptMaterial({result:'Water',emoji:'💧'}),process:{id:'MIX'}})});
+    assert.equal(single.status,400);
     for (const recipe of PROCESS_RECIPES) {
-      const parents=recipe.inputs.map(result=>conceptMaterial({result,emoji:'✨'}));
+      const parents=recipe.inputs.map((result,index)=>{
+        const material=conceptMaterial({result,emoji:'✨'});
+        material.lineage.generation=index+2;
+        return material;
+      });
       for (const inputs of parents.length===2 ? [parents,[...parents].reverse()] : [parents]) {
         const res=await fetch(base+'/api/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inputMaterialA:inputs[0],inputMaterialB:inputs[1],process:{id:recipe.processId}})});
         assert.equal(res.status,200,JSON.stringify(recipe));
@@ -65,6 +87,7 @@ test('synthesis serves process contrasts offline, with both parents and the sele
         assert.ok(validMaterial(data.material),recipe.result);
         assert.equal(data.material.lineage.processId,recipe.processId);
         assert.deepEqual(data.material.lineage.parentIds,inputs.map(p=>p.id));
+        assert.equal(data.material.lineage.generation,Math.max(...inputs.map(p=>p.lineage.generation))+1);
       }
     }
   } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
@@ -78,7 +101,7 @@ test('Gemini rejects a weak process response and uses the existing fallback with
     const raw=await callGeminiStructured(prompt,undefined,.4,{models:{generateContent:async(args:any)=>{
       if(String(args.contents).startsWith('You are the concept-search stage')) return {text:'{}'};
       finalCalls++;
-      return {text:JSON.stringify(finalCalls===1?{status:'new_material',material:{displayName:'Hot Chocolate'}}:response())};
+      return {text:JSON.stringify(finalCalls===1?{...response(),material:{displayName:'Chocolate Ice Cream'}}:response())};
     }}} as any);
     assert.equal(finalCalls,2);
     assert.equal(JSON.parse(raw).material.displayName,'Chocolate Ice Cream');

@@ -4,9 +4,7 @@ import { conceptDNAFor, normalizeDiscoveryCandidates } from './discovery.js';
 import { getWorkersAiBinding } from './workersAi.js';
 import { generateRunwareSprite } from './runware.js';
 import { generateRunwaySprite, RunwayPendingError } from './runway.js';
-import { readPromptArtStyle, styleDirection } from '../src/lib/spriteArtStyles.js';
-import { BOOP_SPRITE_STYLE_COMPACT } from './spriteStyle.js';
-import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS, FLUX1_SCHNELL_8STEP_NEURONS } from './imageSpendingGuard.js';
+import { ImageBudgetExceeded, safeImageSpendingEnabled, reserveFreeImageNeurons, FLUX2_KLEIN_512_NEURONS } from './imageSpendingGuard.js';
 
 export class ApiFailure extends Error {
   status: number;
@@ -206,7 +204,7 @@ function compactFoundryContext(prompt: string): string {
   const process = prompt.match(/APPLIED PROCESS:[^\n]*/)?.[0] || '';
   const depth = prompt.match(/CURRENT RECIPE DEPTH:[^\n]*/)?.[0] || '';
   const existing = prompt.match(/EXISTING DISCOVERED MATERIALS:[^\n]*/)?.[0] || '';
-  const contract = prompt.match(/PROCESS CONTRACT DATA:[\s\S]*?(?=\nCURRENT RECIPE DEPTH:|$)/)?.[0] || '';
+  const contract = prompt.match(/^PROCESS CONTRACT DATA:[\s\S]*?^END PROCESS CONTRACT/m)?.[0] || '';
   return [inputA, inputB, process, contract, depth, existing].filter(Boolean).join('\n');
 }
 
@@ -237,14 +235,15 @@ async function searchFoundryIdeas(
     const raw = response.text?.trim();
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const ideas = Array.isArray(parsed?.candidates) ? parsed.candidates.filter(isValidFoundryIdea) : [];
+    const ideas: FoundryIdea[] = Array.isArray(parsed?.candidates)
+      ? parsed.candidates.filter(isValidFoundryIdea).filter((idea: FoundryIdea) => idea.inputFit >= 4 && idea.processFit >= 4)
+      : [];
     if (!ideas.length) return null;
     ideas.sort((a: FoundryIdea, b: FoundryIdea) =>
       scoreFoundryIdea(b, existingNames, overusedRoots) - scoreFoundryIdea(a, existingNames, overusedRoots)
     );
     const winner = ideas[0];
-    if (!winner || winner.inputFit < 4 || winner.processFit < 4) return null;
-    return winner;
+    return winner ?? null;
   } catch (error) {
     const terminal = terminalGeminiFailure(error);
     if (terminal) throw terminal;
@@ -260,7 +259,7 @@ function enhanceFoundryPrompt(prompt: string, selectedIdea?: FoundryIdea | null)
   const recentNames = existingNames.slice(-15).join(', ') || 'none';
   const suppressed = overusedRoots.length ? overusedRoots.join(', ') : 'none detected';
   const selected = selectedIdea
-    ? `\nTHOUGHTFUL CONCEPT SEARCH RESULT (binding unless it conflicts with a hard physical/property constraint):\n- Result concept: ${selectedIdea.name}\n- Natural domain: ${selectedIdea.domain}\n- Why it works: ${selectedIdea.explanation}\n- Candidate scores: input fit ${selectedIdea.inputFit}/5, process fit ${selectedIdea.processFit}/5, recognizability ${selectedIdea.recognizability}/5, novelty ${selectedIdea.novelty}/5, future-chain potential ${selectedIdea.chainPotential}/5.\nBuild the final material/object around this concept. Preserve the selected name unless a tiny grammatical normalization is needed.`
+    ? `\nSUGGESTED CONCEPT (use only if it passes every process and ingredient rule):\n- Result concept: ${selectedIdea.name}\n- Natural domain: ${selectedIdea.domain}\n- Why it works: ${selectedIdea.explanation}\n- Candidate scores: input fit ${selectedIdea.inputFit}/5, process fit ${selectedIdea.processFit}/5, recognizability ${selectedIdea.recognizability}/5, novelty ${selectedIdea.novelty}/5, future-chain potential ${selectedIdea.chainPotential}/5.\nCheck the candidate against the process contract before building the final result. If it fails, choose a better transformation or return no_reaction.`
     : `\nThe fast concept-search stage was unavailable. Before answering, compare several genuinely different candidate outcomes internally and choose the one with the best combination of input fit, process fit, recognizability, novelty, and future-chain potential. Return only the final JSON, not the candidate comparison.`;
 
   return `${prompt}${selected}\n\nFOUNDRY GENERATION PRINCIPLES:\n- This is an effectively unbounded semantic crafting graph, not a finite recipe list. Do not force results into a fixed taxonomy. Any concrete or culturally recognizable noun can become a collectible if the recipe earns it.\n- NEVER choose a domain first and then force the ingredients into it. Start with what the two inputs mean and what the process actually does; the result's domain should emerge from that causal relationship.\n- Exact recipes should remain reproducible, but unexplored recipes and deeper descendants must be free to create genuinely new semantic branches.\n- The output does not need to be a raw substance. It can be an object, artifact, food, gadget, toy, tool, vehicle, wearable, place-like collectible, cultural reference, fantasy item, fictional object/character, natural object, scientific concept, joke, or something outside those examples.\n- Pop culture is explicitly welcome when both ingredients and the process make the reference understandable. Do not insert a celebrity, franchise, meme, character, brand, or title merely because it is recognizable.\n- Prefer the simplest specific name a player would naturally use. Choose “Flashlight” over “Electro-Lumen Alloy” when flashlight is what the recipe actually implies.\n- Reject pseudo-scientific filler, generic adjective+noun mashups, and repeated naming families. Recent names: ${recentNames}. Overused roots to suppress: ${suppressed}.\n- If a recent result already occupies the same semantic idea, either reuse that canonical idea only when truly identical or choose a meaningfully different branch—not a synonym with a new prefix.\n- Depth represents accumulated lineage, not automatic weirdness. Deep recipes can still produce ordinary recognizable things; strange results need a strange causal chain.\n- Keep the result highly recombinable. A good discovery should suggest many future pairings instead of being a dead-end flavor phrase.\n- For non-living discoveries, category may be any concise useful classification (for example Artifact, Food, Technology, Tool, Toy, Vehicle, Wearable, Cultural, Natural, Fantasy, Composite, Mineral, Elemental, Organic, Metallic, Energy, Biological, or something more fitting). State and boolean properties must still match what the result physically represents.\n- The player's reaction target is usually “oh, of course” and sometimes “that's clever,” not “the AI made up another sci-fi material.”`;
@@ -379,6 +378,7 @@ async function normalizeWorkersImagePayload(payload: any): Promise<{ data: strin
 
   if (typeof Response !== 'undefined' && payload instanceof Response) {
     const mimeType = payload.headers.get('content-type')?.split(';')[0] || 'image/png';
+    if (mimeType === 'application/json') return normalizeWorkersImagePayload(await payload.json());
     return { data: bytesToBase64(new Uint8Array(await payload.arrayBuffer())), mimeType };
   }
 
@@ -392,36 +392,7 @@ async function normalizeWorkersImagePayload(payload: any): Promise<{ data: strin
   return null;
 }
 
-/**
- * The premium sprite brief is too long for FLUX.1 Schnell's 2048-character limit.
- * Only Schnell receives this compact fallback; FLUX.2 and Gemini keep full detail.
- */
-export function compactSchnellImagePrompt(prompt: string): string {
-  const artStyle = readPromptArtStyle(prompt);
-  const firstLine = prompt.split('\n', 1)[0]?.trim() || '';
-  const subject = (firstLine.startsWith('Create a highly detailed 2.5D pixel sprite of this exact subject:') || firstLine.startsWith('Create one premium pixel-art inventory sprite for this exact subject:') || firstLine.startsWith('Create one premium inventory sprite for this exact subject:'))
-    ? firstLine.slice(0, 400)
-    : `Create one pixel-art inventory sprite of: ${JSON.stringify(prompt.slice(0, 180))}.`;
-  const rerollToken = prompt.match(/Variation token: ([^\n]+)\./)?.[1]?.slice(0, 100);
-  const isShiny = /SHINY \/ ALTERNATE COLORWAY/.test(prompt);
-  const paletteLine = prompt.match(/^SUBJECT-BASED PALETTE:\s*(.+)$/m)?.[1]?.slice(0, 350);
-  const subjectDesign = prompt.match(/^SUBJECT DESIGN:\s*(.+)$/m)?.[1]?.slice(0, 620);
-
-  const concise = [
-    subject,
-    artStyle !== 'classic' ? `ART DIRECTION: ${styleDirection(artStyle)}. One isolated object centered with generous margins on solid #FF00FF magenta background; no floor, text, scene, frame or cast shadow.` : '',
-    prompt.includes('DESIGN BRIEF:') ? 'Preserve authentic shape and functional anatomy; integrate hybrid cues through materials and accents, not unrelated props. Three-quarter view where appropriate; stepped reflections, square texture clusters, crisp edges, nearest-neighbour pixels, readable at inventory size. Square transparent PNG, entire subject in frame; no pedestal or caption.' : '',
-    subjectDesign ? `RECOGNIZABLE SUBJECT, NOT GEOMETRIC PLACEHOLDER: ${subjectDesign}` : '',
-    paletteLine ? `Distinct subject material colours: ${paletteLine}` : '',
-    rerollToken ? `Reroll variant ${rerollToken}: change angle, pose or silhouette; preserve subject identity.` : '',
-    isShiny ? 'SHINY: change the actual surface pigments to a clearly different colourway while preserving object shape, bold stepped outlines and the identical item silhouette, not merely adding glitter.' : '',
-    artStyle === 'classic' ? BOOP_SPRITE_STYLE_COMPACT : '',
-  ].filter(Boolean).join('\n');
-  return concise.slice(0, 2048);
-}
-
-// Once Cloudflare's free neuron allowance is depleted, both FLUX models share
-// that exhausted pool. Avoid hammering them on every requested sprite.
+// Avoid sending image requests while the Workers AI daily quota is exhausted.
 let workersImageQuotaBackoffUntil = 0;
 
 /** Workers AI free neurons refresh at 00:00 UTC, not every five minutes. */
@@ -429,90 +400,45 @@ export function nextWorkersAiResetUtc(now = Date.now()): number {
   const date = new Date(now);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
 }
-async function generateWorkersAiImage(prompt: string, scope?: 'bloop'): Promise<GeminiImageResult | null> {
+async function generateWorkersAiImage(prompt: string): Promise<GeminiImageResult | null> {
   const ai = getWorkersAiBinding();
   if (!ai?.run || Date.now() < workersImageQuotaBackoffUntil) return null;
 
-  const models = [
-    '@cf/black-forest-labs/flux-2-klein-4b',
-    '@cf/black-forest-labs/flux-1-schnell',
-  ];
+  const model = '@cf/black-forest-labs/flux-2-klein-4b';
+  const fields = { prompt, width: '512', height: '512', guidance: '4.5' };
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  const serialized = new Response(form);
+  await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
 
-  let last: unknown;
-  for (const model of models) {
-    try {
-      let response: any;
-      if (model.includes('flux-2-klein-4b')) {
-        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
-        const form = new FormData();
-        form.append('prompt', prompt);
-        // Text-only art direction: sending the complete soft-serve reference
-        // as input_image_0 made unrelated items inherit parts of that subject.
-        // Each generation and reroll is independent of previous artwork.
-        form.append('width', '512');
-        form.append('height', '512');
-        form.append('guidance', '4.5');
-        const serialized = new Response(form);
-        response = await ai.run(model, {
-          multipart: {
-            body: serialized.body,
-            contentType: serialized.headers.get('content-type'),
-          },
-        });
-      } else {
-        if (scope === 'bloop') await reserveFreeImageNeurons(FLUX1_SCHNELL_8STEP_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX1_SCHNELL_8STEP_NEURONS);
-        response = await ai.run(model, { prompt: compactSchnellImagePrompt(prompt), steps: 8 });
-      }
-
-      const normalized = await normalizeWorkersImagePayload(response);
-      if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) {
-        console.info(`Sprite image generated with ${model}.`);
-        return { ...normalized, model };
-      }
-      throw new Error('Workers AI returned no usable image payload.');
-    } catch (error) {
-      if (error instanceof ImageBudgetExceeded) throw error;
-      last = error;
-      const message = error instanceof Error ? error.message : String(error);
-      if (/(?:3036|4006).*(?:daily|allocation|neuron)|used up your daily free allocation/i.test(message)) {
-        workersImageQuotaBackoffUntil = nextWorkersAiResetUtc() + 3_000;
-        console.warn('Cloudflare daily image allocation exhausted; pausing Workers AI until 00:00 UTC reset and trying independent fallbacks.');
-        break;
-      }
-      if (readPromptArtStyle(prompt) === 'classic' && model.includes('flux-2-klein-4b') && /3030|flagged/i.test(message)) {
-        // A long decorative prompt may trip the image safety filter. Retry with a
-        // compact, neutral inventory-art prompt; never attempt to bypass a filter
-        // on a genuinely disallowed subject.
-        const subject = prompt.match(/exact subject:\s*([^\n]+)/i)?.[1]?.slice(0, 120);
-        if (subject && !/violence|weapon|sexual|nude|gore/i.test(subject)) {
-          try {
-            const form = new FormData();
-            form.append('prompt', `An original small isometric virtual-hotel furni pixel-art inventory sprite of ${subject}; one recognizable 2:1 angled object centered in 112x112 canvas, fills 55-70% of canvas with transparent margins, up to 48 crisp clustered subject-specific colours, tidy 1-2px local-colour outlines, one or two tiny recognizable details and precise stepped highlights and shadows, no thick black sticker outline, uniform #FF00FF magenta background for transparency, no floor, text or scene.`);
-            form.append('width', '512');
-            form.append('height', '512');
-            const serialized = new Response(form);
-            if (scope === 'bloop') await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS, Date.now(), 'bloop');
-        else await reserveFreeImageNeurons(FLUX2_KLEIN_512_NEURONS);
-            const retry = await ai.run(model, { multipart: { body: serialized.body, contentType: serialized.headers.get('content-type') } });
-            const normalized = await normalizeWorkersImagePayload(retry);
-            if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) return { ...normalized, model };
-          } catch (retryError) {
-            if (retryError instanceof ImageBudgetExceeded) throw retryError;
-            console.warn(`Simplified FLUX image retry failed: ${String(retryError).slice(0, 180)}`);
-          }
-        }
-      }
-      console.warn(`Workers AI image model ${model} failed: ${message}. Trying fallback...`);
+  try {
+    const response = await ai.run(model, {
+      multipart: { body: serialized.body, contentType: serialized.headers.get('content-type') },
+    });
+    const normalized = await normalizeWorkersImagePayload(response);
+    if (normalized?.data && normalized.data.length >= 100 && normalized.data.length <= 16_000_000) {
+      console.info(`Sprite image generated with ${model}.`);
+      return { ...normalized, model };
     }
+    throw new Error('Workers AI returned no usable image payload.');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/(?:3036|4006).*(?:daily|allocation|neuron)|used up your daily free allocation/i.test(message)) {
+      workersImageQuotaBackoffUntil = nextWorkersAiResetUtc() + 3_000;
+      throw new ImageBudgetExceeded();
+    }
+    if ((error as { status?: number } | null)?.status === 429 || /429|rate.limit|limit exceeded/i.test(message)) {
+      throw new ApiFailure(429, 'The image provider reached a request limit. Try again later.');
+    }
+    console.warn(`Workers AI image model ${model} failed: ${message.slice(0, 180)}`);
+    if (/\b3030\b|your output has been flagged/i.test(message)) {
+      throw new ApiFailure(422, 'The image provider blocked this sprite. You can preview a different art style in Sprites.');
+    }
+    if (safeImageSpendingEnabled()) {
+      throw new ApiFailure(503, 'Sprite generation is temporarily unavailable. Your discovery is saved.');
+    }
+    return null;
   }
-
-  // Crucially, do not strand every sprite when Workers AI changes response shape or a model is
-  // temporarily unavailable. Returning null lets generateGeminiImage use the configured Gemini
-  // image model as the secondary provider.
-  console.warn('Workers AI image generation unavailable; trying original Gemini fallback.', last instanceof Error ? last.name : 'unknown');
-  return null;
 }
 
 /**
@@ -520,14 +446,6 @@ async function generateWorkersAiImage(prompt: string, scope?: 'bloop'): Promise<
  * This is intentionally separate from structured JSON generation because image models do
  * not support structured outputs.
  */
-/** Bloop can ONLY use Workers AI and its atomic sub-budget. Never call external paid providers. */
-export async function generateBloopImage(prompt: string): Promise<GeminiImageResult> {
-  if (!safeImageSpendingEnabled()) throw new ImageBudgetExceeded();
-  const image = await generateWorkersAiImage(prompt, 'bloop');
-  if (!image) throw new ImageBudgetExceeded();
-  return image;
-}
-
 export async function generateGeminiImage(
   prompt: string,
   injectedClient?: Pick<GoogleGenAI, 'models'>
