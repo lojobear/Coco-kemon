@@ -81,7 +81,7 @@ export async function cloudflareNeuronUsage(req: Request, res: Response) {
       return res.status(404).json({ error: 'Usage not available.' });
     }
     const account = process.env.BOOP_CF_ANALYTICS_ACCOUNT_ID?.trim();
-    const secret = process.env.BOOP_CF_ANALYTICS_TOKEN?.trim();
+    const secret = process.env.BOOP_CF_ANALYTICS_TOKEN?.trim() || process.env.BOOP_CF_ANALYTICSTOKEN?.trim();
     if (!account || !/^[a-f0-9]{32}$/i.test(account) || !secret) throw new Error('Analytics not configured');
     return res.json(await currentUsage(account, secret));
   } catch {
