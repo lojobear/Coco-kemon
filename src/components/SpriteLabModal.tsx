@@ -13,7 +13,7 @@ import { sound } from '../lib/audio';
 import { ElementSprite, MaterialSprite, isProceduralDefault } from './ElementSprite';
 import { buildSpriteCatalog, type SpriteSourceType } from '../lib/spriteCatalog';
 import { getElementEmoji, retryElementEmoji, upgradeElementEmoji, cleanSavedSpriteMask } from '../lib/elementEmoji';
-import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, queueMissingArtwork, retryPendingArtwork } from '../lib/artworkQueue';
+import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, clearFinishedArtwork, queueMissingArtwork, retryPendingArtwork } from '../lib/artworkQueue';
 import { MissingSpritesList } from './MissingSpritesList';
 import { spriteVariantKey } from '../lib/spriteVariant';
 import { spriteLabInventoryElements } from '../lib/spriteLabInventory';
@@ -252,6 +252,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     try {
       const art = await retryElementEmoji(target.name);
       if (!art) throw new Error('No sprite was returned. Please try again later.');
+      clearFinishedArtwork(target.name);
       setStatus(`${target.name} artwork is ready and saved to your sprite cache.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'The AI image service is unavailable right now.');
@@ -272,7 +273,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
         setStatus(`Queued ${queued} missing ${queued === 1 ? 'sprite' : 'sprites'}. They will appear as generation finishes.`);
       } else {
         setStatus(checked
-          ? 'Checked recent discoveries. Artwork is already saved or pending; use Retry queued art if it is stuck.'
+          ? 'Checked recent discoveries. Artwork is already saved or pending; use Retry missing art if generation failed.'
           : 'No unqueued missing artwork found in recent discoveries.');
       }
     } catch (error) {
@@ -333,7 +334,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
                 <small>{SPRITE_ART_STYLES[artStyle].description} · Uses one image generation request.</small>
                 <button type="button" className="boop-primary" disabled={uploading} onClick={() => void previewStyle(selected)}><Sparkles size={16}/>Preview new style</button>
                 <button type="button" className="boop-secondary" disabled={uploading} onClick={()=>void previewMaskRepair(selected)}>Remove magenta mask (free)</button>
-                {stylePreview?.target.catalogKey === selected.catalogKey && <div style={{display:'grid',gap:8}}><img src={stylePreview.sprite} alt={`${selected.name} in ${SPRITE_ART_STYLES[stylePreview.style].label} style`} style={{width:'100%',height:160,objectFit:'contain'}}/><div className="boop-sprite-actions"><button type="button" className="boop-primary" disabled={uploading} onClick={() => void applyStyle()}>Apply style</button><button type="button" className="boop-secondary" disabled={uploading} onClick={() => {setStylePreview(null);setStatus('Original artwork kept.');}}>Cancel</button></div></div>}
+                {stylePreview?.target.catalogKey === selected.catalogKey && <div style={{display:'grid',gap:8}}><img className="boop-style-preview-sprite" src={stylePreview.sprite} alt={`${selected.name} in ${SPRITE_ART_STYLES[stylePreview.style].label} style`} style={{width:'100%',height:160,objectFit:'contain',imageRendering:isPixelSpriteStyle(stylePreview.style)?'pixelated':'auto'}}/><div className="boop-sprite-actions"><button type="button" className="boop-primary" disabled={uploading} onClick={() => void applyStyle()}>Apply style</button><button type="button" className="boop-secondary" disabled={uploading} onClick={() => {setStylePreview(null);setStatus('Original artwork kept.');}}>Cancel</button></div></div>}
               </div>
               <input ref={uploadRef} type="file" accept="image/png,image/webp,image/jpeg" className="hidden" onChange={event => void uploadCustom(event.target.files?.[0])} />
               <div className="boop-artwork-settings"><div><span>Sprite quality</span><strong>High</strong></div><div><span>Upload formats</span><strong>PNG · WebP · JPG</strong></div><div><span>Collection storage</span><strong>Saved automatically</strong></div></div>
@@ -352,8 +353,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
                 Repair missing sprites
               </button>
               {artworkStatus.pending > 0 && <>
-                <span role="status">{artworkStatus.pending} queued{artworkStatus.blocked ? ' · retry scheduled' : artworkStatus.running ? ' · generating' : ''}</span>
-                <button type="button" disabled={uploading || artworkStatus.running} onClick={retryPendingArtwork}>Retry queued art</button>
+                <span role="status">{artworkStatus.pending} need art{artworkStatus.running ? ' · generating' : ''}</span>
+                <button type="button" disabled={uploading || artworkStatus.running} onClick={retryPendingArtwork}>Retry missing art</button>
               </>}
             </div>
             <MissingSpritesList elements={inventoryElements} onSelect={id => {
@@ -429,7 +430,7 @@ function ZoomedLabSprite({target}:{target:LabDisplayItem}) {
     }
   };
   return <div className="boop-preview-viewport" onLoadCapture={onImageLoaded}>
-    <div className="boop-preview-zoom" style={{transform:`translate(${zoom.x}px,${zoom.y}px) scale(${zoom.scale})`}}>
+    <div className="boop-preview-zoom" style={{transform:`scale(var(--sprite-lab-display-scale, 1)) translate(${zoom.x}px,${zoom.y}px) scale(${zoom.scale})`}}>
       <LabSprite target={target} className="boop-editor-sprite"/>
     </div>
   </div>;

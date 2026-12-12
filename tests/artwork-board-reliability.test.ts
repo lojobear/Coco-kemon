@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseArtworkTasks, ARTWORK_FAILURE_DELAY_MS, ARTWORK_QUEUE_KEY, ARTWORK_RATE_WINDOW_MS, ARTWORK_RATE_MAX_ATTEMPTS, artworkRateLimitDelay, nextArtworkQuotaResetUtc } from '../src/lib/artworkQueue';
+import { parseArtworkTasks, ARTWORK_QUEUE_KEY, ARTWORK_RATE_WINDOW_MS, ARTWORK_RATE_MAX_ATTEMPTS, artworkRateLimitDelay } from '../src/lib/artworkQueue';
 import { beginBoardHistory,recordBoardHistory,undoBoard,redoBoard,clampBoardZoom } from '../src/lib/boardHistory';
 
-test('artwork retries survive reload without duplicates or unsafe provider data',()=>{
+test('missing artwork stays visible after reload without rescheduling any jobs',()=>{
   const raw=[
     {name:'Glacier Quill',shiny:false,attempts:1,nextAttemptAt:200,lastError:'offline'},
     {name:'glacier quill',shiny:false,attempts:99,nextAttemptAt:0},
@@ -15,7 +15,7 @@ test('artwork retries survive reload without duplicates or unsafe provider data'
   assert.equal(tasks.length,2);
   assert.equal(tasks[0].name,'Glacier Quill');
   assert.equal(tasks[1].shiny,true);
-  assert.equal(ARTWORK_FAILURE_DELAY_MS,30*60_000);
+  assert.equal(tasks[0].scheduled,undefined);
   assert.equal(ARTWORK_QUEUE_KEY,'boop-artwork-pending-v1');
 });
 
@@ -43,7 +43,7 @@ test('craft board uses artwork queue, zoom-safe pointer geometry and accessible 
   assert.match(src,/enqueueArtwork\(cleanName, false\)/);
   assert.match(src,/enqueueArtwork\(cleanName, true\)/);
   const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
-  assert.match(app,/startArtworkQueue\(\)/);
+  assert.doesNotMatch(app,/startArtworkQueue\(\)/);
   assert.doesNotMatch(src,/startArtworkQueue\(\)/);
   assert.match(src,/Undo last board action/);
   assert.match(src,/Redo board action/);
@@ -55,7 +55,7 @@ test('craft board uses artwork queue, zoom-safe pointer geometry and accessible 
   assert.doesNotMatch(src,/AI artwork pending: \{spriteIssue\.name\}/);
 });
 
-test('artwork generation automatically resumes after rate-window instead of stopping per session', () => {
+test('new artwork requests retain the rolling rate limit', () => {
   const now = 1_000_000;
   assert.equal(ARTWORK_RATE_WINDOW_MS, 5 * 60_000);
   assert.equal(ARTWORK_RATE_MAX_ATTEMPTS, 6);
@@ -64,23 +64,61 @@ test('artwork generation automatically resumes after rate-window instead of stop
   assert.equal(artworkRateLimitDelay(6, now, now + ARTWORK_RATE_WINDOW_MS), 0);
   const queue = readFileSync(new URL('../src/lib/artworkQueue.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(queue, /MAX_SESSION_ATTEMPTS/);
-  assert.match(queue, /list\.unshift\(\{name:trimmed/);
-  assert.match(queue, /rateLimitDelay\(\)>0/);
+  assert.match(queue, /list\.unshift\(entry\)/);
+  assert.match(queue, /const delay = rateLimitDelay\(\)/);
 });
 
 test('Sprite Lab can repair previously missed discoveries and rare bonus crafts get artwork', () => {
   const lab=readFileSync(new URL('../src/components/SpriteLabModal.tsx',import.meta.url),'utf8');
   assert.match(lab,/queueMissingArtwork\(inventoryElements, 5\)/);
   assert.match(lab,/Repair missing sprites/);
-  assert.match(lab,/Retry queued art/);
+  assert.match(lab,/Retry missing art/);
   const craft=readFileSync(new URL('../src/components/InfiniteCraftView.tsx',import.meta.url),'utf8');
   assert.match(craft,/enqueueArtwork\(recorded\.bonus\.name, false\)/);
 });
 
-test('quota-exhausted sprite jobs wait for the real Cloudflare UTC reset', () => {
-  assert.equal(nextArtworkQuotaResetUtc(Date.UTC(2026, 9, 25, 22, 30)), Date.UTC(2026, 9, 26));
-  assert.equal(nextArtworkQuotaResetUtc(Date.UTC(2026, 11, 31, 23, 59)), Date.UTC(2027, 0, 1));
-  const queue=readFileSync(new URL('../src/lib/artworkQueue.ts',import.meta.url),'utf8');
-  assert.match(queue,/Daily image allowance used up/);
-  assert.match(queue,/nextArtworkQuotaResetUtc\(\)/);
+test('failed sprite requests stay idle until explicitly retried', async t => {
+  const { artworkQueueEntries, artworkQueueStatus, enqueueArtwork, retryArtwork } = await import('../src/lib/artworkQueue');
+  const saved = new Map([[ARTWORK_QUEUE_KEY, JSON.stringify([{ name: 'Old Item', shiny: false, attempts: 3 }])]]);
+  const events = new EventTarget();
+  const requests: string[] = [];
+  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key: string) => saved.get(key), setItem: (key: string, value: string) => saved.set(key, value) },
+  });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: events });
+  t.after(() => {
+    if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, options: RequestInit) => {
+    requests.push(JSON.parse(String(options.body)).name);
+    return Response.json({ error: 'Temporary render failure' }, { status: 502 });
+  });
+  const attempt = (act: () => void) => new Promise<void>(resolve => {
+    const done = () => {
+      if (artworkQueueStatus().running) return;
+      events.removeEventListener('boop-artwork-queue-updated', done);
+      resolve();
+    };
+    events.addEventListener('boop-artwork-queue-updated', done);
+    act();
+  });
+
+  assert.equal(artworkQueueEntries()[0].scheduled, false);
+  await attempt(() => enqueueArtwork('Fresh Item'));
+  assert.deepEqual(requests, ['Fresh Item']);
+  assert.equal(artworkQueueEntries()[0].scheduled, false);
+
+  enqueueArtwork('Fresh Item');
+  events.dispatchEvent(new Event('online'));
+  events.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(requests, ['Fresh Item']);
+
+  await attempt(() => retryArtwork('Fresh Item'));
+  assert.deepEqual(requests, ['Fresh Item', 'Fresh Item']);
 });

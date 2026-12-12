@@ -20,7 +20,9 @@ function OrderCard({order,stock,book,completed,busy,onDeliver}:{
  key?:string;order:BoopOrder;stock:Stock;book:CollectionValueBook;completed:boolean;busy:boolean;onDeliver:(ticket:string,name:string)=>void;
 }){
  const match = (name:string) => stock.get(discoveryIdentity(name));
- const [selected,setSelected]=useState(()=>order.accepts.find(name=>(match(name)?.copies ?? 0)>=order.quantity)??order.accepts[0]);
+ const [chosenDiscovery, setChosenDiscovery] = useState<string>();
+ // Track current inventory until the player explicitly picks a discovery.
+ const selected = chosenDiscovery ?? order.accepts.find(name => (match(name)?.copies ?? 0) >= order.quantity) ?? order.accepts[0];
  const item=match(selected)?.item;
  const copies=match(selected)?.copies ?? 0;
  const ready = copies >= order.quantity;
@@ -30,7 +32,7 @@ function OrderCard({order,stock,book,completed,busy,onDeliver}:{
   <header><span className="boop-order-customer" aria-hidden="true">{order.emoji}</span><div><small>{order.difficulty} · +{order.reputation} reputation</small><h3>{order.customer}</h3></div></header>
   <p>“{order.request}”</p>
   {completed ? <p className="boop-order-complete"><PackageCheck size={18} aria-hidden="true"/> Delivered</p> : <>
-  {order.accepts.length > 1 ? <label>Choose one discovery<select aria-label={`Delivery for ${order.customer}`} value={selected} onChange={event=>setSelected(event.target.value)} disabled={busy}>{order.accepts.map(name=><option key={name} value={name}>{name} · {match(name)?.copies ?? 0} normal copies</option>)}</select></label>
+  {order.accepts.length > 1 ? <label>Choose one discovery<select aria-label={`Delivery for ${order.customer}`} value={selected} onChange={event => setChosenDiscovery(event.target.value)} disabled={busy}>{order.accepts.map(name=><option key={name} value={name}>{name} · {match(name)?.copies ?? 0} normal copies</option>)}</select></label>
     : <p>{copies} / {order.quantity} normal copies available</p>}
   <div className="boop-order-reward">{reward !== null ? `${reward.toLocaleString()} coins` : `Item value + ${order.bonus.toLocaleString()} coins`}<small>Uses {requirement}</small></div>
   <button type="button" className="boop-feature-primary boop-order-deliver" disabled={busy||!ready} onClick={()=>onDeliver(order.ticket,selected)}><PackageCheck size={17}/>{ready ? order.quantity === 1 ? 'Deliver copy' : `Deliver ${order.quantity} copies` : `Craft ${copies < 1 ? requirement : `${order.quantity-copies} more`} to deliver`}</button>

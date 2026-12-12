@@ -122,11 +122,25 @@ export function composeStarterStylePixels(pixels: Uint8ClampedArray, width: numb
   });
 }
 
+export function composePartyMenuPixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const size = spriteStyleSize('party');
+  return composeSpritePixels(pixels, width, height, {
+    size, footprintWidth: 24, footprintHeight: 24, centerX: size / 2, bottom: 28, maxColors: 15,
+  });
+}
+
+export function composeMonsterMenuPixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const size = spriteStyleSize('monstermenu');
+  return composeSpritePixels(pixels, width, height, {
+    size, footprintWidth: 26, footprintHeight: 26, centerX: size / 2, bottom: 29, maxColors: 8,
+  });
+}
+
 export function composeFurniStylePixels(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   const size = spriteStyleSize('furni');
   const footprint = Math.round(size * 0.84);
   return composeSpritePixels(pixels, width, height, {
     size, footprintWidth: footprint, footprintHeight: footprint,
-    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 40,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 64,
   });
 }

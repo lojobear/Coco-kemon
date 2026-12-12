@@ -9,13 +9,6 @@ export const BOOP_SPRITE_ART_STYLE = [
  'One isolated pixel-art object on absolutely uniform #FF00FF magenta chroma background for transparency removal. No floor, scenery, cast shadow, frame, writing or extra subjects.',
  'Rerolls are fresh standalone depictions; never reuse the prior subject or image. Crisp hard-edged pixels only; no photoreal 3D rendering or disconnected fragments.'
 ].join('\n');
-export const BOOP_SPRITE_STYLE_COMPACT = [
- 'BOOP v19 small 2:1 ISOMETRIC FURNI PIXEL ART of the named subject only. Center in 112x112 canvas; item fills 55–70% of canvas with clear transparent margins.',
- 'Clean 1–2px local-colour outlines, charming angled 3/4 view, 20–48 subject-specific flat pixel colours only as needed, 1–2 tiny subject-specific details, crisp single-pixel highlights, separated material edges and compact shadows.',
- 'Not a giant sticker, thick black border, generic cube, baseplate, noisy fragment, blurry gradient or copied previous item.',
- 'Solid #FF00FF magenta background for transparent cutout; no floor, scenery, cast shadow, text or frame.'
-].join('\n');
-
 export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Follow its real outline and proportions on every side. Keep the same natural material across adjoining faces unless the subject actually has a material boundary. Use a subject-defined silhouette with no display base.';
 
 /**

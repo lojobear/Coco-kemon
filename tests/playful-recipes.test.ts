@@ -6,7 +6,6 @@ import { CULTURE_RECIPES } from '../src/lib/cultureRecipes';
 import { TRAIL_RECIPES } from '../src/lib/discoveryTrails';
 import { CANONICAL_INFINITE_CRAFT_RECIPES, STARTER_ELEMENTS, makePairKey, validNewElementName } from '../src/lib/infiniteCraftData';
 import { qualifiedConceptName } from '../src/lib/conceptMeaning';
-import { knownBotRecipe } from '../src/lib/botCollectors';
 import { resolveSharedPair } from '../src/lib/sharedCraftingEngine';
 import { groundedPlayfulnessBonus, lowValueConceptReason } from '../server/discovery';
 test('playful recipe pack is additive, unique and fully reachable from four starters',()=>{
@@ -31,14 +30,13 @@ test('playful recipe pack is additive, unique and fully reachable from four star
   }
   for(const [a,b,result] of PLAYFUL_RECIPE_ENTRIES)assert.ok(owned.has(a.toLowerCase())&&owned.has(b.toLowerCase()),a+' + '+b+' -> '+result);
 });
-test('client, server recipe table and bots agree on curated results without a fetch',async()=>{
+test('client and server recipe table agree on curated results without a fetch',async()=>{
   for(const [first,second,result] of PLAYFUL_RECIPE_ENTRIES){
     const key=makePairKey(first,second);
     const a=await resolveSharedPair(first,second);
     const b=await resolveSharedPair(second,first);
     assert.equal(a.result,result);assert.equal(b.result,result);
     assert.equal(BUILT_IN_PAIR_RECIPES[key].result,result);
-    assert.equal(knownBotRecipe(first,second)?.outcome.result,result);
     assert.equal(a.isNew,false);
   }
   assert.equal((await resolveSharedPair('Water','Fire')).result,'Steam');
