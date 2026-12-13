@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Clock3, ImageOff, Layers3, Search } from 'lucide-react';
 import type { InfiniteElement } from '../lib/infiniteCraftData';
-import { getElementEmoji } from '../lib/elementEmoji';
+import { activeSpriteRequestKeys, getElementEmoji, SPRITE_REQUEST_EVENT } from '../lib/elementEmoji';
 import { meteredNeuronUsage, recoveryBudgetStatus } from '../lib/spriteRecoveryClient';
 import { cloud } from '../lib/cloudSave';
 import type { CloudflareNeuronUsage } from '../lib/neuronUsage';
 import {
-  ARTWORK_QUEUE_EVENT, artworkQueueEntries, retryArtwork,
+  ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, retryArtwork,
   type ArtworkTask,
 } from '../lib/artworkQueue';
 import {
@@ -27,6 +27,8 @@ export function MissingSpritesList({
   const items = useMemo(() => spriteInventoryItems(elements), [elements]);
   const [scanned, setScanned] = useState<ScanStatus>({});
   const [checked, setChecked] = useState(0);
+  const [requestKeys, setRequestKeys] = useState(activeSpriteRequestKeys);
+  const [cooldown, setCooldown] = useState(() => artworkQueueStatus().cooldown);
   const [queue, setQueue] = useState<ArtworkTask[]>(artworkQueueEntries);
   const [view, setView] = useState<View>('needs');
   const [search, setSearch] = useState('');
@@ -90,7 +92,9 @@ export function MissingSpritesList({
       async (name, shiny) => Boolean(await getElementEmoji(name, false, '', false, shiny)),
       (batch, progress) => {
         if (cancelled) return;
-        setScanned(previous => ({ ...previous, ...batch }));
+        setScanned(previous => ({ ...previous, ...Object.fromEntries(
+          Object.entries(batch).filter(([key]) => previous[key] !== true),
+        ) }));
         setChecked(progress);
       },
       () => cancelled,
@@ -99,9 +103,18 @@ export function MissingSpritesList({
   }, [items]);
 
   useEffect(() => {
-    const refresh = () => setQueue(artworkQueueEntries());
+    const refresh = () => {
+      setQueue(artworkQueueEntries());
+      setCooldown(artworkQueueStatus().cooldown);
+    };
     window.addEventListener(ARTWORK_QUEUE_EVENT, refresh);
     return () => window.removeEventListener(ARTWORK_QUEUE_EVENT, refresh);
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => setRequestKeys(activeSpriteRequestKeys());
+    window.addEventListener(SPRITE_REQUEST_EVENT, refresh);
+    return () => window.removeEventListener(SPRITE_REQUEST_EVENT, refresh);
   }, []);
 
   useEffect(() => {
@@ -124,14 +137,14 @@ export function MissingSpritesList({
   const rows = useMemo(() =>
     items.map(item => ({
       item,
-      status: spriteInventoryState(item, scanned[item.key], queue),
-    })), [items, scanned, queue],
+      status: spriteInventoryState(item, scanned[item.key], queue, requestKeys.includes(item.key)),
+    })), [items, scanned, queue, requestKeys],
   );
 
   const totals = useMemo(() => rows.reduce((counts, entry) => {
     counts[entry.status.state]++;
     return counts;
-  }, { ready: 0, queued: 0, retry: 0, missing: 0, checking: 0 } as Record<SpriteInventoryState, number>), [rows]);
+  }, { ready: 0, queued: 0, preparing: 0, generating: 0, retry: 0, missing: 0, checking: 0 } as Record<SpriteInventoryState, number>), [rows]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -149,15 +162,15 @@ export function MissingSpritesList({
       : 'No missing sprites are ready to queue.');
   };
 
-  const unready = totals.queued + totals.retry + totals.missing + totals.checking;
-  const pending = totals.queued;
+  const unready = totals.queued + totals.preparing + totals.generating + totals.retry + totals.missing;
+  const active = totals.preparing + totals.generating;
   const scanTotal = items.filter(item => !item.customArt).length;
 
   return (
     <section className="boop-missing-sprites" aria-label="Missing and ungenerated sprites">
       <div className="boop-missing-heading">
         <div><h2>Missing sprites</h2><p>Craft and Foundry discoveries, including unlocked shiny variants. Preview art doesn't count as a finished AI sprite.</p></div>
-        <span className="boop-missing-total">{unready} need art</span>
+        <span className="boop-missing-total">{unready} need art{totals.checking > 0 ? ' · still checking' : ''}</span>
       </div>
       <p className="boop-recovery-progress" role="status">
         Automatic retries are off.
@@ -169,8 +182,8 @@ export function MissingSpritesList({
           : `Cloudflare metered today (whole account): ${Math.round(meter.used).toLocaleString()} of ${meter.freeAllowance.toLocaleString()} free neurons · Checked ${new Date(meter.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · Resets 00:00 UTC`}
       </p>}
       <div className="boop-missing-stats">
-        <div><strong>{totals.missing + totals.retry}</strong><span>Need generating</span></div>
-        <div><strong>{pending}</strong><span>Queued</span></div>
+        <div><strong>{totals.queued}</strong><span>{cooldown ? 'Queued · cooling down' : 'Queued'}</span></div>
+        <div><strong>{active}</strong><span>{totals.generating ? 'Generating now' : 'Checking or saving'}</span></div>
         <div><strong>{totals.ready}</strong><span>Saved artwork</span></div>
       </div>
       <div className="boop-missing-tools">
@@ -183,7 +196,7 @@ export function MissingSpritesList({
         </div>
       </div>
       <div className="boop-missing-actions">
-        <button type="button" disabled={totals.missing + totals.retry === 0} onClick={queueFive}>Queue 5 missing</button>
+        <button type="button" disabled={totals.missing + totals.retry === 0} onClick={queueFive}>Queue up to 5 missing</button>
         <small>{checked < scanTotal ? `Checking saved sprites… ${checked} / ${scanTotal}` : `${items.length} variants checked against available saved art`}</small>
       </div>
       {notice && <p className="boop-missing-message" role="status">{notice}</p>}
@@ -199,7 +212,7 @@ export function MissingSpritesList({
             </button>
             {status.state === 'missing' || status.state === 'retry'
               ? <button type="button" className="boop-missing-queue" onClick={() => { retryArtwork(item.name, item.shiny); setNotice(`${item.name} added to queue.`); }}>{status.state === 'retry' ? 'Retry' : 'Queue'}</button>
-              : <span className={`boop-missing-state boop-missing-state--${status.state}`}>{status.state === 'ready' ? 'Ready' : status.state === 'checking' ? 'Check' : 'Queued'}</span>}
+              : <span className={`boop-missing-state boop-missing-state--${status.state}`}>{status.state === 'ready' ? 'Ready' : status.state === 'checking' ? 'Checking' : status.state === 'generating' ? 'Generating' : status.state === 'preparing' ? 'Processing' : 'Queued'}</span>}
           </div>
         )}
         {!filtered.length && <div className="boop-missing-empty">{checked < scanTotal ? 'Still checking your saved artwork…' : view === 'needs' ? 'All checked discovery sprites have artwork! 🎉' : 'No matching discoveries.'}</div>}

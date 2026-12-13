@@ -70,9 +70,10 @@ test('new artwork requests retain the rolling rate limit', () => {
 
 test('Sprite Lab can repair previously missed discoveries and rare bonus crafts get artwork', () => {
   const lab=readFileSync(new URL('../src/components/SpriteLabModal.tsx',import.meta.url),'utf8');
-  assert.match(lab,/queueMissingArtwork\(inventoryElements, 5\)/);
-  assert.match(lab,/Repair missing sprites/);
-  assert.match(lab,/Retry missing art/);
+  const missing = readFileSync(new URL('../src/components/MissingSpritesList.tsx', import.meta.url), 'utf8');
+  assert.match(lab, /<MissingSpritesList elements={inventoryElements}/);
+  assert.match(missing, /Queue up to 5 missing/);
+  assert.match(missing, /status.state === 'retry' \? 'Retry' : 'Queue'/);
   const craft=readFileSync(new URL('../src/components/InfiniteCraftView.tsx',import.meta.url),'utf8');
   assert.match(craft,/enqueueArtwork\(recorded\.bonus\.name, false\)/);
 });
@@ -144,4 +145,28 @@ test('failed sprite requests stay idle until explicitly retried', async t => {
   });
   assert.deepEqual(requests.slice(4), ['Rate Limited Item']);
   assert.equal(artworkQueueEntries().find(item => item.name === 'Deferred Item')?.scheduled, false);
+});
+
+test('an in-flight request is visible, but cache-only checks never wait for it', { timeout: 3000 }, async t => {
+  const { activeSpriteRequestKeys, getElementEmoji } = await import('../src/lib/elementEmoji');
+  const { spriteVariantKey } = await import('../src/lib/spriteVariant');
+  let started!: () => void;
+  let finish!: (response: Response) => void;
+  const entered = new Promise<void>(resolve => { started = resolve; });
+  const reply = new Promise<Response>(resolve => { finish = resolve; });
+  t.mock.method(globalThis, 'fetch', () => { started(); return reply; });
+  const name = 'Pending Test Kite';
+  const art = getElementEmoji(name);
+  const failed = assert.rejects(art, /try again/i);
+  try {
+    await entered;
+    assert.deepEqual(activeSpriteRequestKeys(), [spriteVariantKey(name)]);
+    // This Node test has no IndexedDB; the separate cache-only lookup must
+    // settle on its own, not become a second observer of the pending request.
+    assert.equal(await getElementEmoji(name, false, '', false).catch(() => ''), '');
+  } finally {
+    finish(Response.json({ error: 'Please try again.' }, { status: 502 }));
+  }
+  await failed;
+  assert.deepEqual(activeSpriteRequestKeys(), []);
 });
