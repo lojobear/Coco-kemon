@@ -1,5 +1,6 @@
 import { getElementEmoji, retryElementEmoji } from './elementEmoji';
 import { JsonRequestError } from './api';
+import { DEFAULT_SPRITE_ART_STYLE } from './spriteArtStyles';
 import type { InfiniteElement } from './infiniteCraftData';
 
 /**
@@ -168,7 +169,7 @@ async function pumpArtworkQueue(): Promise<void> {
   broadcast();
   try {
     const art = manual ? await retryElementEmoji(entry.name, entry.shiny)
-      : await getElementEmoji(entry.name, false, '', true, entry.shiny);
+      : await getElementEmoji(entry.name, false, '', true, entry.shiny, DEFAULT_SPRITE_ART_STYLE, false, true);
     if (!art) throw new Error('No sprite was generated.');
     clearFinishedArtwork(entry.name, entry.shiny);
   } catch (error) {
