@@ -60,5 +60,5 @@ export function SpriteImage({ src, onError, cleanMask = true, ...props }: React.
       aria-label={`Retry loading ${props.alt || 'sprite'} artwork`}
       onClick={event => { event.stopPropagation(); retryFailed(); }}>Retry</button>}
   </span>;
-  return <img {...props} style={maskPending ? { ...props.style, visibility: 'hidden' } : props.style} src={url} onError={event => { setFailedUrl(url); onError?.(event); }} />;
+  return <img {...props} data-boop-sprite-art style={maskPending ? { ...props.style, visibility: 'hidden' } : props.style} src={url} onError={event => { setFailedUrl(url); onError?.(event); }} />;
 }

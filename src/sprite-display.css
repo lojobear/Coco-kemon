@@ -1,0 +1,19 @@
+/* Grow sprite art, not its slot, tap target, or saved image.
+   Use the individual scale property so existing transform animations still compose. */
+.boop-app {
+  --boop-sprite-display-growth: 1.15;
+}
+
+.boop-app :is(.boop-live-logo-art, .boop-sprite-background) {
+  --boop-sprite-display-growth: 1;
+}
+
+.boop-app img[data-boop-sprite-art] {
+  scale: var(--boop-sprite-display-growth);
+}
+
+/* Lab thumbnails already have a display scale. For nested images the parent
+   provides it; direct images need both factors on the same element. */
+.boop-app .boop-sprite-lab :is(img.boop-picker-sprite, img.boop-style-preview-sprite) {
+  scale: calc(var(--sprite-lab-display-scale) * var(--boop-sprite-display-growth));
+}
