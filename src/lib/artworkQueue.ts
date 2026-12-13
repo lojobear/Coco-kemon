@@ -13,6 +13,7 @@ export interface ArtworkTask {
   name: string;
   shiny: boolean;
   scheduled?: boolean;
+  active?: boolean;
   lastError?: string;
 }
 let tasks: ArtworkTask[] | null = null;
@@ -65,16 +66,18 @@ function readTasks() {
 function broadcast() {
   try {
     localStorage.setItem(ARTWORK_QUEUE_KEY, JSON.stringify(readTasks().slice(0, 400)));
-    window.dispatchEvent(new Event(ARTWORK_QUEUE_EVENT));
   } catch { /* Browsing remains playable even if local storage is full. */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(ARTWORK_QUEUE_EVENT));
 }
 /** Read-only view for the Missing Sprites screen. Never silently queue art while browsing. */
 export function artworkQueueEntries(): ArtworkTask[] {
-  return readTasks().map(entry => ({ ...entry, scheduled: active === entry || scheduled.has(entry) }));
+  return readTasks().map(entry => ({ ...entry, scheduled: active === entry || scheduled.has(entry), active: active === entry }));
 }
 
 export function artworkQueueStatus() {
-  return { pending: readTasks().length, running: Boolean(active || scheduled.size) };
+  const delay = !active && scheduled.size
+    ? artworkRateLimitDelay(attemptsThisWindow, windowStartedAt, Date.now()) : 0;
+  return { running: Boolean(active || scheduled.size), cooldown: delay > 0 };
 }
 
 function requestArtwork(name: string, shiny: boolean, manual: boolean) {
@@ -118,8 +121,8 @@ export async function queueMissingArtwork(elements: readonly InfiniteElement[], 
   let queued = 0;
   for (const element of elements) {
     if (checked >= 140 || queued >= wanted) break;
-    if (!element?.name?.trim() || element.customSpriteUrl) continue;
-    const variants = [false, ...(element.unlockedShiny || element.isShiny ? [true] : [])];
+    if (!element?.name?.trim()) continue;
+    const variants = [...(element.customSpriteUrl ? [] : [false]), ...(element.unlockedShiny || element.isShiny ? [true] : [])];
     for (const shiny of variants) {
       if (checked >= 140 || queued >= wanted) break;
       if (readTasks().some(t=>t.shiny===shiny && t.name.toLowerCase()===element.name.toLowerCase())) continue;
@@ -147,10 +150,13 @@ async function pumpArtworkQueue(): Promise<void> {
   if (active || !scheduled.size || typeof window === 'undefined') return;
   const delay = rateLimitDelay();
   if (delay > 0) {
-    timer ??= setTimeout(() => {
-      timer = undefined;
-      void pumpArtworkQueue();
-    }, delay);
+    if (!timer) {
+      timer = setTimeout(() => {
+        timer = undefined;
+        void pumpArtworkQueue();
+      }, delay);
+      broadcast();
+    }
     return;
   }
   const next = scheduled.entries().next();
@@ -178,12 +184,4 @@ async function pumpArtworkQueue(): Promise<void> {
     broadcast();
     void pumpArtworkQueue();
   }
-}
-
-export function retryPendingArtwork(): void {
-  for (const entry of readTasks()) {
-    if (entry !== active && !scheduled.has(entry)) scheduled.set(entry, true);
-  }
-  broadcast();
-  void pumpArtworkQueue();
 }

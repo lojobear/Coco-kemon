@@ -13,7 +13,7 @@ import { sound } from '../lib/audio';
 import { ElementSprite, MaterialSprite, isProceduralDefault } from './ElementSprite';
 import { buildSpriteCatalog, type SpriteSourceType } from '../lib/spriteCatalog';
 import { getElementEmoji, retryElementEmoji, upgradeElementEmoji, cleanSavedSpriteMask } from '../lib/elementEmoji';
-import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, artworkQueueStatus, clearFinishedArtwork, queueMissingArtwork, retryPendingArtwork } from '../lib/artworkQueue';
+import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, clearFinishedArtwork } from '../lib/artworkQueue';
 import { MissingSpritesList } from './MissingSpritesList';
 import { spriteVariantKey } from '../lib/spriteVariant';
 import { spriteLabInventoryElements } from '../lib/spriteLabInventory';
@@ -43,9 +43,9 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
   const [uploading, setUploading] = useState(false);
   const [artStyle, setArtStyle] = useState<SpriteArtStyle>(DEFAULT_SPRITE_ART_STYLE);
   const [stylePreview, setStylePreview] = useState<{ target: LabDisplayItem; sprite: string; style: SpriteArtStyle } | null>(null);
-  const [artworkStatus, setArtworkStatus] = useState(artworkQueueStatus);
+  const [artworkEntries, setArtworkEntries] = useState(artworkQueueEntries);
   useEffect(() => {
-    const update = () => setArtworkStatus(artworkQueueStatus());
+    const update = () => setArtworkEntries(artworkQueueEntries());
     window.addEventListener(ARTWORK_QUEUE_EVENT, update);
     return () => window.removeEventListener(ARTWORK_QUEUE_EVENT, update);
   }, []);
@@ -150,8 +150,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     };
   }, [selected?.catalogKey, selected?.name, selected?.type, selected?.sharedSprite]);
 
-  const previewQueued = Boolean(selected && selected.type !== 'oddkin' && artworkQueueEntries()
-    .some(item => !item.shiny && item.name.toLowerCase() === selected.name.toLowerCase()));
+  const previewQueued = Boolean(selected && selected.type !== 'oddkin' && artworkEntries
+    .some(item => item.scheduled && !item.shiny && item.name.toLowerCase() === selected.name.toLowerCase()));
   const previewLabel = selected?.sharedSprite
     ? 'SAVED SPRITE'
     : selected?.type === 'oddkin'
@@ -261,28 +261,6 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     }
   };
 
-  const repairMissing = async () => {
-    if (uploading) return;
-    setUploading(true);
-    setStatus('Checking recent discoveries for missing artwork…');
-    try {
-      // Reads existing cache/profile sprites before spending any generation
-      // requests; one tap schedules at most five truly missing items.
-      const { checked, queued } = await queueMissingArtwork(inventoryElements, 5);
-      if (queued) {
-        setStatus(`Queued ${queued} missing ${queued === 1 ? 'sprite' : 'sprites'}. They will appear as generation finishes.`);
-      } else {
-        setStatus(checked
-          ? 'Checked recent discoveries. Artwork is already saved or pending; use Retry missing art if generation failed.'
-          : 'No unqueued missing artwork found in recent discoveries.');
-      }
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not scan missing artwork.');
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const reroll = (target: LabDisplayItem) => freshPixelSprite(target, 'reroll');
 
   const restoreDefault = async (target: LabDisplayItem) => {
@@ -348,15 +326,6 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
             <div className="boop-section-heading"><h2>Choose a discovery</h2><small>{items.length} unique discoveries · {catalog.length} total</small></div>
             <label className="boop-search"><Search size={18} /><input value={query} onChange={event => { setQuery(event.target.value); setGalleryLimit(72); }} aria-label="Search sprites" placeholder="Search discoveries…" /></label>
             <div className="boop-pills" aria-label="Sprite category">{(['all', 'craft', 'material', 'oddkin'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setGalleryLimit(72); }}>{value === 'all' ? 'All' : value === 'craft' ? 'Craft' : value === 'material' ? 'Matter' : 'Oddkin'}</button>)}</div>
-            <div className="boop-sprite-repair">
-              <button type="button" disabled={uploading} onClick={() => void repairMissing()}>
-                Repair missing sprites
-              </button>
-              {artworkStatus.pending > 0 && <>
-                <span role="status">{artworkStatus.pending} need art{artworkStatus.running ? ' · generating' : ''}</span>
-                <button type="button" disabled={uploading || artworkStatus.running} onClick={retryPendingArtwork}>Retry missing art</button>
-              </>}
-            </div>
             <MissingSpritesList elements={inventoryElements} onSelect={id => {
               const entry = inventoryElements.find(item => item.id === id);
               if (!entry) return;

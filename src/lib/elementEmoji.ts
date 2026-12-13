@@ -41,6 +41,15 @@ function rememberArtwork(key: string, image: string) {
   while (memory.size > MAX_SPRITE_MEMORY_ENTRIES) memory.delete(memory.keys().next().value!);
 }
 const jobs = new Map<string, Promise<string>>();
+const spriteRequests = new Set<string>();
+export const SPRITE_REQUEST_EVENT = 'boop-sprite-request-updated';
+export function activeSpriteRequestKeys(): string[] { return [...spriteRequests]; }
+
+function setSpriteRequestActive(key: string, active: boolean): void {
+  if (active) spriteRequests.add(key);
+  else spriteRequests.delete(key);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(SPRITE_REQUEST_EVENT));
+}
 let queue: Promise<unknown> = Promise.resolve();
 let database: Promise<IDBDatabase> | undefined;
 
@@ -258,6 +267,7 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       return '';
     }
 
+    if (!upgrade) setSpriteRequestActive(key, true);
     const response = await requestJson<{
       imageBase64: string;
       mimeType: string;
@@ -267,7 +277,7 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, regenerate: upgrade, variation: upgrade ? variation : undefined, shiny: isShiny, ...(upgrade ? { style } : {}) }),
-    }, 60000);
+    }, 60000).finally(() => { if (!upgrade) setSpriteRequestActive(key, false); });
 
     if (typeof response.imageBase64 !== 'string' || typeof response.mimeType !== 'string') {
       throw new Error('Invalid sprite response.');
@@ -287,9 +297,6 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
     announceSpriteReady(key);
     return data;
   };
-
-  // If a new-discovery generation is already running, reuse it in collection previews.
-  if (!upgrade && !generateIfMissing && jobs.has(key)) return jobs.get(key)!;
 
   // Cache-only artwork reads should NEVER queue behind expensive AI generation.
   // During an exhausted quota, one hung render could otherwise delay the entire

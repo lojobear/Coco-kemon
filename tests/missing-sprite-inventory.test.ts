@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spriteInventoryItems, spriteInventoryState } from '../src/lib/missingSpriteInventory';
 import type { ArtworkTask } from '../src/lib/artworkQueue';
+import type { InfiniteElement } from '../src/lib/infiniteCraftData';
 
 const discoveries = [
   { id: 'river', name: 'River', discoveredAt: 10 },
@@ -36,8 +37,18 @@ test('list does not generate artwork while checking stored files', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../src/components/MissingSpritesList.tsx', import.meta.url), 'utf8');
   assert.match(src, /getElementEmoji\(name, false, '', false, shiny\)/);
-  assert.match(src, /Queue 5 missing/);
+  assert.match(src, /Queue up to 5 missing/);
   assert.match(src, /status.state === 'missing'/);
   const studio = readFileSync(new URL('../src/components/SpriteLabModal.tsx', import.meta.url), 'utf8');
   assert.match(studio, /<MissingSpritesList elements=\{inventoryElements\}/);
+});
+
+test('queued, preparing, and actual image requests report distinct states', () => {
+  const [sprite] = spriteInventoryItems([{ id: '1', name: 'Paper Castle' } as InfiniteElement]);
+  const task = { name: sprite.name, shiny: false, scheduled: true };
+  assert.equal(spriteInventoryState(sprite, undefined, [task]).state, 'queued');
+  assert.equal(spriteInventoryState(sprite, undefined, [{ ...task, active: true }]).state, 'preparing');
+  assert.equal(spriteInventoryState(sprite, false, [task], true).state, 'generating');
+  assert.equal(spriteInventoryState(sprite, true, [task], true).state, 'ready');
+  assert.equal(spriteInventoryState(sprite, false, [{ ...task, scheduled: false, lastError: 'Timeout' }]).state, 'retry');
 });

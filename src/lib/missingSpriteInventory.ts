@@ -12,7 +12,7 @@ export interface SpriteInventoryItem {
   customArt: boolean;
 }
 
-export type SpriteInventoryState = 'ready' | 'queued' | 'retry' | 'missing' | 'checking';
+export type SpriteInventoryState = 'ready' | 'queued' | 'preparing' | 'generating' | 'retry' | 'missing' | 'checking';
 export interface SpriteInventoryStatus {
   state: SpriteInventoryState;
   label: string;
@@ -46,12 +46,15 @@ export function spriteInventoryState(
   entry: SpriteInventoryItem,
   scanned: boolean | undefined,
   pending: readonly ArtworkTask[],
+  requesting = false,
 ): SpriteInventoryStatus {
   if (entry.customArt) return { state: 'ready', label: 'Custom art saved' };
   if (scanned === true) return { state: 'ready', label: 'Sprite saved' };
   const task = pending.find(item => spriteVariantKey(item.name, item.shiny) === entry.key);
+  if (requesting) return { state: 'generating', label: 'Waiting for the image service' };
+  if (task?.active) return { state: 'preparing', label: 'Checking or saving artwork' };
   if (task?.scheduled) return { state: 'queued', label: 'Queued for generation' };
-  if (task) return { state: 'retry', label: 'Ready to try again' };
+  if (task) return { state: 'retry', label: task.lastError ? 'Last attempt failed. You can retry.' : 'Ready to try again' };
   return scanned === false
     ? { state: 'missing', label: 'Needs generating' }
     : { state: 'checking', label: 'Checking saved art' };
