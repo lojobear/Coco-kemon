@@ -17,7 +17,7 @@ export const SPRITE_ART_STYLES = {
     prompt: 'High-end 32-bit crafting RPG inventory sprite with a polished 2.5D finish. Center the subject at 72–82% of the canvas. Use a crisp 1–2 pixel outline in a deep, saturated local colour. Keep 65–75% of the sprite in bright or medium-light local colours, with 4–6 hue-shifted colour steps and small coloured shadows. Use bright upper-left light, crisp rectangular highlights, layered planes and pixel-stepped bevels. Prefer a subtle three-quarter or isometric view where it helps show volume. Work on an implied 96x96 pixel grid. Show material-specific facets, joints, seams or veins where they help identify the subject. Avoid muddy brown casts, default black outlines, soft airbrushing and noisy texture.',
   },
   boop: { label: 'Boop Starter Pixel', description: 'Bold silhouettes, crisp 32px edges, and warm top-left light', prompt: 'Hand-authored-style 32x32 game sprite. One instantly recognizable subject with a clean silhouette, crisp dark navy or local-colour outline, and 8–16 flat colours in large, deliberate pixel clusters. Use top-left light, small stepped highlights and distinct lower-right shadows. Use the Boop starter treatment: bold shape, meaningful negative space, and one or two distinctive details that read at thumbnail size. Draw the requested subject with its own silhouette, local colours and anatomy. No white sticker border, gradients, antialiasing, texture noise, platform or external glow.' },
-  classic: { label: 'Classic Boop', description: 'Compact isometric furni pixel art', prompt: '' },
+  classic: { label: 'Classic Boop', description: 'Isometric pixel art with bold, readable menu-icon silhouettes', prompt: '' },
   retro: { label: 'Retro 16-bit', description: 'Chunky pixels, classic RPG palette', prompt: 'Classic 16-bit RPG inventory pixel art; chunky square pixel clusters, limited 16–24 color palette, strong silhouette, stepped shadows, crisp hard edges. No gradients.' },
   hd: { label: 'HD Pixel Art', description: 'Fine pixels, richer textures', prompt: 'High-definition pixel art inventory icon; fine crisp pixel clusters, rich material texture, precise highlights, detailed readable silhouette, no smooth gradients or anti-aliasing.' },
   handheld: { label: 'Handheld Monster Pixel', description: 'Expressive collectible sprites with crisp outlines', prompt: 'Original handheld monster-collecting RPG inventory sprite, clean 1–2 pixel dark outlines, saturated local colours, compact expressive silhouette, crisp stepped highlights and shadows; no text or franchise branding.' },
@@ -62,7 +62,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'party';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'classic';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }

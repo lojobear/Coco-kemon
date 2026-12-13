@@ -173,12 +173,12 @@
 .boop-app .boop-archive .boop-archive-art { width:104px; height:104px; padding:0; border:0; background:transparent!important; }
 .boop-app .boop-archive .boop-archive-sprite { width:96px; height:96px; object-fit:contain; }
 .boop-app .boop-archive .archive-card > button { background:var(--boop-sage); color:var(--boop-forest); }
-.boop-sprite-lab { width:100%; padding:28px 24px; max-width:1120px; margin:0 auto; --sprite-lab-display-scale:.4; }
+.boop-sprite-lab { width:100%; padding:28px 24px; max-width:1120px; margin:0 auto; --sprite-lab-display-scale:.44; }
 .boop-lab-content { width:100%; }
 .boop-lab-content > .boop-screen-intro { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
 .boop-lab-layout { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
 .boop-sprite-editor { display:flex; flex-direction:column; gap:16px; min-width:0; }
-.boop-sprite-preview { border-radius:24px; background:var(--boop-sage); position:relative; display:flex; align-items:center; flex-direction:column; gap:16px; padding:16px; }
+.boop-sprite-preview { display:flex; align-items:center; flex-direction:column; gap:4px; }
 .boop-preview-tag { align-self:flex-start; background:white; padding:6px 10px; border-radius:99px; font-size:10px; font-weight:700; letter-spacing:.5px; }
 .boop-sprite-preview .boop-editor-sprite { width:190px; height:190px; font-size:96px; object-fit:contain; }
 .boop-sprite-identity h2 { font-size:28px; font-weight:700; line-height:1.25; letter-spacing:-.6px; margin:0 0 10px; }
@@ -2043,7 +2043,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 /* Sprite Lab zooms the VISIBLE art, not transparent PNG padding. This is
    display-only and never rewrites the user's saved or uploaded image. */
 .boop-sprite-preview .boop-preview-viewport {
-  width:100%;height:220px;min-height:220px;position:relative;
+  width:100%;height:112px;position:relative;
   display:flex;align-items:center;justify-content:center;overflow:hidden;
 }
 .boop-sprite-preview .boop-preview-zoom {

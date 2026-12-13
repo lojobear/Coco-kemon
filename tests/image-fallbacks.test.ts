@@ -44,7 +44,7 @@ test('Shiny and reroll keep the same object but different palette and geometry',
   assert.match(reroll, /Variation token: "new-angle"/);
 });
 
-test('Klein receives the complete party-menu prompt in one multipart image request', async () => {
+test('Klein receives the complete Classic Boop prompt in one multipart image request', async () => {
   const calls: Array<{model: string; form: FormData}> = [];
   setWorkersAiBinding({
     run: async (model: string, input: any) => {
@@ -59,7 +59,7 @@ test('Klein receives the complete party-menu prompt in one multipart image reque
     assert.equal(output.model, '@cf/black-forest-labs/flux-2-klein-4b');
     assert.deepEqual(calls.map(call => call.model), [output.model]);
     assert.equal(String(calls[0].form.get('prompt')).replace(/\r\n/g, '\n'), prompt);
-    assert.match(prompt, /pure solid white/);
+    assert.match(prompt, /MENU ICON READABILITY/);
     assert.equal(calls[0].form.get('width'), '512');
     assert.equal(calls[0].form.getAll('input_image_0').length, 0);
   } finally {

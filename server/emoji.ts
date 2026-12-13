@@ -13,7 +13,7 @@ export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni'
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
-export const SPRITE_ENGINE_VERSION = 'v28-party-menu:party';
+export const SPRITE_ENGINE_VERSION = 'v29-classic-menu:classic';
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
@@ -30,11 +30,12 @@ const SHINY_SPRITE_DIRECTION = [
 ].join('\n');
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
+  const steamSubject = key.toLowerCase() === 'steam' ? 'A pale blue curl of water vapor from boiling water.' : '';
   if (style === 'party') {
     return [
       `ART STYLE ID: ${style}`,
       styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
-      key.toLowerCase() === 'steam' ? 'SUBJECT: A pale blue curl of water vapor from boiling water.' : '',
+      steamSubject ? `SUBJECT: ${steamSubject}` : '',
       shiny ? SHINY_SPRITE_DIRECTION : '',
       variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
     ].filter(Boolean).join('\n');
@@ -45,7 +46,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
       : pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
     `SHAPE PRIORITY: ${SPRITE_SHAPE_DIRECTION}`,
     style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nThis art direction replaces all default pixel-art styling. One isolated object centered with generous margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
-    `SUBJECT DESIGN: ${spriteSubjectDirection(key)}`,
+    `SUBJECT DESIGN: ${steamSubject || spriteSubjectDirection(key)}`,
     `SUBJECT-BASED PALETTE: ${spriteColorDirection(key)}`,
     pixel ? 'DESIGN BRIEF: For hybrids, keep the primary subject recognizable and express the secondary concept through material, colour, or small accents. Show edible surfaces for foods and natural contours for living things. Use texture and highlights appropriate to the actual material. Match detail density to the selected style and keep it readable at inventory size.' : '',
     pixel ? `RENDER: One coherent subject in a three-quarter view where appropriate, showing depth and structure. Use a crisp ${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid, enlarged with nearest-neighbour scaling. Draw deliberate square pixel clusters, stepped highlights and shadows, sharp edges and a readable silhouette; no smooth gradients or antialiasing.` : '',
@@ -56,6 +57,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
       : '',
     '',
     style === 'classic' ? BOOP_SPRITE_ART_STYLE : '',
+    style === 'classic' ? 'MENU ICON READABILITY: Keep the Classic Boop isometric depth and subject-specific materials. Group shading into three or four broad, crisp colour steps per material and favor the lower end of the palette range. Use a continuous dark local-colour contour, simplify small details into readable pixel clusters, and keep one or two signature details.' : '',
     '',
     'SUBJECT FIDELITY',
     '- First identify the clearest literal visual interpretation of the name, then draw that.',

@@ -21,12 +21,17 @@ test('explicit styles keep the subject and their own art direction', () => {
     }
   }
 });
-test('default generation uses the 32px party menu prompt and unknown styles are rejected', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'party');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'party'));
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water')),'party');
-  assert.equal(readPromptArtStyle(buildSpritePrompt('Water','',true)),'party');
-  const full = buildSpritePrompt('Fire Truck', 'side-view', true);
+test('Classic Boop is the default with menu-icon readability; Party Menu remains selectable', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE,'classic');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'classic'));
+  const classic = buildSpritePrompt('Fire Truck', '', true);
+  assert.equal(readPromptArtStyle(classic),'classic');
+  assert.match(classic, /BOOP v19 COMPACT ISOMETRIC/);
+  assert.match(classic, /MENU ICON READABILITY: Keep the Classic Boop isometric depth/);
+  assert.match(classic, /three or four broad, crisp colour steps/);
+  assert.match(classic, /SHINY \/ ALTERNATE COLORWAY/);
+  const full = buildSpritePrompt('Fire Truck', 'side-view', true, 'party');
+  assert.equal(readPromptArtStyle(full),'party');
   assert.match(full, /Miniature pixel art party menu icon of "Fire Truck"/);
   assert.match(full, /32x32 pixel grid/);
   assert.match(full, /1-pixel dark outer outline/);
@@ -35,8 +40,8 @@ test('default generation uses the 32px party menu prompt and unknown styles are 
   assert.doesNotMatch(full, /#FF00FF|BOOP v19/);
   assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(full, /side-view/);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),32);
-  assert.equal(spriteStyleSize('classic'),112);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
+  assert.equal(spriteStyleSize('party'),32);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);
