@@ -1,6 +1,6 @@
 /** Boop v19 slightly larger, sharper isometric furni style, preserving the approved look.
  * No image input is sent to the AI; reroll isolation remains enabled. */
-export const BOOP_SPRITE_ART_STYLE = [
+export const BOOP_SPRITE_ART_STYLE_LEGACY = [
  'BOOP v19 COMPACT ISOMETRIC FURNI PIXEL ART. Illustrate only the named subject as a charming small retro game-object sprite, like classic virtual-hotel furniture, independently from every other sprite.',
  'Use a 2:1 isometric or slight three-quarter object view, showing its top and side faces where appropriate. Center in a 112x112 canvas; the item occupies roughly 55–70% of canvas width and height, about 62–76 pixels, with clear transparent margins.',
  'Precise 1–2px local-colour stair-stepped outlines and small dark accents; slightly finer, separated pixel clusters for readable seams, facets, textures and material edges. Add one or two tiny subject-specific details, plus tidy highlights and stepped shading. Avoid thick uniform black sticker outlines, tiny muddy noise, oversized full-frame heroes and flat badges.',
@@ -8,6 +8,12 @@ export const BOOP_SPRITE_ART_STYLE = [
  'Each item has a distinct recognizable silhouette, not a generic cube, plate, crate or pedestal unless the subject actually is one. No unrelated accessories or previous-image motifs.',
  'One isolated pixel-art object on absolutely uniform #FF00FF magenta chroma background for transparency removal. No floor, scenery, cast shadow, frame, writing or extra subjects.',
  'Rerolls are fresh standalone depictions; never reuse the prior subject or image. Crisp hard-edged pixels only; no photoreal 3D rendering or disconnected fragments.'
+].join('\n');
+export const BOOP_SPRITE_ART_STYLE = [
+ 'BOOP v19 COMPACT ISOMETRIC FURNI PIXEL ART. Draw one recognizable collectible of the named subject, with its actual shape and materials.',
+ 'Use a 2:1 isometric or slight three-quarter view. Center in a 112x112 canvas, with the object occupying 55–70% and clear margins.',
+ 'Use 20–48 flat pixel colours, broad stepped shading, a thin dark local-colour outline, and one or two tiny subject-specific details.',
+ 'Output a single crisp silhouette isolated on uniform #FF00FF for clean transparency. Keep details connected rather than disconnected fragments, with clear local hues in place of a muddy universal brown tint.',
 ].join('\n');
 export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subject before choosing perspective. Follow its real outline and proportions on every side. Keep the same natural material across adjoining faces unless the subject actually has a material boundary. Use a subject-defined silhouette with no display base.';
 

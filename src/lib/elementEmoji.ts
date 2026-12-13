@@ -4,6 +4,7 @@ import { spriteAssets, trackSpriteSync } from './spriteAssets';
 import { emojiKey } from './emojiGeometry';
 import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
+import { chooseSpriteCandidate, refineGeneratedSprite, scoreSprite, SPRITE_BEST_OF } from './spriteRefine';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
 import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
 
@@ -90,7 +91,7 @@ async function save(key: string, data: string) {
   });
 }
 
-export async function normalizeGeneratedImage(imageBase64: string, mimeType: string, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): Promise<string> {
+export async function normalizeGeneratedImage(imageBase64: string, mimeType: string, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE, onScore?: (score:number) => void): Promise<string> {
   if (!/^image\/(png|jpeg|jpg|webp)$/i.test(mimeType)) throw new Error('Invalid sprite image type.');
   if (!/^[A-Za-z0-9+/=\r\n]+$/.test(imageBase64) || imageBase64.length > 16_000_000) {
     throw new Error('Invalid sprite image data.');
@@ -171,6 +172,8 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
     : composeMiniSpritePixels(sampled.data, logicalSize, logicalSize);
   removeMagentaMask(composed, logicalSize, logicalSize);
   assertTransparentSprite(composed, logicalSize, logicalSize);
+  if (style === 'classic' && onScore) onScore(scoreSprite(composed, logicalSize, logicalSize).score);
+  if (style === 'classic') refineGeneratedSprite(composed, logicalSize, logicalSize);
   pixelContext.putImageData(new ImageData(composed, logicalSize, logicalSize), 0, 0);
   return pixels.toDataURL('image/png');
 }
@@ -197,7 +200,7 @@ export async function storeProfileElementSprite(name: string, data: string, shin
   announceSpriteReady(key);
 }
 
-export function getElementEmoji(name: string, upgrade = false, variation = '', generateIfMissing = true, isShiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE, previewOnly = false): Promise<string> {
+export function getElementEmoji(name: string, upgrade = false, variation = '', generateIfMissing = true, isShiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE, previewOnly = false, freshDiscovery = false): Promise<string> {
   const key = spriteVariantKey(name, isShiny);
   // Collection previews may read cached/local/profile art but cannot trigger AI.
   const jobKey = upgrade ? `${key}:upgrade:${style}:${previewOnly ? 'preview:' : ''}${variation || 'fresh'}` : generateIfMissing ? key : `${key}:cache-only`;
@@ -267,24 +270,47 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
       return '';
     }
 
-    if (!upgrade) setSpriteRequestActive(key, true);
-    const response = await requestJson<{
-      imageBase64: string;
-      mimeType: string;
-      engineVersion?: string;
-      style?: unknown;
-    }>('/api/element-emoji', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, regenerate: upgrade, variation: upgrade ? variation : undefined, shiny: isShiny, ...(upgrade ? { style } : {}) }),
-    }, 60000).finally(() => { if (!upgrade) setSpriteRequestActive(key, false); });
-
-    if (typeof response.imageBase64 !== 'string' || typeof response.mimeType !== 'string') {
-      throw new Error('Invalid sprite response.');
-    }
-
-    const generatedStyle = isSpriteArtStyle(response.style) ? response.style : style;
-    const data = await normalizeGeneratedImage(response.imageBase64, response.mimeType, generatedStyle);
+    // Best-of can spend additional capacity. Keep it off unless intentionally
+    // enabled for a test build, and never use it for repairs, rerolls or shiny art.
+    const tryMore = !upgrade && SPRITE_BEST_OF.extraCandidates > 0 && freshDiscovery && !isShiny
+      && style === 'classic' && (import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_BOOP_SPRITE_BEST_OF === '1';
+    let firstError: unknown;
+    const render = async (candidate?: { variation: string }) => {
+      if (!upgrade) setSpriteRequestActive(key, true);
+      const response = await requestJson<{
+        imageBase64: string;
+        mimeType: string;
+        engineVersion?: string;
+        style?: unknown;
+      }>('/api/element-emoji', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, regenerate: upgrade || Boolean(candidate),
+          variation: candidate?.variation ?? (upgrade ? variation : undefined), shiny: isShiny,
+          ...(upgrade || candidate ? { style } : {}) }),
+      }, 60000).finally(() => { if (!upgrade) setSpriteRequestActive(key, false); });
+      try {
+        if (typeof response.imageBase64 !== 'string' || typeof response.mimeType !== 'string') {
+          throw new Error('Invalid sprite response.');
+        }
+        const generatedStyle = isSpriteArtStyle(response.style) ? response.style : style;
+        let score: number = 100;
+        const data = await normalizeGeneratedImage(response.imageBase64, response.mimeType, generatedStyle,
+          tryMore ? value => { score = value; } : undefined);
+        return { data, score };
+      } catch (error) {
+        // Only an unusable image from a successful request can try another
+        // candidate. A server, budget or rate-limit error is not retried here.
+        if (!tryMore || candidate) throw error;
+        firstError = error;
+        return { data: '', score: 0 };
+      }
+    };
+    const best = await chooseSpriteCandidate(() => render(), tryMore
+      ? attempt => render({ variation: `candidate-${attempt}` })
+      : undefined);
+    if (!best) throw firstError;
+    const data = best;
     // Style edits are previews until the existing sprite edit pathway saves them.
     // Never overwrite the shared default cache or profile art before confirmation.
     if (upgrade && (previewOnly || style !== DEFAULT_SPRITE_ART_STYLE)) return data;
