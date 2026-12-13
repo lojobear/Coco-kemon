@@ -1,4 +1,5 @@
 import type { Express } from 'express';
+import { cloudflareNeuronUsage } from './cloudflareNeuronUsage.js';
 import { emojiKey } from '../src/lib/emojiGeometry.js';
 import { readPersistentJson } from './persistentCache.js';
 import { publicFailure, ApiFailure, type GeminiImageResult } from './gemini.js';
@@ -59,6 +60,7 @@ export async function getRecoveryBudget() {
     remaining: Math.max(0, BOOP_DAILY_IMAGE_NEURON_LIMIT - used), resetAt:nextUtcReset() };
 }
 export function registerSpriteRecoveryRoutes(app: Express) {
+  app.get('/api/sprite-recovery/metered-usage', cloudflareNeuronUsage);
   app.post('/api/sprite-recovery/sync', async (req,res) => {
     try {
       takeAiBudget(clientId(req), 4);
