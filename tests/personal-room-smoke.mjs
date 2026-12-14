@@ -31,4 +31,34 @@ try{for(const width of [320,412,1440]){
 }
  const native=await browser.newPage({viewport:{width:412,height:915},userAgent:'Mozilla/5.0 BoopAndroid/4'});await native.addInitScript(()=>{window.BoopNative={postMessage:raw=>{window.lastRoomMessage=JSON.parse(raw);}};});
  await native.goto((process.env.BOOP_BASE_URL||'http://127.0.0.1:3000')+'/?boop_android=1&boop_web_chrome=1',{waitUntil:'networkidle'});await native.locator('.boop-navigation').getByRole('button',{name:'Profile',exact:true}).click();await native.getByRole('button',{name:'My room',exact:true}).click();await native.getByRole('button',{name:'Share room',exact:true}).click();await native.getByText('Choose where to save your room image.',{exact:true}).waitFor();const message=await native.evaluate(()=>({type:window.lastRoomMessage.type,png:window.lastRoomMessage.url.startsWith('data:image/png;base64,')}));assert.deepEqual(message,{type:'exportRoomImage',png:true});await native.locator('.personal-room .boop-orders-trigger').click();await native.locator('.personal-room dialog[open]').waitFor();await native.evaluate(()=>window.dispatchEvent(new Event('boop-native-back')));assert.equal(await native.locator('.personal-room dialog[open]').count(),0);assert.ok(await native.getByRole('region',{name:'My room',exact:true}).isVisible());console.log('Android PNG export uses the native file-save bridge; Back closes Orders while keeping the room open');await native.close();
+ const library = await browser.newPage({viewport:{width:412,height:915}});
+ await library.addInitScript(()=>{
+  const crafting=Array.from({length:65},(_,index)=>({
+   id:`room-find-${index}`,name:`Room Find ${String(index).padStart(2,'0')}`,emoji:'✨',discoveredAt:1700000000000+index,
+  }));
+  localStorage.setItem('coco_kemon_save_v2',JSON.stringify({
+   version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},
+   crafting,economy:{version:1,coins:0,sold:{}},
+  }));
+ });
+ await library.goto(process.env.BOOP_BASE_URL||'http://127.0.0.1:3000',{waitUntil:'networkidle'});
+ await library.locator('.boop-navigation').getByRole('button',{name:'Profile',exact:true}).click();
+ await library.getByRole('button',{name:'My room',exact:true}).click();
+ await library.getByRole('button',{name:'Edit room',exact:true}).click();
+ const loadMore=library.getByRole('button',{name:'Show more discoveries',exact:true});
+ const older=library.getByRole('button',{name:'Place Room Find 00',exact:true});
+ await loadMore.waitFor();
+ assert.equal(await older.count(),0);
+ await loadMore.press('Enter');
+ await older.waitFor();
+ assert.equal(await loadMore.count(),0);
+ const search=library.getByRole('textbox',{name:'Search room discoveries'});
+ await search.fill('Room Find 00');
+ await older.waitFor();
+ assert.equal(await library.getByRole('button',{name:/^Place Room Find/}).count(),1);
+ await search.clear();
+ await loadMore.waitFor();
+ assert.equal(await older.count(),0);
+ console.log('412px: room library reveals older discoveries and resets pagination after search');
+ await library.close();
 }finally{await browser.close();}
