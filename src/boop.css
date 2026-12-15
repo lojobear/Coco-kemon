@@ -1288,7 +1288,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-sticker-index {align-self:flex-start;color:#b2bbc4;letter-spacing:1px;font-size:9px;font-weight:800;}
 .boop-album-art {position:relative;display:grid;place-items:center;width:min(100%,110px);height:110px;flex-shrink:0;border:1px solid #edf0f3;border-radius:14px;background:radial-gradient(circle at 47% 44%,#fff 28%,#f7f8fa 100%);}
 .boop-album-art .element-emoji,.boop-album-art .craft-emoji {display:grid;place-items:center;width:89%!important;height:89%!important;min-height:0!important;font-size:65px;}
-.boop-album-art img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;}
+.boop-album-art img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto;}
 .boop-album-art--shiny {background:linear-gradient(135deg,#fff 34%,#f4eaff 100%);border-color:#e4d5fa;}
 .boop-album-art--celestial {background:radial-gradient(circle at 48% 45%,#fffbe8 20%,#ede7ff 100%);border-color:#e8d5a3;}
 .boop-album-art--celestial img {filter:sepia(.75) saturate(2.3) hue-rotate(193deg) contrast(1.08) brightness(1.12);}
@@ -2053,10 +2053,10 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 }
 .boop-sprite-preview .boop-preview-zoom .boop-editor-sprite {
   width:190px;height:190px;max-width:none;
-  image-rendering:pixelated;
+  image-rendering:auto;
 }
 .boop-sprite-preview .boop-preview-zoom img {
-  image-rendering:pixelated!important;
+  image-rendering:auto;
 }
 @media(prefers-reduced-motion:reduce) {
   .boop-sprite-preview .boop-preview-zoom {transition:none;}
@@ -2505,46 +2505,226 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 
 @media (prefers-reduced-motion:reduce) {
   .boop-app [data-living-motion],.boop-app [data-living-motion] > img,
-  .boop-app [data-living-motion]::before {animation:none!important;}
+  .boop-app [data-living-motion]::bef…3404 tokens truncated… pixel depth…');
+    try {
+      const sprite = await upgradeElementEmoji(target.name, variation);
+      // The generated art must become the selected item's active sprite. Previously
+      // it only updated the hidden cache, so any existing custom/procedural sprite
+      // kept winning and made both buttons appear broken.
+      await persistSprite(target, sprite);
+      setStatus(mode === 'reroll'
+        ? `${target.name} rerolled with a new high-quality 2.5D pixel sprite.`
+        : `${target.name} upgraded to premium 2.5D pixel art.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Pixel sprite generation failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const previewStyle = async (target: LabDisplayItem) => {
+    if (uploading) return;
+    setUploading(true);
+    setStylePreview(null);
+    const style = artStyle;
+    setStatus(`Generating ${SPRITE_ART_STYLES[style].label} preview for ${target.name}…`);
+    try {
+      const variation = `style-${Date.now().toString(36)}-${++rerollNonce.current}`;
+      const sprite = await getElementEmoji(target.name, true, variation, true, false, style, true);
+      setStylePreview({ target, sprite, style });
+      setStatus('Preview ready. Apply it to replace the current artwork, or cancel.');
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Style generation failed.'); }
+    finally { setUploading(false); }
+  };
+  const previewMaskRepair = async (target: LabDisplayItem) => {
+    if(uploading)return;
+    setUploading(true);setStylePreview(null);setStatus('Removing magenta mask locally…');
+    try {
+      const source=await resolveSpriteSource(target.sharedSprite||target.sprite)
+        || await getElementEmoji(target.name,false,'',false);
+      if(!source)throw new Error('No saved sprite is available to repair.');
+      const sprite=await cleanSavedSpriteMask(source);
+      setStylePreview({target,sprite,style:artStyle});
+      setStatus('Transparent repair ready. Apply to save, or cancel to keep the original. No AI credits used.');
+    } catch(error){setStatus(error instanceof Error?error.message:'Mask repair failed.');}
+    finally{setUploading(false);}
+  };
+  const applyStyle = async () => {
+    if (!stylePreview || uploading) return;
+    setUploading(true);
+    try { await persistSprite(stylePreview.target, stylePreview.sprite); setStylePreview(null); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not save the new style.'); }
+    finally { setUploading(false); }
+  };
+
+  const retryMissingArt = async (target: LabDisplayItem) => {
+    if (uploading) return;
+    setUploading(true);
+    setStatus(`Checking cached artwork and requesting an AI sprite for ${target.name}…`);
+    try {
+      const art = await retryElementEmoji(target.name);
+      if (!art) throw new Error('No sprite was returned. Please try again later.');
+      clearFinishedArtwork(target.name);
+      setStatus(`${target.name} artwork is ready and saved to your sprite cache.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The AI image service is unavailable right now.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const reroll = (target: LabDisplayItem) => freshPixelSprite(target, 'reroll');
+
+  const restoreDefault = async (target: LabDisplayItem) => {
+    try {
+      if (target.type === 'craft') { await persistSprite(target); setStatus(`${target.name} restored to its saved unique emoji.`); return; }
+      const sprite = target.type === 'material'
+        ? generateMaterialSprite(target.item)
+        : generateOddkinSprite(target.item, { isChroma: target.item.isChromaActive });
+      await persistSprite(target, sprite);
+      setStatus(`${target.name} restored to its default artwork.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not restore the sprite.');
+    }
+  };
+
+  const uploadCustom = async (file: File | undefined) => {
+    const target = pendingUploadTarget.current ?? selected;
+    if (!file || !target || uploading) return;
+    setUploading(true);
+    try {
+      const sprite = await fileToSprite(file);
+      await persistSprite(target, sprite);
+      setStatus(`${target.name} now uses your custom sprite across Collection and Sprites.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Custom sprite upload failed.');
+    } finally {
+      pendingUploadTarget.current = null;
+      setUploading(false);
+      if (uploadRef.current) uploadRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className={embedded ? 'boop-sprite-lab' : 'boop-lab-overlay'} onClick={embedded ? undefined : onClose}>
+      <section className="boop-lab-content" onClick={event => event.stopPropagation()} aria-label="Sprite studio">
+        <div className="boop-screen-intro"><div><h1>Make it yours.</h1><p>Bring your own art into your collection.</p></div>{!embedded && <button className="boop-secondary" aria-label="Close Sprite Lab" onClick={onClose}><X size={20} /></button>}</div>
+        <div className="boop-lab-layout">
+          <aside className="boop-sprite-editor">
+            {selected ? <>
+              <div className="boop-sprite-preview"><span className="boop-preview-tag">{previewLabel}</span><ZoomedLabSprite target={selected}/></div>
+              {selected.type !== 'oddkin' && previewChecked && !selected.sharedSprite && !savedPreview && <p className="boop-preview-notice" role="status">
+                This is a temporary offline icon, not finished AI artwork. Its unique sprite still needs generating.
+              </p>}
+              <div className="boop-sprite-identity"><h2>{selected.name}</h2>{selected.sourceTypes.map(source => <span key={source} className="boop-category-tag">{source === 'craft' ? 'Craft' : source === 'material' ? 'Material' : 'Oddkin'}</span>)}<span className="boop-category-tag">Your collection</span></div>
+              <div className="boop-sprite-actions"><button className="boop-primary" disabled={uploading} onClick={() => chooseReplacement(selected)}><Upload size={18} />Replace sprite</button><button className="boop-secondary" disabled={uploading} onClick={() => void reroll(selected)}><RefreshCw size={18} />{uploading ? 'Working…' : 'Reroll sprite'}</button></div>
+              <div className="boop-artwork-settings" style={{display:'grid',gap:8}}>
+                <label htmlFor="boop-art-style">Change art style</label>
+                <select id="boop-art-style" value={artStyle} disabled={uploading} onChange={event => { setArtStyle(event.target.value as SpriteArtStyle); setStylePreview(null); }} className="boop-secondary" style={{width:'100%',minHeight:44}}>{[false,true].map(pixel => <optgroup key={String(pixel)} label={pixel?'Pixel art styles':'Smooth 3D styles'}>{(Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]).filter(style=>isPixelSpriteStyle(style)===pixel).map(style => <option key={style} value={style}>{SPRITE_ART_STYLES[style].label}</option>)}</optgroup>)}</select>
+                <small>{SPRITE_ART_STYLES[artStyle].description} · Uses one image generation request.</small>
+                <button type="button" className="boop-primary" disabled={uploading} onClick={() => void previewStyle(selected)}><Sparkles size={16}/>Preview new style</button>
+                <button type="button" className="boop-secondary" disabled={uploading} onClick={()=>void previewMaskRepair(selected)}>Remove magenta mask (free)</button>
+                {stylePreview?.target.catalogKey === selected.catalogKey && <div style={{display:'grid',gap:8}}><img className="boop-style-preview-sprite" src={stylePreview.sprite} alt={`${selected.name} in ${SPRITE_ART_STYLES[stylePreview.style].label} style`} style={{width:'100%',height:160,objectFit:'contain',imageRendering:isPixelSpriteStyle(stylePreview.style)?'pixelated':'auto'}}/><div className="boop-sprite-actions"><button type="button" className="boop-primary" disabled={uploading} onClick={() => void applyStyle()}>Apply style</button><button type="button" className="boop-secondary" disabled={uploading} onClick={() => {setStylePreview(null);setStatus('Original artwork kept.');}}>Cancel</button></div></div>}
+              </div>
+              <input ref={uploadRef} type="file" accept="image/png,image/webp,image/jpeg" className="hidden" onChange={event => void uploadCustom(event.target.files?.[0])} />
+              <div className="boop-artwork-settings"><div><span>Sprite quality</span><strong>High</strong></div><div><span>Upload formats</span><strong>PNG · WebP · JPG</strong></div><div><span>Collection storage</span><strong>Saved automatically</strong></div></div>
+              <div className="boop-sprite-tools"><button disabled={uploading} onClick={() => void freshPixelSprite(selected, 'upgrade')}><Sparkles size={16} />Upgrade artwork</button><button disabled={uploading} onClick={() => void restoreDefault(selected)}><RotateCcw size={16} />Restore default</button>{selected.type !== 'oddkin' && <button disabled={uploading} onClick={() => void retryMissingArt(selected)}>Retry missing art</button>}</div>
+              <p className="boop-library-caption">Uploads and rerolls save as you go. Open your profile to manage cloud backups.</p>
+              {status && <div className="boop-notice" role="status" aria-live="polite">{status}</div>}
+              {embedded && <button className="boop-primary boop-explore" onClick={() => setActiveTab('archive')}>View collection →</button>}
+            </> : <div className="boop-empty"><ImagePlus size={36} /><h2>{catalog.length?'No matching sprite':'Your art starts here.'}</h2><p>{catalog.length?'Try another search or filter. Your collection is unchanged.':'Craft a discovery, then give it your own sprite.'}</p></div>}
+          </aside>
+          <div className="boop-sprite-picker">
+            <div className="boop-section-heading"><h2>Choose a discovery</h2><small>{items.length} unique discoveries · {catalog.length} total</small></div>
+            <label className="boop-search"><Search size={18} /><input value={query} onChange={event => { setQuery(event.target.value); setGalleryLimit(72); }} aria-label="Search sprites" placeholder="Search discoveries…" /></label>
+            <div className="boop-pills" aria-label="Sprite category">{(['all', 'craft', 'material', 'oddkin'] as const).map(value => <button key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setGalleryLimit(72); }}>{value === 'all' ? 'All' : value === 'craft' ? 'Craft' : value === 'material' ? 'Matter' : 'Oddkin'}</button>)}</div>
+            <MissingSpritesList elements={inventoryElements} onSelect={id => {
+              const entry = inventoryElements.find(item => item.id === id);
+              if (!entry) return;
+              setFilter('all');
+              setQuery(entry.name);
+              setGalleryLimit(72);
+              setSelectedKey(`concept:${discoveryIdentity(entry.name)}`);
+              setStatus(null);
+            }} />
+            <p className="boop-library-caption">Showing {Math.min(items.length, galleryLimit)} of {items.length} · Newest discoveries first. Search finds the entire collection.</p>
+            <div className="boop-sprite-picker-grid">{items.slice(0, galleryLimit).map(item => {
+              const key = item.catalogKey;
+              return <div className="boop-sprite-grid-cell" key={key}>
+                <button type="button" className="boop-sprite-card" disabled={uploading} aria-pressed={selected?.catalogKey === key}
+                  onClick={() => { sound.playClick(); setSelectedKey(key); setStatus(null); }}>
+                  <LabSprite target={item} className="boop-picker-sprite" /><strong>{item.name}</strong><small>{item.sourceTypes.join(' · ')}</small>
+                </button>
+                <button type="button" className="boop-sprite-quick-replace" aria-label={`Replace sprite for ${item.name}`}
+                  disabled={uploading} onClick={() => chooseReplacement(item)}><Upload size={13}/> Replace</button>
+              </div>;
+            })}</div>
+            {items.length > galleryLimit && (
+              <button ref={galleryMoreRef} type="button" className="boop-secondary"
+                onClick={() => setGalleryLimit(count => Math.min(count + 72, items.length))}>
+                Show more sprites · {items.length - galleryLimit} remaining
+              </button>
+            )}
+            {!items.length && <p className="boop-empty">No matching discoveries. Try another filter.</p>}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 }
 
-/* Permanent rival collector profiles; compact on Android. */
-.boop-bot-roster {display:grid;gap:12px;}
-.boop-bot-roster>header {display:block;}
-.boop-bot-roster>header h2 {margin:0;font-size:20px;}
-.boop-bot-roster>header p {font-size:12px;margin:4px 0;color:#566078;}
-.boop-bot-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
-.boop-bot-profile {min-width:0;display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid #dfe3ed;border-radius:17px;background:#fff;color:#25304b;}
-.boop-bot-head {display:flex;align-items:center;gap:10px;}
-.boop-bot-avatar {display:grid;place-items:center;width:52px;height:52px;flex:0 0 52px;background:#f0efff;border-radius:14px;font-size:30px;}
-.boop-bot-head h3 {font-size:17px;margin:3px 0;}
-.boop-bot-head small,.boop-bot-record {font-size:11px;color:#5e6681;margin:0;}
-.boop-bot-head p {font-size:11px;margin:0;color:#525b74;}
-.boop-bot-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
-.boop-bot-stats>span {display:grid;gap:3px;text-align:center;font-size:10px;padding:8px 3px;background:#f5f6fa;border-radius:9px;}
-.boop-bot-stats b {font-size:17px;color:#343081;}
-.boop-bot-recent {display:flex;flex-wrap:wrap;gap:5px;}
-.boop-bot-recent>span {font-size:10px;background:#f1f3f9;padding:5px 7px;border-radius:8px;}
-.boop-bot-profile details {font-size:12px;}
-.boop-bot-profile summary {cursor:pointer;font-weight:700;padding:6px 0;}
-.boop-bot-inventory {max-height:220px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px;}
-.boop-bot-inventory>span {font-size:11px;overflow-wrap:anywhere;background:#f6f7fb;padding:6px;border-radius:7px;}
-.boop-bot-inventory small {display:block;color:#59647a;font-size:9px;}
-.boop-bot-profile>button {margin-top:auto;min-height:44px;width:100%;}
-@media(max-width:600px){.boop-bot-grid {grid-template-columns:1fr;}}
 
-/* Profile collection details keep long names and coin totals inside narrow screens. */
-.boop-profile-featured {display:grid;gap:10px;}
-.boop-profile-featured label {font-size:13px;font-weight:700;}
-.boop-profile-featured select {width:100%;min-width:0;min-height:44px;border:1px solid #dfe3e8;border-radius:10px;padding:10px;background:#fff;color:#25304b;}
-.boop-profile-feature {display:flex;align-items:center;gap:12px;min-width:0;}
-.boop-profile-feature strong {overflow-wrap:anywhere;}
-.boop-profile-feature .craft-emoji {width:48px;height:48px;flex-shrink:0;}
-.boop-profile-milestones {display:grid;gap:14px;}
-.boop-profile-milestones >div {display:grid;gap:5px;}
-.boop-profile-milestones strong {font-size:13px;}
-.boop-profile-milestones span {font-size:12px;color:#596477;}
-.boop-profile-milestones progress {width:100%;height:9px;accent-color:#5b8572;}
-.boop-profile-guide-value {display:block;font-size:22px;margin-bottom:8px;overflow-wrap:anywhere;}
-.boop-profile-stat-card strong {max-width:100%;overflow-wrap:anywhere;}
-.boop-profile-facts span {gap:12px;overflow-wrap:anywhere;}
+
+// Enlarges just the displayed preview, never the underlying downloaded/saved
+// PNG. Transparent padding in a user sprite must not waste the whole preview.
+// Pixel nearest-neighbour scaling preserves crisp sprite outlines on Android.
+function ZoomedLabSprite({target}:{target:LabDisplayItem}) {
+  const [zoom,setZoom]=useState({scale:1,x:0,y:0});
+  useEffect(()=>setZoom({scale:1,x:0,y:0}),[target.catalogKey]);
+  const onImageLoaded=(event: React.SyntheticEvent<HTMLDivElement>)=>{
+    const image=event.target as HTMLImageElement;
+    if(image.tagName!=='IMG'||!image.naturalWidth||!image.naturalHeight)return;
+    try{
+      const width=Math.min(256,image.naturalWidth);
+      const height=Math.min(256,image.naturalHeight);
+      const canvas=document.createElement('canvas');
+      canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      if(!ctx)return;
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(image,0,0,width,height);
+      const pixels=ctx.getImageData(0,0,width,height);
+      const b=alphaBounds(pixels.data,width,height);
+      if(!b)return;
+      const boxSize=190,targetSize=158;
+      // Images without transparency are left as ordinary contain previews.
+      const fraction=Math.max(b.width/width,b.height/height);
+      const scale=fraction<.92?Math.max(1,Math.min(3.4,targetSize/(boxSize*fraction))):1;
+      const cx=(b.left+b.right+1)/2/width*boxSize;
+      const cy=(b.top+b.bottom+1)/2/height*boxSize;
+      const x=Math.round((boxSize/2-cx)*scale);
+      const y=Math.round((boxSize/2-cy)*scale);
+      setZoom(before=>before.scale===scale&&before.x===x&&before.y===y?before:{scale,x,y});
+    } catch {
+      // Cross-origin remote art can taint canvas; show its original image safely.
+      setZoom(before=>before.scale===1&&before.x===0&&before.y===0?before:{scale:1,x:0,y:0});
+    }
+  };
+  return <div className="boop-preview-viewport" onLoadCapture={onImageLoaded}>
+    <div className="boop-preview-zoom" style={{transform:`scale(var(--sprite-lab-display-scale, 1)) translate(${zoom.x}px,${zoom.y}px) scale(${zoom.scale})`}}>
+      <LabSprite target={target} className="boop-editor-sprite"/>
+    </div>
+  </div>;
+}
+
+
+function LabSprite({ target, className }: { target: LabDisplayItem; className: string }) {
+  // A single concept image is shared by its Craft and Foundry versions.
+  if (target.type === 'material' && !target.sharedSprite) {
+    return <MaterialSprite material={target.item} className={className} alt={target.name} />;
+  }
+  if (target.type !== 'oddkin') {
+    return <ElementSprite name={target.name} category={target.item.category} custom={target.sharedSprite} fallback={target.type === 'craft' ? target.item.emoji : undefined} className={className} alt={target.name} />;
+  }
+  return <SpriteImage src={target.sharedSprite} alt={target.name} data-living-motion="creature" className={`${className} object-contain pixelated`} />;
+}

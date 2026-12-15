@@ -1,5 +1,10 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  bdsp: {
+    label: 'Overworld Miniature 3D',
+    description: 'Rounded chibi miniatures with soft shading, matte colour and an elevated orthographic view',
+    prompt: 'Faithfully match the overworld rendering of Pokémon Brilliant Diamond and Shining Pearl (2021 Nintendo Switch), not its battle art. Adapt the named subject as an original asset for that overworld. Miniature figurine proportions: compact body, enlarged defining features, and for characters a large head and short limbs. Objects remain objects. Smooth-shaded low-poly 3D geometry, rounded bevels, simplified forms and textures, smooth predominantly matte materials and tiny soft highlights. Cheerful saturated local colours, broad diffuse top-left lighting, gentle coloured shadows and subtle ambient occlusion only where parts meet. Slightly elevated front three-quarter orthographic camera with no perspective distortion. Clean silhouette with smooth antialiased contours, no drawn outlines. No pixel art, emoji, photoreal textures, excessive gloss, hard rim lights or dramatic lighting.',
+  },
   party: {
     label: 'Party Menu Pixel',
     description: '32px three-quarter icons with compact silhouettes and cel shading',
@@ -62,7 +67,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'classic';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'bdsp';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
