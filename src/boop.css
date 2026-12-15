@@ -1667,7 +1667,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-app .element-emoji > img {
   width: 98% !important;
   height: 98% !important;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .boop-app .element-emoji > span[role="img"] {
   font-size: 98%;
@@ -1678,7 +1678,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-app img.boop-archive-sprite {
   box-sizing: border-box;
   padding: 1%;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 /* Foundry pagination: discover more without mounting every sprite at once. */
