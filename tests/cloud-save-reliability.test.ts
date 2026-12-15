@@ -15,7 +15,7 @@ test('cloud write reconciliation recognizes exact JSONB payload after response t
 test('normal progress save does not wait for sprite uploads; near-limit saves compact first',()=>{
  const ui=readFileSync(new URL('../src/components/CloudSaves.tsx',import.meta.url),'utf8');
  const action=ui.slice(ui.indexOf('let json = JSON.stringify(JSON.parse(local))'),ui.indexOf('}>Save to cloud'));
- assert.match(action,/if \(cloudPayloadBytes\(JSON.parse\(json\)\) > CLOUD_SAVE_MAX_BYTES - 256 \* 1024\) \{/);
+ assert.match(action,/if \(cloudPayloadBytes\(JSON.parse\(json\)\) > CLOUD_SAVE_MAX_BYTES - 256 \* 1024 && json\.includes\('data:image\/'\)\) \{/);
  assert.match(action,/syncProfileSprites/);
  assert.match(action,/writeCloudSave\(json, snapshot\?\.revision \?\? 0, user.id\)/);
 });
