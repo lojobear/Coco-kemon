@@ -6,7 +6,7 @@ import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
 import { chooseSpriteCandidate, refineGeneratedSprite, scoreSprite, SPRITE_BEST_OF } from './spriteRefine';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
-import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE } from './miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE, alphaBounds } from './miniSpriteStyle';
 
 const ELEMENT_SPRITE_CACHE_PREFIX = 'pixelimage-v9-2p5d:';
 const LEGACY_NATIVE_IMAGE_V8_CACHE_PREFIX = 'pixelimage-v8:';
@@ -104,14 +104,49 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   // First key out the chroma background at FULL image resolution.
   // Previous processing keyed magenta only after 512px -> 128px resampling;
   // merged pink edge pixels looked like glitchy holes or pixel fringes.
-  const sourceSize = 512;
+  const sourceSize = style === 'bdsp' ? Math.min(1024, Math.max(image.naturalWidth || 512, image.naturalHeight || 512)) : 512;
   const source = document.createElement('canvas');
   source.width = source.height = sourceSize;
   const sourceContext = source.getContext('2d');
   if (!sourceContext) throw new Error('Could not process generated artwork.');
-  sourceContext.imageSmoothingEnabled = false;
+  sourceContext.imageSmoothingEnabled = style === 'bdsp';
+  if (style === 'bdsp') sourceContext.imageSmoothingQuality = 'high';
   sourceContext.clearRect(0, 0, sourceSize, sourceSize);
-  sourceContext.drawImage(image, 0, 0, sourceSize, sourceSize);
+  if (style === 'bdsp' && image.naturalWidth && image.naturalHeight) {
+    const fit = sourceSize / Math.max(image.naturalWidth, image.naturalHeight);
+    // Border sampling works only if the original background extends to the
+    // canvas corners. Normalize the model output before keying and framing.
+    source.width = Math.max(1, Math.round(image.naturalWidth * fit));
+    source.height = Math.max(1, Math.round(image.naturalHeight * fit));
+    sourceContext.imageSmoothingEnabled = true;
+    sourceContext.imageSmoothingQuality = 'high';
+  }
+  sourceContext.drawImage(image, 0, 0, source.width, source.height);
+  if (style === 'bdsp' && typeof sourceContext.getImageData === 'function' && typeof sourceContext.putImageData === 'function') {
+    const w = source.width, h = source.height;
+    const pixels = sourceContext.getImageData(0, 0, w, h);
+    // A genuinely transparent image may contain intentional pinks and soft alpha.
+    const cornerAlpha = [3, (w - 1) * 4 + 3, w * (h - 1) * 4 + 3, w * h * 4 - 1];
+    if (!cornerAlpha.every(i => pixels.data[i] < 24)) {
+      removeMagentaMask(pixels.data, w, h);
+      removeEdgeConnectedBackground(pixels.data, w, h);
+    }
+    assertTransparentSprite(pixels.data, w, h);
+    const bounds = alphaBounds(pixels.data, w, h);
+    if (!bounds) throw new Error('The image has no usable sprite silhouette.');
+    sourceContext.putImageData(pixels, 0, 0);
+    const framed = document.createElement('canvas');
+    const size = framed.width = framed.height = spriteStyleSize(style);
+    const ctx = framed.getContext('2d');
+    if (!ctx) throw new Error('Could not frame generated artwork.');
+    const scale = size * 0.78 / Math.max(bounds.width, bounds.height);
+    const fw = bounds.width * scale, fh = bounds.height * scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, bounds.left, bounds.top, bounds.width, bounds.height, (size-fw)/2, (size-fh)/2, fw, fh);
+    return framed.toDataURL('image/png');
+  }
+  if (style === 'bdsp') return source.toDataURL('image/png');
   const sourcePixels = typeof sourceContext.getImageData === 'function' && typeof sourceContext.putImageData === 'function'
     ? sourceContext.getImageData(0, 0, sourceSize, sourceSize)
     : undefined;

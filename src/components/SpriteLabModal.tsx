@@ -193,7 +193,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     setUploading(true);
     rerollNonce.current += 1;
     const variation = `${mode}-${Date.now().toString(36)}-${rerollNonce.current}`;
-    setStatus(mode === 'reroll' ? 'Generating a fresh high-quality 2.5D pixel sprite…' : 'Rebuilding this sprite with premium 2.5D pixel depth…');
+    setStatus(mode === 'reroll' ? 'Generating a fresh 3D miniature…' : 'Rebuilding this sprite as a 3D miniature…');
     try {
       const sprite = await upgradeElementEmoji(target.name, variation);
       // The generated art must become the selected item's active sprite. Previously
@@ -201,10 +201,10 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
       // kept winning and made both buttons appear broken.
       await persistSprite(target, sprite);
       setStatus(mode === 'reroll'
-        ? `${target.name} rerolled with a new high-quality 2.5D pixel sprite.`
-        : `${target.name} upgraded to premium 2.5D pixel art.`);
+        ? `${target.name} rerolled with a new 3D miniature.`
+        : `${target.name} upgraded to a 3D miniature.`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Pixel sprite generation failed.');
+      setStatus(error instanceof Error ? error.message : 'Sprite generation failed.');
     } finally {
       setUploading(false);
     }
@@ -308,7 +308,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
               <div className="boop-sprite-actions"><button className="boop-primary" disabled={uploading} onClick={() => chooseReplacement(selected)}><Upload size={18} />Replace sprite</button><button className="boop-secondary" disabled={uploading} onClick={() => void reroll(selected)}><RefreshCw size={18} />{uploading ? 'Working…' : 'Reroll sprite'}</button></div>
               <div className="boop-artwork-settings" style={{display:'grid',gap:8}}>
                 <label htmlFor="boop-art-style">Change art style</label>
-                <select id="boop-art-style" value={artStyle} disabled={uploading} onChange={event => { setArtStyle(event.target.value as SpriteArtStyle); setStylePreview(null); }} className="boop-secondary" style={{width:'100%',minHeight:44}}>{[true,false].map(pixel => <optgroup key={String(pixel)} label={pixel?'Pixel art styles':'Experimental styles'}>{(Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]).filter(style=>isPixelSpriteStyle(style)===pixel).map(style => <option key={style} value={style}>{SPRITE_ART_STYLES[style].label}</option>)}</optgroup>)}</select>
+                <select id="boop-art-style" value={artStyle} disabled={uploading} onChange={event => { setArtStyle(event.target.value as SpriteArtStyle); setStylePreview(null); }} className="boop-secondary" style={{width:'100%',minHeight:44}}>{[false,true].map(pixel => <optgroup key={String(pixel)} label={pixel?'Pixel art styles':'Smooth 3D styles'}>{(Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]).filter(style=>isPixelSpriteStyle(style)===pixel).map(style => <option key={style} value={style}>{SPRITE_ART_STYLES[style].label}</option>)}</optgroup>)}</select>
                 <small>{SPRITE_ART_STYLES[artStyle].description} · Uses one image generation request.</small>
                 <button type="button" className="boop-primary" disabled={uploading} onClick={() => void previewStyle(selected)}><Sparkles size={16}/>Preview new style</button>
                 <button type="button" className="boop-secondary" disabled={uploading} onClick={()=>void previewMaskRepair(selected)}>Remove magenta mask (free)</button>

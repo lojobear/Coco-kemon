@@ -13,7 +13,7 @@ export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni'
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
-export const SPRITE_ENGINE_VERSION = 'v29-classic-menu:classic';
+export const SPRITE_ENGINE_VERSION = 'v30-overworld-miniature:bdsp';
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
@@ -31,6 +31,17 @@ const SHINY_SPRITE_DIRECTION = [
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
   const steamSubject = key.toLowerCase() === 'steam' ? 'A pale blue curl of water vapor from boiling water.' : '';
+  if (style === 'bdsp') {
+    return [
+      `ART STYLE ID: ${style}`,
+      `SUBJECT: ${JSON.stringify(key)}. ${steamSubject || spriteSubjectDirection(key)}`,
+      styleDirection(style),
+      'Keep distinctive anatomy, real materials and the natural local palette unless a shiny variant was requested. For hybrids, keep the main silhouette and integrate the second idea into it; do not add unrelated props.',
+      'OUTPUT: One fully visible, centered subject, occupying about 78% of the square on its longest axis with clear margins. Transparent PNG; if native alpha is unavailable use only perfectly flat #FF00FF for removal. No floor, cast shadow, pedestal, scenery, border, lettering, logos or watermarks. Image only.',
+      shiny ? 'SHINY / ALTERNATE COLORWAY: This is not a different subject. Keep the same model, silhouette, camera and matte finish. Change the primary and secondary pigment colors substantially, with no glitter, particles or glow.' : '',
+      variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh standalone depiction of the same subject with small pose or material-detail changes; keep the camera and composition.` : '',
+    ].filter(Boolean).join('\n');
+  }
   if (style === 'party') {
     return [
       `ART STYLE ID: ${style}`,
@@ -163,13 +174,9 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
       res.json({
         imageBase64: image.data,
         mimeType: image.mimeType,
-        provenance: image.model.startsWith('@cf/')
-          ? 'cloudflare-workers-ai-pixel-art'
-          : image.model.startsWith('runware:')
-            ? 'runware-flux-pixel-art'
-            : image.model === 'muse_image'
-              ? 'runway-muse-pixel-art'
-              : 'gemini-native-image-pixel-art',
+        provenance: `${image.model.startsWith('@cf/') ? 'cloudflare-workers-ai'
+          : image.model.startsWith('runware:') ? 'runware-flux'
+            : image.model === 'muse_image' ? 'runway-muse' : 'gemini-native-image'}-${isPixelSpriteStyle(style) ? 'pixel-art' : 'sprite-art'}`,
         model: image.model,
         engineVersion: SPRITE_ENGINE_VERSION,
         shiny,
