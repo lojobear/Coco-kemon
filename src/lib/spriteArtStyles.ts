@@ -1,5 +1,10 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  overworld: {
+    label: 'Overworld Pixel Miniature',
+    description: 'Rounded overworld miniatures with stepped pixel shading and bold black outlines',
+    prompt: 'Draw an original overworld miniature from a slightly elevated front three-quarter orthographic camera. Use compact figurine proportions, rounded forms and enlarged defining features. Characters have larger heads and shorter limbs where appropriate. Keep recognizable objects in their own shapes. Use cheerful local colours and matte top-left lighting, rendered with three to five flat pixel shades per material. Use clean pixel clusters, stepped highlights, and a bold continuous near-black silhouette outline with finer coloured lines between parts. Preserve open spaces like handles and gaps between limbs. Use original designs with no franchise characters or branding.',
+  },
   bdsp: {
     label: 'Overworld Miniature 3D',
     description: 'Rounded chibi miniatures with soft shading, matte colour and an elevated orthographic view',
@@ -67,7 +72,7 @@ export const SPRITE_ART_STYLES = {
   glass: { label: 'Art Glass', description: 'Translucent sculpted glass collectible', prompt: 'Miniature sculpted art-glass collectible, richly coloured glass with controlled refraction, bright specular highlights and recognizable solid silhouette, no external glow or pedestal.' },
 } as const;
 export type SpriteArtStyle = keyof typeof SPRITE_ART_STYLES;
-export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'bdsp';
+export const DEFAULT_SPRITE_ART_STYLE: SpriteArtStyle = 'overworld';
 export function isSpriteArtStyle(value: unknown): value is SpriteArtStyle {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SPRITE_ART_STYLES, value);
 }
@@ -76,6 +81,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { overworld:96, party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

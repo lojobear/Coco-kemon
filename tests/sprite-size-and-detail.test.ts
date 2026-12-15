@@ -3,9 +3,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildSpritePrompt } from '../server/emoji';
 import { BOOP_MINI_REFERENCE_VERSION } from '../server/spriteReference';
-import { composeFurniStylePixels, composeMonsterMenuPixels, composePartyMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composeOverworldPixelSprite, composePartyMenuPixels, composeMiniSpritePixels, alphaBounds, MINI_CANVAS_SIZE, MINI_FOOTPRINT_WIDTH, MINI_FOOTPRINT_HEIGHT, MINI_MAX_OPAQUE_COLORS } from '../src/lib/miniSpriteStyle';
 
 import { removeEdgeConnectedBackground } from '../src/lib/spritePixelCleanup';
+
+test('overworld pixel sprites bake a black outline around opaque art', () => {
+  const source = new Uint8ClampedArray(8 * 8 * 4);
+  for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) {
+    source.set([245, 190, 55, 255], (y * 8 + x) * 4);
+  }
+  const output = composeOverworldPixelSprite(source, 8, 8);
+  const at = (x: number, y: number) => Array.from(output.slice((y * 96 + x) * 4, (y * 96 + x) * 4 + 4));
+  assert.equal(output.length, 96 * 96 * 4);
+  assert.deepEqual(at(48, 48), [245, 190, 55, 255]);
+  assert.deepEqual(at(48, 10), [0, 0, 0, 255]);
+  assert.deepEqual(at(48, 9), [0, 0, 0, 0]);
+});
 
 const css = readFileSync(new URL('../src/boop.css', import.meta.url), 'utf8');
 test('sprite artwork is ~8.9% bigger without changing layout and touch-target geometry', () => {
