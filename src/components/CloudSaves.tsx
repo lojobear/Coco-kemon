@@ -169,7 +169,7 @@ export function CloudSaves({ open, onClose }: { open: boolean; onClose: () => vo
           // Game progress must not depend on a full sprite library sync.
           // Existing private references and inline PNGs are valid save data.
           // Compact first only when close to the database's JSONB byte ceiling.
-          if (cloudPayloadBytes(JSON.parse(json)) > CLOUD_SAVE_MAX_BYTES - 256 * 1024) {
+          if (cloudPayloadBytes(JSON.parse(json)) > CLOUD_SAVE_MAX_BYTES - 256 * 1024 && json.includes('data:image/')) {
             setMessage('Compact save: syncing artwork before saving progress…');
             const sprites = await trackSpriteSync(() => syncProfileSprites(user.id, local, 'save'));
             if (!current()) return;
@@ -177,6 +177,7 @@ export function CloudSaves({ open, onClose }: { open: boolean; onClose: () => vo
             game.current.applyProfileSpriteChanges(sprites.changes);
           }
           if (!current()) return;
+          setMessage(`Uploading ${(cloudPayloadBytes(JSON.parse(json)) / 1048576).toFixed(2)} MiB of progress…`);
           const saved = await writeCloudSave(json, snapshot?.revision ?? 0, user.id);
           if (current()) { setSnapshot(saved); setMessage('Progress saved to your Google account. Sprite sync is separate.'); }
         })}>Save to cloud</button>
