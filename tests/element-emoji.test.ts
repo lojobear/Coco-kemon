@@ -62,7 +62,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
   let lastPrompt = '';
   registerEmojiRoute(app, async prompt => {
     lastPrompt = prompt;
-    assert.match(prompt, /ART STYLE ID: bdsp|ART STYLE ID: monstermenu/);
+    assert.match(prompt, /ART STYLE ID: overworld|ART STYLE ID: monstermenu/);
     calls++;
     await new Promise(r => setTimeout(r, 20));
     return fakeImage;
@@ -82,9 +82,9 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     const firstReply = await replies[0].json() as any;
     const secondReply = await replies[1].json() as any;
     assert.deepEqual(firstReply, secondReply);
-    assert.equal(firstReply.engineVersion, 'v30-overworld-miniature:bdsp');
-    assert.equal(firstReply.style, 'bdsp');
-    assert.equal(firstReply.provenance, 'gemini-native-image-sprite-art');
+    assert.equal(firstReply.engineVersion, 'v31-overworld-pixel:overworld');
+    assert.equal(firstReply.style, 'overworld');
+    assert.equal(firstReply.provenance, 'gemini-native-image-pixel-art');
     assert.equal(firstReply.mimeType, 'image/png');
     assert.equal(firstReply.imageBase64, fakeImage.data);
     assert.equal((await post('MOON ROCK')).status, 200);
@@ -92,7 +92,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
 
     const refreshed = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(refreshed.status, 200);
-    assert.equal((await refreshed.json()).style, 'bdsp');
+    assert.equal((await refreshed.json()).style, 'overworld');
     assert.equal(calls, 2);
     const repeated = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(repeated.status, 200);
@@ -105,7 +105,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     assert.match(lastPrompt, /readable handheld roster pixel icon/);
     assert.equal(calls, 4, 'A different style uses a separate preview cache entry');
     assert.equal((await post('Moon Rock', { style: 'monstermenu' })).status, 400);
-    assert.equal((await (await post('Moon Rock')).json()).style, 'bdsp');
+    assert.equal((await (await post('Moon Rock')).json()).style, 'overworld');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
     assert.equal(calls, 4);

@@ -44,7 +44,7 @@ test('Shiny and reroll keep the same object but different palette and geometry',
   assert.match(reroll, /Variation token: "new-angle"/);
 });
 
-test('Klein receives the complete Overworld Miniature prompt in one multipart image request', async () => {
+test('Klein receives the complete Overworld Pixel Miniature prompt in one multipart image request', async () => {
   const calls: Array<{model: string; form: FormData}> = [];
   setWorkersAiBinding({
     run: async (model: string, input: any) => {
