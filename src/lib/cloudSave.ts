@@ -61,22 +61,27 @@ export async function writeCloudSave(json: string, revision: number, userId: str
   if (!cloud) throw new Error('Cloud saves are not configured yet.');
   const payload = JSON.parse(json);
   validateCloudPayload(payload);
-  const token = await accountToken(userId);
-  const { data, error } = await cloud.rpc('write_game_save', {
-    save_payload: payload, expected_revision: revision,
-  }).abortSignal(AbortSignal.timeout(CLOUD_SAVE_TIMEOUT_MS)).single().setHeader('Authorization', `Bearer ${token}`);
-  if (error?.code === '40001') throw new Error('Another device saved newer progress. Refresh cloud info, then load it or explicitly replace it.');
-  if (error?.code === '23514') throw new Error('The cloud rejected this save because it exceeds a data or size limit. Export a device backup and retry after syncing sprites.');
-  if (error?.code === '28000' || error?.code === '42501') throw new Error('Your cloud session is no longer authorized. Sign in again without clearing your device data.');
-  const saved = data as CloudSave;
-  if (!error && saved && Number.isInteger(saved.revision)) return saved;
-  // A network timeout can occur AFTER Postgres commits. Confirm the exact
-  // payload and expected next revision before reporting failure or retrying.
-  // Never retry a write automatically or overwrite a newer revision.
-  let latest:CloudSave|null=null;
-  try { latest=await readCloudSave(userId); } catch { /* outcome remains unknown */ }
-  if(latest&&confirmedCloudWrite(latest,payload,revision))return latest;
-  if(latest&&latest.revision>revision)throw new Error('Cloud progress changed. Refresh cloud info before saving again; your device progress is unchanged.');
+  // Retrying with the original revision cannot overwrite a newer save.
+  // Reconcile ambiguous outcomes before attempting another write.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const token = await accountToken(userId);
+    const { data, error } = await cloud.rpc('write_game_save', {
+      save_payload: payload, expected_revision: revision,
+    }).abortSignal(AbortSignal.timeout(CLOUD_SAVE_TIMEOUT_MS)).single().setHeader('Authorization', `Bearer ${token}`);
+    const saved = data as CloudSave;
+    if (!error && confirmedCloudWrite(saved, payload, revision)) return saved;
+    if (error?.code === '23514') throw new Error('The cloud rejected this save because it exceeds a data or size limit. Export a device backup and retry after syncing sprites.');
+    if (error?.code === '28000' || error?.code === '42501') throw new Error('Your cloud session is no longer authorized. Sign in again without clearing your device data.');
+    let latest: CloudSave | null = null;
+    let checked = false;
+    try { latest = await readCloudSave(userId); checked = true; } catch { /* outcome unknown */ }
+    if (confirmedCloudWrite(latest, payload, revision)) return latest!;
+    if (error?.code === '40001' || (latest && latest.revision > revision)) {
+      throw new Error('Cloud progress changed. Refresh cloud info before saving again; your device progress is unchanged.');
+    }
+    if (!checked || (latest?.revision ?? 0) !== revision || attempt === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt));
+  }
   throw new Error('Could not confirm the cloud save. Your device progress is unchanged. Refresh cloud info before retrying, or export a device backup.');
 }
 
