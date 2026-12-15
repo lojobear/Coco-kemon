@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCloudPayload } from '../src/lib/cloudSave';
+import { validateCloudPayload, CLOUD_SAVE_MAX_BYTES } from '../src/lib/cloudSave';
 import { STARTER_MATERIALS, ALL_PROCESSES, INITIAL_HABITATS } from '../src/lib/starterData';
 import { STARTER_ELEMENTS } from '../src/lib/infiniteCraftData';
 
@@ -13,5 +13,6 @@ test('cloud backup preserves the current version’s shiny discoveries and both 
   assert.deepEqual(JSON.parse(validateCloudPayload(payload)), payload);
   assert.throws(() => validateCloudPayload({ ...payload, version: 4 }), /Unsupported/);
   assert.throws(() => validateCloudPayload({ ...payload, crafting: [{ id: 'broken', isShiny: 'yes' }] }), /Invalid/);
-  assert.throws(() => validateCloudPayload({ ...payload, extra: 'x'.repeat(8 * 1024 * 1024) }), /cloud limit/);
+  assert.doesNotThrow(() => validateCloudPayload({ ...payload, extra: 'x'.repeat(8 * 1024 * 1024) }));
+  assert.throws(() => validateCloudPayload({ ...payload, extra: 'x'.repeat(CLOUD_SAVE_MAX_BYTES) }), /cloud limit/);
 });

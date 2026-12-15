@@ -1288,7 +1288,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-sticker-index {align-self:flex-start;color:#b2bbc4;letter-spacing:1px;font-size:9px;font-weight:800;}
 .boop-album-art {position:relative;display:grid;place-items:center;width:min(100%,110px);height:110px;flex-shrink:0;border:1px solid #edf0f3;border-radius:14px;background:radial-gradient(circle at 47% 44%,#fff 28%,#f7f8fa 100%);}
 .boop-album-art .element-emoji,.boop-album-art .craft-emoji {display:grid;place-items:center;width:89%!important;height:89%!important;min-height:0!important;font-size:65px;}
-.boop-album-art img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;}
+.boop-album-art img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto;}
 .boop-album-art--shiny {background:linear-gradient(135deg,#fff 34%,#f4eaff 100%);border-color:#e4d5fa;}
 .boop-album-art--celestial {background:radial-gradient(circle at 48% 45%,#fffbe8 20%,#ede7ff 100%);border-color:#e8d5a3;}
 .boop-album-art--celestial img {filter:sepia(.75) saturate(2.3) hue-rotate(193deg) contrast(1.08) brightness(1.12);}
@@ -1667,7 +1667,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-app .element-emoji > img {
   width: 98% !important;
   height: 98% !important;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .boop-app .element-emoji > span[role="img"] {
   font-size: 98%;
@@ -1678,7 +1678,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-app img.boop-archive-sprite {
   box-sizing: border-box;
   padding: 1%;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 /* Foundry pagination: discover more without mounting every sprite at once. */
@@ -2053,10 +2053,10 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 }
 .boop-sprite-preview .boop-preview-zoom .boop-editor-sprite {
   width:190px;height:190px;max-width:none;
-  image-rendering:pixelated;
+  image-rendering:auto;
 }
 .boop-sprite-preview .boop-preview-zoom img {
-  image-rendering:pixelated!important;
+  image-rendering:auto;
 }
 @media(prefers-reduced-motion:reduce) {
   .boop-sprite-preview .boop-preview-zoom {transition:none;}

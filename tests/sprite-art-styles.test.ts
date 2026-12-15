@@ -21,10 +21,24 @@ test('explicit styles keep the subject and their own art direction', () => {
     }
   }
 });
-test('Classic Boop is the default with menu-icon readability; Party Menu remains selectable', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE,'classic');
-  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'classic'));
-  const classic = buildSpritePrompt('Fire Truck', '', true);
+test('Overworld Miniature 3D is the default without any pixel rendering instructions', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE, 'bdsp');
+  assert.equal(buildSpritePrompt('Water'), buildSpritePrompt('Water', '', false, 'bdsp'));
+  const prompt = buildSpritePrompt('Fire Truck', 'reroll', true);
+  assert.match(prompt, /Pokémon Brilliant Diamond and Shining Pearl/);
+  assert.match(prompt, /slightly elevated front three-quarter orthographic camera/i);
+  assert.match(prompt, /matte materials/);
+  assert.match(prompt, /Transparent PNG/);
+  assert.match(prompt, /78%/);
+  assert.match(prompt, /SHINY \/ ALTERNATE COLORWAY/);
+  assert.match(prompt, /reroll/);
+  assert.doesNotMatch(prompt, /pixel grid|nearest-neighbour|sharp iridescent pixel highlights|BOOP v19/);
+  assert.ok(prompt.length < 3950);
+  assert.equal(isPixelSpriteStyle('bdsp'), false);
+});
+
+test('Classic Boop and Party Menu remain selectable', () => {
+  const classic = buildSpritePrompt('Fire Truck', '', true, 'classic');
   assert.equal(readPromptArtStyle(classic),'classic');
   assert.match(classic, /BOOP v19 COMPACT ISOMETRIC/);
   assert.match(classic, /MENU ICON READABILITY: Keep the Classic Boop isometric depth/);
@@ -40,20 +54,20 @@ test('Classic Boop is the default with menu-icon readability; Party Menu remains
   assert.doesNotMatch(full, /#FF00FF|BOOP v19/);
   assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(full, /side-view/);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),112);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),512);
   assert.equal(spriteStyleSize('party'),32);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);
-  assert.equal(Object.keys(SPRITE_ART_STYLES).length,27);
+  assert.equal(Object.keys(SPRITE_ART_STYLES).length,28);
   assert.equal(isSpriteArtStyle('__proto__'), false);
   assert.equal(isSpriteArtStyle('arbitrary prompt'), false);
 });
 
-test('pixel-first menu has twenty-four pixel styles and three smooth experiments',()=>{
+test('style menu has twenty-four pixel styles and four smooth styles',()=>{
  const styles=Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[];
  assert.equal(styles.filter(isPixelSpriteStyle).length,24);
- assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,3);
+ assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,4);
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });
 

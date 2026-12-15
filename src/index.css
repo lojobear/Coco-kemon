@@ -947,7 +947,7 @@ body {
 
 /* Generated element sprites: compact, transparent, nearest-neighbor pixel art, and never cropped. */
 .element-emoji { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; vertical-align:middle; }
-.element-emoji > img { display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; image-rendering:-moz-crisp-edges; image-rendering:crisp-edges; pointer-events:none; }
+.element-emoji > img { display:block; width:100%; height:100%; object-fit:contain; image-rendering:auto; pointer-events:none; }
 .element-emoji > span { font-size:inherit; }
 .craft-emoji { width:1.9em; height:1.9em; pointer-events:none; }
 .discovery-pick .discovery-emoji { width:64px; height:64px; max-width:none; overflow:visible; }
@@ -957,7 +957,7 @@ body {
 .element-emoji.reveal-art { display:flex; width:112px; height:112px; margin:24px auto; }
 
 /* Preserve chunky source pixels when sprites are displayed larger than their 64px generation grid. */
-.element-emoji > img { image-rendering:pixelated; image-rendering:-moz-crisp-edges; image-rendering:crisp-edges; }
+.element-emoji > img[src^="data:image/svg+xml"] { image-rendering:pixelated; }
 
 /* Integrated Function Kitchen: tactile work cards and a readable recipe ledger. */
 .kitchen-view { max-width:1120px; width:100%; margin:auto; padding:24px 18px 32px; color:#292923; }
