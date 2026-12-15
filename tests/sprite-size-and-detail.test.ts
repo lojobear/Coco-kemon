@@ -12,7 +12,7 @@ test('sprite artwork is ~8.9% bigger without changing layout and touch-target ge
   const sizeBlock = css.slice(css.indexOf('/* Sprite polish v19:'), css.indexOf('/* Foundry pagination:'));
   assert.ok(sizeBlock.startsWith('/* Sprite polish v19:'));
   assert.match(sizeBlock, /\.boop-app \.element-emoji > img \{[^}]*width: 98% !important;[^}]*height: 98% !important;/);
-  assert.match(sizeBlock, /image-rendering: pixelated/);
+  assert.match(sizeBlock, /image-rendering: auto/);
   assert.match(sizeBlock, /\.boop-app img\.boop-editor-sprite/);
   assert.match(sizeBlock, /padding: 1%;/);
   assert.ok(98/90>1.08 && 98/90<1.10);
