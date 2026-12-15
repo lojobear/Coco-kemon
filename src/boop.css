@@ -1291,7 +1291,7 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-album-art img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto;}
 .boop-album-art--shiny {background:linear-gradient(135deg,#fff 34%,#f4eaff 100%);border-color:#e4d5fa;}
 .boop-album-art--celestial {background:radial-gradient(circle at 48% 45%,#fffbe8 20%,#ede7ff 100%);border-color:#e8d5a3;}
-.boop-album-art--celestial img {filter:sepia(.75) saturate(2.3) hue-rotate(193deg) contrast(1.08) brightness(1.12);}
+.boop-album-art--celestial img {filter:sepia(.75) saturate(2.3) hue-rotate(193deg) contrast(1.08) brightness(1.12) var(--boop-sprite-outline,);}
 .boop-album-art--celestial .element-emoji>span {filter:sepia(.4) saturate(1.7) hue-rotate(182deg);}
 .boop-album-art i {position:absolute;top:3px;right:5px;font-style:normal;color:#9d72ce;text-shadow:0 0 9px #d2bbf8;font-size:20px;}
 .boop-album-art--celestial i {color:#dca949;text-shadow:0 0 10px #ffe3aa;font-size:25px;}
@@ -2015,9 +2015,9 @@ html.boop-native-shell .boop-app .boop-cloud-dialog {
 .boop-album-detail-tabs {flex-wrap:wrap;}
 .boop-album-detail-tabs button {flex:1 1 74px;}
 .boop-album-art--holo {background:linear-gradient(125deg,#effaff,#fdf0ff 55%,#e8fff4);border-color:#b8e4e9;}
-.boop-album-art--holo img {filter:saturate(1.3) hue-rotate(20deg);}
+.boop-album-art--holo img {filter:saturate(1.3) hue-rotate(20deg) var(--boop-sprite-outline,);}
 .boop-album-art--glitch {background:linear-gradient(125deg,#ebeafc,#edf9fa 55%,#fff0f5);border-color:#b8b8e2;}
-.boop-album-art--glitch img {filter:contrast(1.18) hue-rotate(165deg);}
+.boop-album-art--glitch img {filter:contrast(1.18) hue-rotate(165deg) var(--boop-sprite-outline,);}
 .boop-album-art--holo i {color:#288c96;}
 .boop-album-art--glitch i {color:#7162b7;}
 .boop-board-result.tier-epic,.boop-board-result.tier-legendary,.boop-board-result.tier-mythic,.boop-board-result.tier-secret {border-width:2px;}

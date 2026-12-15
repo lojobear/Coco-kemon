@@ -12,6 +12,13 @@
   scale: var(--boop-sprite-display-growth);
 }
 
+/* Follow the artwork's alpha edge on light surfaces. Room artwork has its own lighting. */
+:where(.boop-app[data-palette="white"]) img:where([data-boop-sprite-art], .boop-style-preview-sprite):not(:where(.boop-live-logo-art *, .boop-sprite-background *, .room-scene *)) {
+  --boop-sprite-outline: drop-shadow(.65px 0 #000) drop-shadow(-.65px 0 #000)
+    drop-shadow(0 .65px #000) drop-shadow(0 -.65px #000);
+  filter: var(--boop-sprite-outline);
+}
+
 /* Lab thumbnails already have a display scale. For nested images the parent
    provides it; direct images need both factors on the same element. */
 .boop-app .boop-sprite-lab :is(img.boop-picker-sprite, img.boop-style-preview-sprite) {

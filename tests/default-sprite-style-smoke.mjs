@@ -7,11 +7,16 @@ try{for(const width of [320,412,1440]){
  await page.goto(craftEntryURL(process.env.BOOP_BASE_URL||'http://127.0.0.1:3000'),{waitUntil:'networkidle'});
  const app = page.locator('#boop-app');
  assert.equal(await app.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(255, 255, 255)');
+ const boardSprite = page.locator('.boop-board-item img[data-boop-sprite-art]').first();
+ await boardSprite.waitFor();
+ const spriteFilter = image => image.evaluate(element => getComputedStyle(element).filter);
+ assert.match(await spriteFilter(boardSprite), /drop-shadow\(rgb\(0, 0, 0\)/);
  await page.getByRole('button', { name: 'Settings and tools' }).click();
  const appearance = page.getByLabel('Appearance', { exact: true });
  assert.equal(await appearance.inputValue(), 'light');
  await appearance.selectOption('dark');
  assert.equal(await app.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(21, 23, 27)');
+ assert.equal(await spriteFilter(boardSprite), 'none');
  await page.reload();
  await page.getByRole('button', { name: 'Settings and tools' }).click();
  assert.equal(await appearance.inputValue(), 'dark');
@@ -22,6 +27,7 @@ try{for(const width of [320,412,1440]){
  const spriteLab = page.locator('.boop-sprite-lab');
  assert.equal(await spriteLab.evaluate(element => getComputedStyle(element).getPropertyValue('--sprite-lab-display-scale').trim()), '.44');
  const stage = spriteLab.locator('.boop-preview-viewport');
+ assert.match(await spriteFilter(stage.locator('img[data-boop-sprite-art]').first()), /drop-shadow\(rgb\(0, 0, 0\)/);
  assert.equal((await stage.boundingBox()).height, 112);
  assert.equal(await spriteLab.locator('.boop-sprite-preview').evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
  for(const id of ['party','monstermenu','sticker','blueprint','stamp']){await style.selectOption(id);assert.equal(await style.inputValue(),id);}

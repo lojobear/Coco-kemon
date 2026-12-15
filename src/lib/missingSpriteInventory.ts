@@ -54,7 +54,7 @@ export function spriteInventoryState(
   if (requesting) return { state: 'generating', label: 'Waiting for the image service' };
   if (task?.active) return { state: 'preparing', label: 'Checking or saving artwork' };
   if (task?.scheduled) return { state: 'queued', label: 'Queued for generation' };
-  if (task) return { state: 'retry', label: task.lastError ? 'Last attempt failed. You can retry.' : 'Ready to try again' };
+  if (task) return { state: 'retry', label: task.lastError?.trim() || 'Ready to try again' };
   return scanned === false
     ? { state: 'missing', label: 'Needs generating' }
     : { state: 'checking', label: 'Checking saved art' };
