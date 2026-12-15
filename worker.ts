@@ -1,3 +1,4 @@
+import { compressedCloudSave } from './server/compressedCloudSave.js';
 import type { ArenaEnv } from './server/arenaApi.js';
 export { BoopArena } from './server/arenaObjects.js';
 import { handleAsNodeRequest } from 'cloudflare:node';
@@ -18,6 +19,7 @@ app.listen(3000);
 
 export default {
   fetch(request: Request, env: { AI?: any; QUARKPOP_CACHE?: any; BOOP_IMAGE_BUDGET?: any } & ArenaEnv) {
+    if (new URL(request.url).pathname === '/api/cloud-save') return compressedCloudSave(request);
     if (new URL(request.url).pathname.startsWith('/api/arena/')) return Response.json({error:'Arena is paused for now.'},{status:503,headers:{'Cache-Control':'no-store'}});
     setWorkersAiBinding(env.AI);
     setPersistentCacheBinding(env.QUARKPOP_CACHE);
