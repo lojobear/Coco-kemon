@@ -7,6 +7,20 @@ test('saved boards preserve separate layouts and pins without introducing unowne
  const parsed=parseSavedBoards(JSON.parse(JSON.stringify(state)),collection)!;assert.equal(parsed.activeId,'science');assert.equal(parsed.boards[0].tiles[0].pinned,true);assert.equal(parsed.boards[0].zoom,1.2);assert.equal(parsed.boards[1].tiles.length,1);assert.equal(parsed.boards[1].tiles[0].emoji,'🔥');assert.equal(parsed.boards[1].tiles[0].x,1300);
  assert.equal(nextBoardName(parsed.boards,'Science'),'Science 2');assert.equal(MAX_SAVED_BOARDS,12);
 });
+test('duplicated boards keep their copy label and number within the saved name limit', () => {
+ const state = initialSavedBoards();
+ const board = state.boards[0];
+ const original = 'x'.repeat(26) + '🌿 Lab';
+ board.name = original;
+ const first = nextBoardName(state.boards, original, 'copy');
+ assert.equal(first, 'x'.repeat(26) + ' copy');
+ state.boards.push({ ...board, id: 'copy-one', name: first.toUpperCase() });
+ const second = nextBoardName(state.boards, original, 'copy');
+ assert.equal(second, 'x'.repeat(25) + ' copy 2');
+ state.boards.push({ ...board, id: 'copy-two', name: second });
+ assert.ok(parseSavedBoards(state, collection));
+ assert.equal(nextBoardName(state.boards, 'Cooking', 'copy'), 'Cooking copy');
+});
 test('malformed, duplicate or unsupported board sets cannot replace saved work',()=>{
  const state=initialSavedBoards();
  for(const bad of [{...state,version:2},{...state,activeId:'missing'},{...state,boards:[]},{...state,boards:Array(13).fill(state.boards[0])},{...state,boards:[...state.boards,{...state.boards[0],id:'other',name:'MAIN BOARD'}]},{...state,boards:[{...state.boards[0],name:'x'.repeat(33)}]}])assert.equal(parseSavedBoards(bad,collection),null);
