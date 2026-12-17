@@ -6,6 +6,7 @@ const items=Array.from({length:90},(_,i)=>({id:`item-${i}`,name:`${['Fox','Robot
 items.push({id:'biochar',name:'Biochar',emoji:'⬛',category:'Animals',discoveredAt:1700000000099,craftCount:1});
 items.push({id:'cat-food',name:'Cat Food',emoji:'🥣',category:'Animals',discoveredAt:1700000000100,craftCount:1});
 items.push({id:'fire-truck',name:'Fire Truck',emoji:'🚒',category:'Elements & Energy',discoveredAt:1700000000101,craftCount:2});
+items.push({id:'cafe-mug',name:'Café Mug',emoji:'☕',category:'Objects',discoveredAt:1699999999999,craftCount:0});
 const expected=[...items].sort((a,b)=>b.discoveredAt-a.discoveredAt).map(item=>item.name);
 try{
  for(const width of [412,1440]){
@@ -24,6 +25,14 @@ try{
   await category.selectOption('Vehicles');assert.deepEqual(await names(),['Fire Truck']);
   await category.selectOption('Materials & Minerals');assert.ok((await names()).includes('Biochar'));
   await category.selectOption('Animals');assert.ok(!(await names()).includes('Biochar'));
+  await category.selectOption('all');
+  await page.getByRole('textbox',{name:'Search collectibles',exact:true}).fill(' CAFE mug ');
+  await page.getByRole('button',{name:'Inspect collectible Café Mug',exact:true}).waitFor();
+  assert.deepEqual(await names(),['Café Mug']);
+  await page.getByRole('button',{name:'Trophy room',exact:true}).click();
+  await page.getByRole('button',{name:'Place trophy in slot 1',exact:true}).click();
+  await page.getByRole('textbox',{name:'Search trophy items',exact:true}).fill('cafe mug');
+  await page.getByRole('button',{name:'Display normal Café Mug',exact:true}).waitFor();
   const saved=await page.evaluate(()=>new Promise((resolve,reject)=>{const opening=indexedDB.open('boop-game-progress',1);opening.onsuccess=()=>{const request=opening.result.transaction('saves').objectStore('saves').get('current');request.onsuccess=()=>{opening.result.close();resolve(request.result.envelope.crafting);};request.onerror=()=>reject(request.error);};opening.onerror=()=>reject(opening.error);}));assert.equal(saved.find(item=>item.name==='Cat Food').category,'Animals','display correction must not rewrite saved categories or pricing inputs');
   assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest and corrected display categories passed`);await page.close();
  }

@@ -31,6 +31,10 @@ type AlbumTab = 'album'|'sets'|'quests'|'room'|'foundry';
 const STICKER_PAGE_SIZE = 72;
 type AlbumFilter = 'all'|'shiny'|'celestial'|'holo'|'glitch'|'legendary'|'evolved';
 
+function searchableText(value: string): string {
+  return value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
+}
+
 function CollectibleArt({ item, variant = 'normal', animateStarter = false }: {item: InfiniteElement; variant?: CollectorVariant; animateStarter?: boolean}) {
   return <span className={`boop-album-art boop-album-art--${variant} boop-album-art--evolution-${evolutionFor(item).level}`}>
     <CraftSprite name={item.name} emoji={item.emoji} category={item.category} isShiny={variant==='shiny'} idle={false} animateStarter={animateStarter&&variant==='normal'}/>
@@ -134,12 +138,13 @@ export function CollectionAlbum({
   const byName=useMemo(()=>new Map<string,InfiniteElement>(catalog.map(e=>[discoveryIdentity(e.name),e] as [string,InfiniteElement])),[catalog]);
   const passport=useMemo(()=>buildCollectionPassport(catalog),[catalog]);
   const passportStats=useMemo(()=>passportTotals(passport),[passport]);
-  const passportQuery = passportSearch.trim().toLowerCase();
+  const passportQuery = searchableText(passportSearch);
+  const pickerQuery = searchableText(pickerSearch);
   const filteredPages = passport.filter(page => {
     if (passportFilter === 'incomplete' && (page.complete || !page.count)) return false;
     if (passportFilter === 'completed' && !page.complete) return false;
     if (passportFilter === 'unstarted' && page.count) return false;
-    return !passportQuery || [page.title, page.subtitle, ...page.names].some(text => text.toLowerCase().includes(passportQuery));
+    return !passportQuery || [page.title, page.subtitle, ...page.names].some(text => searchableText(text).includes(passportQuery));
   });
   if (passportSort === 'closest') {
     filteredPages.sort((a, b) => Number(a.complete) - Number(b.complete) || b.percent - a.percent);
@@ -148,9 +153,9 @@ export function CollectionAlbum({
   const custom=useMemo(()=>new Map(catalog.flatMap(e=>e.customSpriteUrl
     ? [[e.name.toLowerCase(),e.customSpriteUrl] as const]:[])),[catalog]);
   const shown=useMemo<InfiniteElement[]>(()=>{
-    const q=query.toLowerCase().trim();
-    const list=catalog.filter(e=>(!q||displayConceptName(e).toLowerCase().includes(q)||
-      e.connection?.toLowerCase().includes(q)||indexedCategory(e,categoryIndex).toLowerCase().includes(q)) && (categoryFilter==='all' || indexedCategory(e,categoryIndex)===categoryFilter) && (filter==='all'||
+    const q=searchableText(query);
+    const list=catalog.filter(e=>(!q||searchableText(displayConceptName(e)).includes(q)||
+      searchableText(e.connection ?? '').includes(q)||searchableText(indexedCategory(e,categoryIndex)).includes(q)) && (categoryFilter==='all' || indexedCategory(e,categoryIndex)===categoryFilter) && (filter==='all'||
       (filter==='shiny'&&availableVariants(e).includes('shiny'))||
       (filter==='celestial'&&Boolean(e.unlockedCelestial))||
       (filter==='holo'&&Boolean(e.unlockedHolo))||
@@ -493,7 +498,7 @@ export function CollectionAlbum({
         <div className="boop-trophy-picker-head"><div><small>DISPLAY SLOT {slotPicker+1}</small><h2>Choose a collectible</h2></div><button aria-label="Close trophy picker" onClick={()=>setSlotPicker(null)}><X/></button></div>
         <label className="boop-album-search"><Search size={18}/><input aria-label="Search trophy items" placeholder="Search your collection…" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/></label>
         <div className="boop-picker-options"><span>Frame</span>{(['classic','gold','holo'] as const).map(v=><button key={v} aria-pressed={frame===v} onClick={()=>setFrame(v)}>{v}</button>)}</div>
-        <div className="boop-trophy-picker-grid">{catalog.filter(item=>item.name.toLowerCase().includes(pickerSearch.toLowerCase())).slice(0,160).map(item=>
+        <div className="boop-trophy-picker-grid">{catalog.filter(item=>searchableText(item.name).includes(pickerQuery)).slice(0,160).map(item=>
           <div className="boop-picker-item" key={item.id}><CollectibleArt item={item}/>
             <strong>{item.name}</strong>
             <div>{availableVariants(item).map(variant=><button key={variant} onClick={()=>assign(item,variant)}
