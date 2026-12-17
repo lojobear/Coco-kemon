@@ -36,6 +36,15 @@ test('the default uses the Arcade 32-bit preset and grid', () => {
   assert.equal(isPixelSpriteStyle('bdsp'), false);
 });
 
+test('Boop Collectible is selectable with an outlined isometric 112-pixel prompt', () => {
+  const prompt = buildSpritePrompt('Fire Truck', 'reroll', true, 'collectible');
+  assert.equal(readPromptArtStyle(prompt), 'collectible');
+  assert.match(prompt, /elevated three-quarter orthographic view/i);
+  assert.match(prompt, /112x112-style pixel grid/);
+  assert.match(prompt, /continuous bold near-black outer outline/);
+  assert.match(prompt, /handheld menu size/);
+});
+
 test('Classic Boop and Party Menu remain selectable', () => {
   const classic = buildSpritePrompt('Fire Truck', '', true, 'classic');
   assert.equal(readPromptArtStyle(classic),'classic');
@@ -58,14 +67,14 @@ test('Classic Boop and Party Menu remain selectable', () => {
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
   assert.equal(isSpriteArtStyle('porcelain'), true);
-  assert.equal(Object.keys(SPRITE_ART_STYLES).length,29);
+  assert.equal(Object.keys(SPRITE_ART_STYLES).length,30);
   assert.equal(isSpriteArtStyle('__proto__'), false);
   assert.equal(isSpriteArtStyle('arbitrary prompt'), false);
 });
 
-test('style menu has twenty-five pixel styles and four smooth styles',()=>{
+test('style menu has twenty-six pixel styles and four smooth styles',()=>{
  const styles=Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[];
- assert.equal(styles.filter(isPixelSpriteStyle).length,25);
+ assert.equal(styles.filter(isPixelSpriteStyle).length,26);
  assert.equal(styles.filter(s=>!isPixelSpriteStyle(s)).length,4);
  assert.equal(spriteStyleSize('micro'),32);assert.equal(spriteStyleSize('gameboy'),48);assert.equal(spriteStyleSize('hd'),192);assert.equal(spriteStyleSize('glass'),512);
 });

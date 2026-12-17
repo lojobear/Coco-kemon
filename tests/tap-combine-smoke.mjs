@@ -29,6 +29,12 @@ try{
   assert.deepEqual(await boardGeometry(), beforeCombine, 'craft feedback does not move the board or composer');
   assert.ok(await result.evaluate(element => element.getBoundingClientRect().bottom <=
    document.querySelector('.boop-board-layout').getBoundingClientRect().top), 'feedback stays above the board');
+  const resultArt = result.getByRole('button', { name: 'Inspect Steam sprite', exact: true });
+  await resultArt.press('Enter');
+  const details = page.getByRole('dialog', { name: 'Steam', exact: true });
+  await details.waitFor();
+  assert.ok((await details.locator('.boop-discovery-portrait').boundingBox()).width >= 132);
+  await details.getByLabel('Close', { exact: true }).click();
   await page.getByRole('button',{name:'Select Steam to combine',exact:true}).click();
   await page.getByRole('button',{name:'Clear first ingredient',exact:true}).click();
   for(const slot of ['first','second']){

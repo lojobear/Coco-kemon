@@ -1178,7 +1178,9 @@ export function InfiniteCraftView() {
             <div className="boop-board-roll-odds" title="Independent probabilities per successful combination; recipe discoveries do not have fixed odds">
               {rollOddsCaption(lastResult.rarityTier, Boolean(lastResult.isShiny), Boolean(lastResult.unlockedCelestial), Boolean(lastResult.unlockedHolo), Boolean(lastResult.unlockedGlitch))}
             </div>
-            <CraftSprite name={lastResult.name} emoji={lastResult.emoji} isShiny={lastResult.isShiny}/>
+            <button type="button" className="boop-result-art" aria-label={`Inspect ${lastResult.name} sprite`} onClick={()=>setInspectedElement(lastResult)}>
+              <CraftSprite name={lastResult.name} emoji={lastResult.emoji} category={lastResult.category} isShiny={lastResult.isShiny}/>
+            </button>
             <div className="boop-result-info" role="status"><small className={spawnToast ? 'boop-board-toast' : undefined} title={spawnToast ?? undefined}>{spawnToast ?? (lastResult.isNew ? '✦ NEW DISCOVERY' : 'CREATED')}</small><strong>{lastResult.name}</strong><RarityBadges item={lastResult} compact showProgress={false}/><ElementValueBadge element={lastResult} valueBook={valueBook}/></div>
             <button onClick={()=>spawnOnCanvas(lastResult.name,lastResult.emoji,Boolean(lastResult.isShiny))} aria-label="Add another copy to board" title="Add another copy"><Plus size={17}/></button>
             <button aria-label={`Decorate with ${lastResult.name}`} title="Display in your room" onClick={()=>{try{sessionStorage.setItem(ROOM_DISPLAY_REQUEST,lastResult.name);}catch{/* Room library still contains this discovery. */}setActiveTab('rooms');}}><Home size={17}/></button>

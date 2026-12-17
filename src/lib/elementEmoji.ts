@@ -6,7 +6,7 @@ import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
 import { chooseSpriteCandidate, refineGeneratedSprite, scoreSprite, SPRITE_BEST_OF } from './spriteRefine';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
-import { composeFurniStylePixels, composeMonsterMenuPixels, composeOverworldPixelSprite, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE, alphaBounds } from './miniSpriteStyle';
+import { composeFurniStylePixels, composeMonsterMenuPixels, composeOutlinedPixelSprite, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE, alphaBounds } from './miniSpriteStyle';
 
 const ELEMENT_SPRITE_CACHE_PREFIX = 'pixelimage-v9-2p5d:';
 const LEGACY_NATIVE_IMAGE_V8_CACHE_PREFIX = 'pixelimage-v8:';
@@ -175,9 +175,9 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   // guard is a graceful fallback for test shims and older embedded browsers.
   if (typeof pixelContext.getImageData !== 'function' || typeof pixelContext.putImageData !== 'function'
       || typeof ImageData === 'undefined') return pixels.toDataURL('image/png');
-  if ((style === 'overworld' || style === 'party') && sourcePixels) {
-    const compose = style === 'overworld' ? composeOverworldPixelSprite : composePartyMenuPixels;
-    const composed = compose(sourcePixels.data, sourceSize, sourceSize);
+  if ((style === 'collectible' || style === 'overworld' || style === 'party') && sourcePixels) {
+    const composed = style === 'party' ? composePartyMenuPixels(sourcePixels.data, sourceSize, sourceSize)
+      : composeOutlinedPixelSprite(sourcePixels.data, sourceSize, sourceSize, style);
     assertTransparentSprite(composed, logicalSize, logicalSize);
     pixelContext.putImageData(new ImageData(composed, logicalSize, logicalSize), 0, 0);
     return pixels.toDataURL('image/png');

@@ -129,12 +129,12 @@ export function composePartyMenuPixels(pixels: Uint8ClampedArray, width: number,
   });
 }
 
-export function composeOverworldPixelSprite(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
-  const size = spriteStyleSize('overworld');
-  const footprint = Math.round(size * 0.78);
+export function composeOutlinedPixelSprite(pixels: Uint8ClampedArray, width: number, height: number, style: 'overworld' | 'collectible'): Uint8ClampedArray {
+  const size = spriteStyleSize(style);
+  const footprint = Math.round(size * (style === 'collectible' ? 0.82 : 0.78));
   const sprite = composeSpritePixels(pixels, width, height, {
     size, footprintWidth: footprint, footprintHeight: footprint,
-    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 32,
+    centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: style === 'collectible' ? 40 : 32,
   });
   const outlined = sprite.slice();
   // Extend the silhouette by one black pixel from the original alpha mask.

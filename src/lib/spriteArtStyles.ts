@@ -1,5 +1,10 @@
 /** Shared style choices for generation and explicit edits. */
 export const SPRITE_ART_STYLES = {
+  collectible: {
+    label: 'Boop Collectible',
+    description: 'Colorful isometric miniatures with bold outlines and crisp inventory-style pixels',
+    prompt: 'Draw one original Boop collectible with a silhouette readable at handheld menu size. Use an elevated three-quarter orthographic view. Give furniture and geometric objects clear stepped isometric planes, and keep round forms and living subjects softly rounded in shape with compact miniature proportions. Keep the named subject recognizable. Use saturated local colours, warm top-left lighting, stepped three-to-five-tone shading per material, and a continuous bold near-black outer outline. Use thinner colored interior lines and one or two crisp identifying details, such as a weave, bright metal highlight or fabric seam, where the material calls for it. Keep intentional gaps clear and use tidy pixel clusters that read at small sizes. No franchise characters or branding.',
+  },
   overworld: {
     label: 'Overworld Pixel Miniature',
     description: 'Rounded overworld miniatures with stepped pixel shading and bold black outlines',
@@ -81,6 +86,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { overworld:96, party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { collectible:112, overworld:96, party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

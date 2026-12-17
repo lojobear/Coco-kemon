@@ -1,7 +1,7 @@
 /* Grow sprite art, not its slot, tap target, or saved image.
    Use the individual scale property so existing transform animations still compose. */
 .boop-app {
-  --boop-sprite-display-growth: 1.15;
+  --boop-sprite-display-growth: 1.4375;
 }
 
 .boop-app :is(.boop-live-logo-art, .boop-sprite-background) {
@@ -10,6 +10,16 @@
 
 .boop-app img[data-boop-sprite-art] {
   scale: var(--boop-sprite-display-growth);
+}
+
+.boop-discovery-portrait {
+  width: clamp(132px, 42vw, 180px);
+  aspect-ratio: 1;
+}
+
+.boop-app .boop-discovery-portrait .boop-dossier-living {
+  width: 75%;
+  height: 75%;
 }
 
 /* Follow the artwork's alpha edge on light surfaces. Room artwork has its own lighting. */

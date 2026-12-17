@@ -2,7 +2,7 @@ import { displayConceptName } from '../lib/conceptMeaning';
 import { ElementValuePanel } from './ElementValue';
 import type { CollectionValueBook } from '../lib/elementValue';
 import { CraftSprite } from './CraftSprite';
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { X, Sparkles, PlusCircle, Lock, ArrowRight, CalendarDays } from 'lucide-react';
 import { type InfiniteElement } from '../lib/infiniteCraftData';
 import { sound } from '../lib/audio';
@@ -24,6 +24,15 @@ export function ElementDossierModal({
   valueBook,
 }: ElementDossierModalProps) {
   const [viewingShiny, setViewingShiny] = useState<boolean>(Boolean(element?.isShiny || element?.unlockedShiny));
+  const titleId = useId();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
   if (!element) return null;
 
   const isShinyUnlocked = Boolean(element.unlockedShiny || element.isShiny);
@@ -54,12 +63,14 @@ export function ElementDossierModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md overflow-y-auto animate-fadeIn select-none"
     >
       <div
+        role="dialog" aria-modal="true" aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
         className="relative w-full max-w-md rounded-3xl border border-slate-700/80 bg-[#11141c] shadow-2xl overflow-hidden my-auto"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800/80">
           <span className="text-xs font-bold tracking-wider text-cyan-400">DISCOVERY</span>
           <button
+            ref={closeButton}
             onClick={onClose}
             className="p-1.5 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
             aria-label="Close"
@@ -70,7 +81,7 @@ export function ElementDossierModal({
 
         <div className="p-5 space-y-4">
           <div className="flex flex-col items-center text-center gap-3">
-            <div className={`relative w-28 h-28 rounded-2xl flex items-center justify-center bg-slate-900/80 border ${viewingShiny && isShinyUnlocked ? 'border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.22)]' : 'border-slate-800'}`}>
+            <div className={`boop-discovery-portrait relative rounded-2xl flex items-center justify-center bg-slate-900/80 border ${viewingShiny && isShinyUnlocked ? 'border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.22)]' : 'border-slate-800'}`}>
               <CraftSprite name={element.name} emoji={element.emoji} category={element.category} className="boop-dossier-living" isShiny={viewingShiny && isShinyUnlocked} />
               {viewingShiny && isShinyUnlocked && (
                 <span className="absolute -top-2 -right-2 px-2 py-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-black font-black text-[9px] flex items-center gap-1">
@@ -81,7 +92,7 @@ export function ElementDossierModal({
 
             <div>
               <div className="flex items-center justify-center gap-2">
-                <h2 className="text-2xl font-black text-white">{displayConceptName(element)}</h2>
+                <h2 id={titleId} className="text-2xl font-black text-white">{displayConceptName(element)}</h2>
                 {element.isNew && <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold">NEW</span>}
               </div>
               {element.connection && (
