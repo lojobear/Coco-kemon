@@ -58,6 +58,17 @@ test('trophy room has 12 owned-only slots and blocks unearned rare variants',()=
   assert.deepEqual(sanitizeTrophyRoom(null,owned).slots,Array(12).fill(null));
 });
 
+test('trophy room restores equivalent discovery names and preserves earned variants',()=>{
+  const owned=[{...element('Café Kettle',20),unlockedShiny:true}];
+  const room=sanitizeTrophyRoom({theme:'night',slots:[
+    {name:'  Ｃafe\u0301   Kettle  ',variant:'shiny',frame:'gold'},
+    {name:'Cafe Kettle',variant:'shiny',frame:'gold'},
+  ]},owned);
+  assert.equal(room.theme,'night');
+  assert.deepEqual(room.slots[0],{name:'Café Kettle',variant:'shiny',frame:'gold'});
+  assert.equal(room.slots[1],null);
+});
+
 test('collection navigation and trophy room save travel with normal cloud backups',()=>{
   const app=file('src/App.tsx');
   const save=file('src/lib/saveData.ts');

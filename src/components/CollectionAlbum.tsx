@@ -251,10 +251,9 @@ export function CollectionAlbum({
     setViewVariant(elementValue(item).variant);
   };
   const persistRoom=(next:TrophyRoom)=>{
-    const available=new Map<string,InfiniteElement>(catalog.map(e=>[e.name.toLowerCase(),e] as [string,InfiniteElement]));
     const safe={...next,slots:next.slots.map(slot=>{
       if(!slot)return null;
-      const found=available.get(slot.name.toLowerCase());
+      const found=byName.get(discoveryIdentity(slot.name));
       return found&&availableVariants(found).includes(slot.variant)?slot:null;
     })};
     setRoom(safe);saveCollectorRoom(safe);
@@ -408,7 +407,7 @@ export function CollectionAlbum({
         <div className={`boop-trophy-room theme-${room.theme}`}>
           <div className="boop-room-plaque">THE LITTLE MUSEUM <small>YOUR FAVOURITE DISCOVERIES</small></div>
           <div className="boop-room-shelves">{room.slots.map((slot,i)=>{
-            const item=slot?byName.get(slot.name.toLowerCase()):null;
+            const item=slot?byName.get(discoveryIdentity(slot.name)):null;
             return <div key={i} draggable={Boolean(item)}
               onDragStart={event=>{
                 if(item)event.dataTransfer.setData(TROPHY_SLOT_DRAG_TYPE,String(i));

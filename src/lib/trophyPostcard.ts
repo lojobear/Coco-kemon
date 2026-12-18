@@ -1,6 +1,7 @@
 import type { InfiniteElement } from './infiniteCraftData';
 import type { TrophyRoom } from './collectorData';
 import { getCachedElementSprite } from './elementEmoji';
+import { discoveryIdentity } from './unifiedCollection';
 
 /** On-device PNG exporter: a shareable trophy room, no backend or API quota. */
 export async function exportTrophyPostcard(room: TrophyRoom, elements: readonly InfiniteElement[]): Promise<Blob> {
@@ -14,7 +15,7 @@ export async function exportTrophyPostcard(room: TrophyRoom, elements: readonly 
   ctx.fillStyle=ink;ctx.textAlign='center';
   ctx.font='bold 54px system-ui,sans-serif';ctx.fillText('MY BOOP COLLECTION',600,90);
   ctx.font='25px system-ui,sans-serif';ctx.fillText('A room of impossible little discoveries',600,128);
-  const owned=new Map(elements.map(e=>[e.name.toLowerCase(),e]));
+  const owned=new Map(elements.map(e=>[discoveryIdentity(e.name),e]));
   for(let i=0;i<room.slots.length;i++){
     const tile=room.slots[i];
     const x=55+(i%4)*289,y=160+Math.floor(i/4)*245;
@@ -27,7 +28,7 @@ export async function exportTrophyPostcard(room: TrophyRoom, elements: readonly 
       ctx.font='48px system-ui,sans-serif';ctx.fillText('＋',x+134,y+120);
       continue;
     }
-    const element=owned.get(tile.name.toLowerCase());
+    const element=owned.get(discoveryIdentity(tile.name));
     if(!element)continue;
     let imageRendered=false;
     try {

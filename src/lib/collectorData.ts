@@ -1,6 +1,7 @@
 import type { InfiniteElement } from './infiniteCraftData';
 import { discoveryRecipeKey, normalizeElementStats } from './elementStats';
 import { CELESTIAL_ODDS, uniformRandomIndex } from './rarity';
+import { discoveryIdentity } from './unifiedCollection';
 export { SHINY_ODDS, CELESTIAL_ODDS, HOLO_ODDS, GLITCH_ODDS } from './rarity';
 
 export type CollectorVariant = 'normal' | 'shiny' | 'celestial' | 'holo' | 'glitch';
@@ -77,11 +78,11 @@ export function sanitizeTrophyRoom(raw: unknown, owned: readonly InfiniteElement
   if (!raw || typeof raw !== 'object') return fallback();
   const data=raw as Partial<TrophyRoom>;
   const theme: RoomTheme = data.theme === 'night'||data.theme === 'studio' ? data.theme : 'gallery';
-  const names=new Map(owned.map(e=>[e.name.trim().toLowerCase(),e]));
+  const names=new Map(owned.map(e=>[discoveryIdentity(e.name),e]));
   const slots=Array.from({length:TROPHY_SLOTS},(_,i):TrophySlot|null=>{
     const item=Array.isArray(data.slots)?data.slots[i]:null;
     if (!item || typeof item.name!=='string' || item.name.length>160) return null;
-    const found=names.get(item.name.trim().toLowerCase());
+    const found=names.get(discoveryIdentity(item.name));
     if(!found)return null;
     const variants=availableVariants(found);
     const variant=variants.includes(item.variant)?item.variant:'normal';
