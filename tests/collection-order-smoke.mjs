@@ -5,7 +5,7 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePa
 const items=Array.from({length:90},(_,i)=>({id:`item-${i}`,name:`${['Fox','Robot','Pizza'][i%3]} ${String(i).padStart(2,'0')}`,emoji:'✨',category:['Animals','Technology','Food & Drink'][i%3],discoveredAt:1700000000000+i,craftCount:90-i}));
 items.push({id:'biochar',name:'Biochar',emoji:'⬛',category:'Animals',discoveredAt:1700000000099,craftCount:1});
 items.push({id:'cat-food',name:'Cat Food',emoji:'🥣',category:'Animals',discoveredAt:1700000000100,craftCount:1});
-items.push({id:'fire-truck',name:'Fire Truck',emoji:'🚒',category:'Elements & Energy',discoveredAt:1700000000101,craftCount:2});
+items.push({id:'fire-truck',name:'Fire Truck',emoji:'🚒',category:'Elements & Energy',discoveredAt:1700000000101,craftCount:2,unlockedCelestial:true,unlockedHolo:true,unlockedGlitch:true});
 const expected=[...items].sort((a,b)=>b.discoveredAt-a.discoveredAt).map(item=>item.name);
 try{
  for(const width of [412,1440]){
@@ -25,6 +25,17 @@ try{
   await category.selectOption('Materials & Minerals');assert.ok((await names()).includes('Biochar'));
   await category.selectOption('Animals');assert.ok(!(await names()).includes('Biochar'));
   const saved=await page.evaluate(()=>new Promise((resolve,reject)=>{const opening=indexedDB.open('boop-game-progress',1);opening.onsuccess=()=>{const request=opening.result.transaction('saves').objectStore('saves').get('current');request.onsuccess=()=>{opening.result.close();resolve(request.result.envelope.crafting);};request.onerror=()=>reject(request.error);};opening.onerror=()=>reject(opening.error);}));assert.equal(saved.find(item=>item.name==='Cat Food').category,'Animals','display correction must not rewrite saved categories or pricing inputs');
+  await page.getByRole('button',{name:'Trophy room',exact:true}).click();
+  for (const [index, variant, label] of [[1,'celestial','✶ Celestial'],[2,'holo','◈ Holo'],[3,'glitch','⟡ Glitch']]) {
+    await page.getByRole('button',{name:`Place trophy in slot ${index}`,exact:true}).click();
+    const picker=page.getByRole('dialog',{name:'Select display collectible'});
+    await picker.getByRole('textbox',{name:'Search trophy items'}).fill('Fire Truck');
+    const finish=picker.getByRole('button',{name:`Display ${variant} Fire Truck`,exact:true});
+    assert.equal(await finish.textContent(),label);
+    await finish.click();
+    const placed=page.getByRole('button',{name:`Change trophy ${index}: Fire Truck`,exact:true});
+    await placed.getByText(variant,{exact:true}).waitFor();
+  }
   assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest and corrected display categories passed`);await page.close();
  }
 }finally{await browser.close();}
