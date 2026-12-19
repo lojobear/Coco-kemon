@@ -23,14 +23,14 @@ try{for(const width of [320,412,1440]){
  await appearance.selectOption('light');
  await page.getByRole('button', { name: 'Close settings' }).click();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Sprites',exact:true}).click();
- const style=page.getByLabel('Change art style',{exact:true});await style.waitFor();assert.equal(await style.inputValue(),'overworld');assert.equal(await style.locator('option:checked').innerText(),'Overworld Pixel Miniature');
+ const style=page.getByLabel('Change art style',{exact:true});await style.waitFor();assert.equal(await style.inputValue(),'arcade');assert.equal(await style.locator('option:checked').innerText(),'Arcade 32-bit');
  const spriteLab = page.locator('.boop-sprite-lab');
  assert.equal(await spriteLab.evaluate(element => getComputedStyle(element).getPropertyValue('--sprite-lab-display-scale').trim()), '.44');
  const stage = spriteLab.locator('.boop-preview-viewport');
  assert.match(await spriteFilter(stage.locator('img[data-boop-sprite-art]').first()), /drop-shadow\(rgb\(0, 0, 0\)/);
  assert.equal((await stage.boundingBox()).height, 112);
  assert.equal(await spriteLab.locator('.boop-sprite-preview').evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
- for(const id of ['bdsp','party','monstermenu','sticker','blueprint','stamp']){await style.selectOption(id);assert.equal(await style.inputValue(),id);}
+ for(const id of ['overworld','bdsp','party','monstermenu','sticker','blueprint','stamp']){await style.selectOption(id);assert.equal(await style.inputValue(),id);}
  await style.selectOption('boop');assert.equal(await style.inputValue(),'boop');await style.selectOption('classic');assert.equal(requests,0,'opening the style menu must not generate artwork');assert.deepEqual(errors,[]);
- console.log(`${width}px: Overworld Pixel Miniature defaults, the sprite preview is compact, and browsing triggers no generation`);await page.close();
+ console.log(`${width}px: Arcade 32-bit defaults, the sprite preview is compact, and browsing triggers no generation`);await page.close();
 }}finally{await browser.close();}

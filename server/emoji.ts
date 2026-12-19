@@ -13,7 +13,7 @@ export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni'
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
-export const SPRITE_ENGINE_VERSION = 'v31-overworld-pixel:overworld';
+export const SPRITE_ENGINE_VERSION = 'v32-arcade-32bit:arcade';
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
