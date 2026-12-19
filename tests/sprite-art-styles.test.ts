@@ -21,14 +21,14 @@ test('explicit styles keep the subject and their own art direction', () => {
     }
   }
 });
-test('the default uses overworld proportions, stepped pixel shading and a bold outline', () => {
-  assert.equal(DEFAULT_SPRITE_ART_STYLE, 'overworld');
+test('the default uses the Arcade 32-bit preset and grid', () => {
+  assert.equal(DEFAULT_SPRITE_ART_STYLE, 'arcade');
   const prompt = buildSpritePrompt('Fire Truck', 'reroll', true);
-  assert.equal(readPromptArtStyle(prompt), 'overworld');
-  assert.match(prompt, /slightly elevated front three-quarter orthographic camera/i);
-  assert.match(prompt, /96x96-style pixel grid/);
-  assert.match(prompt, /three to five flat pixel shades/);
-  assert.match(prompt, /bold continuous near-black silhouette outline/);
+  assert.equal(readPromptArtStyle(prompt), 'arcade');
+  assert.match(prompt, /Detailed 32-bit arcade game inventory sprite/);
+  assert.match(prompt, /160x160-style pixel grid/);
+  assert.match(prompt, /punchy contrast/);
+  assert.match(prompt, /clean stepped pixel clusters/);
   assert.match(prompt, /Square transparent PNG/);
   assert.match(prompt, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(prompt, /reroll/);
@@ -53,7 +53,7 @@ test('Classic Boop and Party Menu remain selectable', () => {
   assert.doesNotMatch(full, /#FF00FF|BOOP v19/);
   assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(full, /side-view/);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),96);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),160);
   assert.equal(spriteStyleSize('party'),32);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);
