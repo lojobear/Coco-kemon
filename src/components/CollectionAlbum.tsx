@@ -28,6 +28,14 @@ import './sprite-turntable.css';
 const SpriteTurntable = lazy(() => import('./SpriteTurntable'));
 const LegacyArchive = lazy(() => import('./ArchiveView').then(m=>({default:m.ArchiveView})));
 type AlbumTab = 'album'|'sets'|'quests'|'room'|'foundry';
+
+const COLLECTOR_VARIANT_LABELS: Record<CollectorVariant, string> = {
+  normal: 'Standard',
+  shiny: '✦ Shiny',
+  celestial: '✶ Celestial',
+  holo: '◈ Holo',
+  glitch: '⟡ Glitch',
+};
 const STICKER_PAGE_SIZE = 72;
 type AlbumFilter = 'all'|'shiny'|'celestial'|'holo'|'glitch'|'legendary'|'evolved';
 
@@ -438,7 +446,7 @@ export function CollectionAlbum({
           {(['normal','shiny','celestial','holo','glitch'] as const).map(variant=><button key={variant}
             disabled={!availableVariants(selected).includes(variant)}
             aria-pressed={viewVariant===variant} onClick={()=>setViewVariant(variant)}>
-            {variant==='normal'?'Standard':variant==='shiny'?'✦ Shiny':variant==='celestial'?'✶ Celestial':variant==='holo'?'◈ Holo':'⟡ Glitch'}
+            {COLLECTOR_VARIANT_LABELS[variant]}
             {!availableVariants(selected).includes(variant)&&<Lock size={12}/>}
           </button>)}
         </div>
@@ -497,7 +505,7 @@ export function CollectionAlbum({
           <div className="boop-picker-item" key={item.id}><CollectibleArt item={item}/>
             <strong>{item.name}</strong>
             <div>{availableVariants(item).map(variant=><button key={variant} onClick={()=>assign(item,variant)}
-              aria-label={`Display ${variant} ${item.name}`}>{variant==='normal'?'Place':variant==='shiny'?'✦ Shiny':'✶ Celestial'}</button>)}</div>
+              aria-label={`Display ${variant} ${item.name}`}>{variant==='normal'?'Place':COLLECTOR_VARIANT_LABELS[variant]}</button>)}</div>
           </div>)}</div>
         {catalog.length>160&&<p className="boop-album-footnote">Use search to find items beyond the first 160.</p>}
       </section>
