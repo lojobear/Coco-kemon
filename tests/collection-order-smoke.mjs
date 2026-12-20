@@ -36,6 +36,20 @@ try{
     const placed=page.getByRole('button',{name:`Change trophy ${index}: Fire Truck`,exact:true});
     await placed.getByText(variant,{exact:true}).waitFor();
   }
-  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest and corrected display categories passed`);await page.close();
+  const slots=page.locator('.boop-trophy-slot');
+  const firstSlot=slots.nth(0);
+  const secondSlot=slots.nth(1);
+  const externalDrop=await page.evaluateHandle(()=>new DataTransfer());
+  await secondSlot.dispatchEvent('drop',{dataTransfer:externalDrop});
+  assert.equal(await firstSlot.getByText('celestial',{exact:true}).count(),1,'unrelated drops must leave slot one unchanged');
+  assert.equal(await secondSlot.getByText('holo',{exact:true}).count(),1);
+  await externalDrop.evaluate(data=>data.setData('text/plain','0'));
+  await secondSlot.dispatchEvent('drop',{dataTransfer:externalDrop});
+  assert.equal(await firstSlot.getByText('celestial',{exact:true}).count(),1,'plain text must not identify a trophy slot');
+  await externalDrop.dispose();
+  await firstSlot.dragTo(secondSlot);
+  await firstSlot.getByText('holo',{exact:true}).waitFor();
+  await secondSlot.getByText('celestial',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, corrected display categories and Trophy Room labels and drag-and-drop passed`);await page.close();
  }
 }finally{await browser.close();}
