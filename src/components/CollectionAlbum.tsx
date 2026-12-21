@@ -181,15 +181,21 @@ export function CollectionAlbum({
   const categoryCounts=useMemo(()=>collectionCategoryCounts(catalog,categoryIndex),[catalog,categoryIndex]);
   const visibleGroups=useMemo(()=>{
     if (sort !== 'category') return [{ name: sort === 'recent' ? 'Newest discoveries' : sort === 'az' ? 'Name A–Z' : sort === 'crafted' ? 'Most crafted' : 'By guide value', count: shown.length, items: shown.slice(0, visible) }];
-    const grouped=new Map<string,InfiniteElement[]>();
-    for(const item of shown.slice(0,visible)){
-      const category=indexedCategory(item,categoryIndex);
-      const group=grouped.get(category);
-      if(group)group.push(item); else grouped.set(category,[item]);
-    }
-    return categoryCounts.filter(entry=>grouped.has(entry.name)).map(entry=>({
-      ...entry, count:shown.filter(item=>indexedCategory(item,categoryIndex)===entry.name).length, items:grouped.get(entry.name)!,
-    }));
+    const grouped = new Map<string, { name: string; count: number; items: InfiniteElement[] }>();
+    shown.forEach((item, index) => {
+      const name = indexedCategory(item, categoryIndex);
+      let group = grouped.get(name);
+      if (!group) {
+        group = { name, count: 0, items: [] };
+        grouped.set(name, group);
+      }
+      group.count++;
+      if (index < visible) group.items.push(item);
+    });
+    return categoryCounts.flatMap(({ name }) => {
+      const group = grouped.get(name);
+      return group?.items.length ? [group] : [];
+    });
   },[shown,visible,categoryCounts,sort,categoryIndex]);
   useEffect(()=>setVisible(STICKER_PAGE_SIZE),[query,sort,filter,categoryFilter]);
   useEffect(()=>{
