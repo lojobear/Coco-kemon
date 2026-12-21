@@ -20,6 +20,19 @@ try{
   await sort.selectOption('az');const az=await names();assert.deepEqual(az,[...az].sort((a,b)=>a.localeCompare(b)));assert.ok(az.indexOf('Biochar')<az.indexOf('Cat Food'));
   await sort.selectOption('crafted');assert.deepEqual(await names(),[...items].sort((a,b)=>b.craftCount-a.craftCount).slice(0,72).map(item=>item.name));
   await sort.selectOption('category');assert.ok(await page.getByRole('region',{name:'Animals',exact:true}).isVisible());
+  const technology=page.getByRole('region',{name:'Technology',exact:true});
+  const robotCards=technology.getByRole('button',{name:/^Inspect collectible Robot /});
+  assert.equal(await technology.getByText('30 matching',{exact:true}).count(),1);
+  const firstPageRobots=await robotCards.count();
+  assert.ok(firstPageRobots>0&&firstPageRobots<30,'category total should include stickers on later pages');
+  await page.getByRole('button',{name:'Show more stickers',exact:false}).click();
+  assert.equal(await robotCards.count(),30);
+  assert.equal(await technology.getByText('30 matching',{exact:true}).count(),1);
+  const search=page.getByRole('textbox',{name:'Search collectibles'});
+  await search.fill('Robot 0');
+  assert.equal(await technology.getByText('3 matching',{exact:true}).count(),1);
+  assert.equal(await robotCards.count(),3);
+  await search.clear();
   await category.selectOption('Food & Drink');await sort.selectOption('recent');assert.equal((await names())[0],'Cat Food');assert.ok(!(await names()).some(name=>name.startsWith('Fox')));
   await category.selectOption('Vehicles');assert.deepEqual(await names(),['Fire Truck']);
   await category.selectOption('Materials & Minerals');assert.ok((await names()).includes('Biochar'));
@@ -36,6 +49,6 @@ try{
     const placed=page.getByRole('button',{name:`Change trophy ${index}: Fire Truck`,exact:true});
     await placed.getByText(variant,{exact:true}).waitFor();
   }
-  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest and corrected display categories passed`);await page.close();
+  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, corrected display categories and category counts across pages passed`);await page.close();
  }
 }finally{await browser.close();}
