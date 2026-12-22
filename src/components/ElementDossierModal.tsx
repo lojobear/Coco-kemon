@@ -2,7 +2,7 @@ import { displayConceptName } from '../lib/conceptMeaning';
 import { ElementValuePanel } from './ElementValue';
 import type { CollectionValueBook } from '../lib/elementValue';
 import { CraftSprite } from './CraftSprite';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { X, Sparkles, PlusCircle, Lock, ArrowRight, CalendarDays } from 'lucide-react';
 import { type InfiniteElement } from '../lib/infiniteCraftData';
 import { sound } from '../lib/audio';
@@ -25,14 +25,28 @@ export function ElementDossierModal({
 }: ElementDossierModalProps) {
   const [viewingShiny, setViewingShiny] = useState<boolean>(Boolean(element?.isShiny || element?.unlockedShiny));
   const titleId = useId();
-  const closeButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const hasElement = element !== null;
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
     const opener = document.activeElement;
-    closeButton.current?.focus();
+    panel.showModal();
     return () => {
+      panel.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, []);
+  }, [hasElement]);
+
+  useEffect(() => {
+    const handleBack = (event: Event) => {
+      if (!dialog.current?.open) return;
+      event.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('boop-native-back', handleBack, true);
+    return () => window.removeEventListener('boop-native-back', handleBack, true);
+  }, [onClose]);
   if (!element) return null;
 
   const isShinyUnlocked = Boolean(element.unlockedShiny || element.isShiny);
@@ -58,19 +72,25 @@ export function ElementDossierModal({
   };
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md overflow-y-auto animate-fadeIn select-none"
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center p-3 sm:p-5 bg-transparent text-inherit backdrop:bg-black/80 backdrop:backdrop-blur-md overflow-y-auto overscroll-contain animate-fadeIn select-none"
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
         className="relative w-full max-w-md rounded-3xl border border-slate-700/80 bg-[#11141c] shadow-2xl overflow-hidden my-auto"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800/80">
           <span className="text-xs font-bold tracking-wider text-cyan-400">DISCOVERY</span>
           <button
-            ref={closeButton}
             onClick={onClose}
             className="p-1.5 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
             aria-label="Close"
@@ -186,6 +206,6 @@ export function ElementDossierModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

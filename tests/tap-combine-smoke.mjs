@@ -34,7 +34,18 @@ try{
   const details = page.getByRole('dialog', { name: 'Steam', exact: true });
   await details.waitFor();
   assert.ok((await details.locator('.boop-discovery-portrait').boundingBox()).width >= 132);
-  await details.getByLabel('Close', { exact: true }).click();
+  const closeDetails = details.getByLabel('Close', { exact: true });
+  assert.ok(await closeDetails.evaluate(button => document.activeElement === button));
+  await resultArt.focus();
+  assert.ok(await closeDetails.evaluate(button => document.activeElement === button), 'the board must stay inert while details are open');
+  await page.keyboard.press('Escape');
+  await details.waitFor({state:'hidden'});
+  assert.ok(await resultArt.evaluate(button => document.activeElement === button));
+  await resultArt.press('Enter');
+  await details.waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event('boop-native-back')));
+  await details.waitFor({state:'hidden'});
+  assert.ok(await resultArt.evaluate(button => document.activeElement === button));
   await page.getByRole('button',{name:'Select Steam to combine',exact:true}).click();
   await page.getByRole('button',{name:'Clear first ingredient',exact:true}).click();
   for(const slot of ['first','second']){
