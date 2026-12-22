@@ -154,12 +154,10 @@ export function MissingSpritesList({
     );
   }, [rows, search, view]);
 
+  const queueable = filtered.filter(({ status }) => status.state === 'missing' || status.state === 'retry').slice(0, 5);
   const queueFive = () => {
-    const missing = rows.filter(({ status }) => status.state === 'missing' || status.state === 'retry').slice(0, 5);
-    missing.forEach(({ item }) => retryArtwork(item.name, item.shiny));
-    setNotice(missing.length
-      ? `Added ${missing.length} missing ${missing.length === 1 ? 'sprite' : 'sprites'} to the artwork queue.`
-      : 'No missing sprites are ready to queue.');
+    queueable.forEach(({ item }) => retryArtwork(item.name, item.shiny));
+    setNotice(`Added ${queueable.length} missing ${queueable.length === 1 ? 'sprite' : 'sprites'} to the artwork queue.`);
   };
 
   const unready = totals.queued + totals.preparing + totals.generating + totals.retry + totals.missing;
@@ -188,15 +186,15 @@ export function MissingSpritesList({
       </div>
       <div className="boop-missing-tools">
         <label className="boop-missing-search"><Search size={15} />
-          <input value={search} onChange={e => { setSearch(e.target.value); setLimit(35); }} placeholder="Find a discovery..." aria-label="Search missing sprites" />
+          <input value={search} onChange={e => { setSearch(e.target.value); setLimit(35); setNotice(''); }} placeholder="Find a discovery..." aria-label="Search missing sprites" />
         </label>
         <div className="boop-missing-switch" role="group" aria-label="Artwork status filter">
           {([['needs', 'Needs art'], ['all', 'All'], ['ready', 'Ready']] as const).map(([id, label]) =>
-            <button key={id} type="button" aria-pressed={view === id} onClick={() => { setView(id); setLimit(35); }}>{label}</button>)}
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => { setView(id); setLimit(35); setNotice(''); }}>{label}</button>)}
         </div>
       </div>
       <div className="boop-missing-actions">
-        <button type="button" disabled={totals.missing + totals.retry === 0} onClick={queueFive}>Queue up to 5 missing</button>
+        <button type="button" disabled={!queueable.length} onClick={queueFive}>Queue up to 5 missing</button>
         <small>{checked < scanTotal ? `Checking saved sprites… ${checked} / ${scanTotal}` : `${items.length} variants checked against available saved art`}</small>
       </div>
       {notice && <p className="boop-missing-message" role="status">{notice}</p>}
@@ -215,7 +213,7 @@ export function MissingSpritesList({
               : <span className={`boop-missing-state boop-missing-state--${status.state}`}>{status.state === 'ready' ? 'Ready' : status.state === 'checking' ? 'Checking' : status.state === 'generating' ? 'Generating' : status.state === 'preparing' ? 'Processing' : 'Queued'}</span>}
           </div>
         )}
-        {!filtered.length && <div className="boop-missing-empty">{checked < scanTotal ? 'Still checking your saved artwork…' : view === 'needs' ? 'All checked discovery sprites have artwork! 🎉' : 'No matching discoveries.'}</div>}
+        {!filtered.length && <div className="boop-missing-empty">{checked < scanTotal ? 'Still checking your saved artwork…' : view === 'needs' && !search.trim() ? 'All checked discovery sprites have artwork! 🎉' : 'No matching discoveries.'}</div>}
       </div>
       {filtered.length > limit && <button type="button" className="boop-missing-more" onClick={() => setLimit(n => n + 35)}>Show 35 more · {filtered.length - limit} remaining</button>}
       <p className="boop-missing-footnote">Checking saved artwork uses no image credits. A failed sprite stays here until you choose to retry.</p>
