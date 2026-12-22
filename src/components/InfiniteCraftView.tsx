@@ -38,7 +38,7 @@ import { BOARD_WIDTH, BOARD_HEIGHT, BOARD_START_X, BOARD_START_Y, clampBoardTile
 import { loadBoardLayout, saveBoardLayout } from '../lib/boardLayout';
 import { chooseSpawnElements, chooseUndiscoveredPair, spawnPositions, spreadSpawnPositions, SPAWN_COUNTS, type SpawnCount, type SpawnSource, type SpawnViewport } from '../lib/randomSpawn';
 import { smartSpawnPool, smartSpawnCategories, chooseUntriedPair, type SmartRarity } from '../lib/smartRandomizer';
-import { buildCollectionCategoryIndex } from '../lib/collectionCategories';
+import { buildCollectionCategoryIndex, indexedCategory } from '../lib/collectionCategories';
 import { planAdvancedFusion, applyAdvancedFusion, type FusionPlan } from '../lib/advancedFusion';
 import { AdvancedFusionModal } from './AdvancedFusionModal';
 import { queueCraftElementsSave, flushQueuedCraftSave, readCraftElements, SAVE_IMPORTED_EVENT, SAVE_CHANGED_EVENT } from '../lib/saveData';
@@ -1371,7 +1371,7 @@ export function InfiniteCraftView() {
       {showBoards&&<SavedBoardsDialog value={boards} onChange={changeBoards} onClose={()=>setShowBoards(false)}/>}
       {advancedFusionOpen&&<AdvancedFusionModal elements={sharedElements} busy={isSynthesizing||Boolean(requestRef.current)}
         onClose={()=>setAdvancedFusionOpen(false)} onFuse={fuseAdvanced}/>}
-      {inspectedElement && <ElementDossierModal element={normalizeElementStats(inspectedElement)} valueBook={valueBook} onClose={() => setInspectedElement(null)} onSpawnOnCanvas={(name, emoji, isShiny) => spawnOnCanvas(name, emoji, isShiny)} isDarkMode={isDarkMode} />}
+      {inspectedElement && <ElementDossierModal element={normalizeElementStats(inspectedElement)} category={indexedCategory(inspectedElement,spawnCategoryIndex)} valueBook={valueBook} onClose={() => setInspectedElement(null)} onSpawnOnCanvas={(name, emoji, isShiny) => spawnOnCanvas(name, emoji, isShiny)} isDarkMode={isDarkMode} />}
     </div>
     </CraftSprites.Provider>
   );
