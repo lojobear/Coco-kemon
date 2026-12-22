@@ -7,7 +7,8 @@ import { mergeSharedDiscoveries } from '../src/lib/sharedDiscoveries';
 import { conceptMaterial } from '../src/lib/conceptMaterial';
 import { collectKitchenStep } from '../src/lib/kitchen/engine';
 import { validateCraft } from '../src/lib/saveData';
-import type { InfiniteElement } from '../src/lib/infiniteCraftData';
+import { CANONICAL_INFINITE_CRAFT_RECIPES, STARTER_ELEMENTS, type InfiniteElement } from '../src/lib/infiniteCraftData';
+import { DISCOVERY_TRAILS } from '../src/lib/discoveryTrails';
 
 const craft = (name:string, category?:string):InfiniteElement => ({id:'id_'+name.toLowerCase().replaceAll(' ','_'),name,emoji:'✨', ...(category?{category}:{})});
 
@@ -49,6 +50,18 @@ test('collection categories put discoveries in meaningful reusable shelves',()=>
   assert.equal(categoryForDiscovery({name:'Ferrum Hopper',connection:'function'}),FALLBACK_CATEGORY);
   assert.equal(categoryForDiscovery({name:'Luminous Hopper',connection:'appearance'}),FALLBACK_CATEGORY);
   assert.equal(categoryForDiscovery({name:'Zorblax'}),FALLBACK_CATEGORY);
+});
+
+test('built-in discoveries use existing shelves even without stored categories', () => {
+  const discoveries = [
+    ...STARTER_ELEMENTS.map(({name, emoji}) => ({name, emoji})),
+    ...Object.values(CANONICAL_INFINITE_CRAFT_RECIPES).map(({result, emoji}) => ({name:result, emoji})),
+    ...DISCOVERY_TRAILS.flatMap(trail => trail.steps.map(({result, emoji}) => ({name:result, emoji}))),
+  ];
+  assert.deepEqual(discoveries.filter(item => categoryForDiscovery(item) === FALLBACK_CATEGORY), []);
+  assert.equal(categoryForDiscovery({name:'Teapot'}), 'Household & Decor');
+  assert.equal(categoryForDiscovery({name:'Sandstorm'}), 'Weather & Climate');
+  assert.equal(categoryForDiscovery({name:'Cyborg'}), 'Technology');
 });
 
 test('unrecognized Foundry categories remain grouped until there is a real family',()=>{

@@ -10,6 +10,7 @@ import { haptics } from '../lib/haptics';
 
 interface ElementDossierModalProps {
   element: InfiniteElement | null;
+  category: string;
   valueBook?: CollectionValueBook;
   onClose: () => void;
   onSpawnOnCanvas?: (name: string, emoji: string, isShiny: boolean) => void;
@@ -19,6 +20,7 @@ interface ElementDossierModalProps {
 
 export function ElementDossierModal({
   element,
+  category,
   onClose,
   onSpawnOnCanvas,
   valueBook,
@@ -95,6 +97,7 @@ export function ElementDossierModal({
                 <h2 id={titleId} className="text-2xl font-black text-white">{displayConceptName(element)}</h2>
                 {element.isNew && <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold">NEW</span>}
               </div>
+              <p className="mt-1 text-xs text-slate-300">Category: {category}</p>
               {element.connection && (
                 <div className="mt-1 text-[10px] uppercase tracking-wider text-cyan-400">{element.connection}</div>
               )}

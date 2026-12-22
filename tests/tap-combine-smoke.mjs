@@ -33,6 +33,7 @@ try{
   await resultArt.press('Enter');
   const details = page.getByRole('dialog', { name: 'Steam', exact: true });
   await details.waitFor();
+  await details.getByText('Category: Elements & Energy', {exact:true}).waitFor();
   assert.ok((await details.locator('.boop-discovery-portrait').boundingBox()).width >= 132);
   await details.getByLabel('Close', { exact: true }).click();
   await page.getByRole('button',{name:'Select Steam to combine',exact:true}).click();
