@@ -29,6 +29,8 @@ const SpriteTurntable = lazy(() => import('./SpriteTurntable'));
 const LegacyArchive = lazy(() => import('./ArchiveView').then(m=>({default:m.ArchiveView})));
 type AlbumTab = 'album'|'sets'|'quests'|'room'|'foundry';
 
+const TROPHY_SLOT_DRAG_TYPE = 'application/x-boop-trophy-slot';
+
 const COLLECTOR_VARIANT_LABELS: Record<CollectorVariant, string> = {
   normal: 'Standard',
   shiny: '✦ Shiny',
@@ -268,7 +270,7 @@ export function CollectionAlbum({
     setSlotPicker(null);
   };
   const moveSlot=(from:number,to:number)=>{
-    if(!Number.isInteger(from)||from<0||from>=room.slots.length||to<0||to>=room.slots.length)return;
+    if(!Number.isInteger(from)||!room.slots[from]||from===to||to<0||to>=room.slots.length)return;
     const next=[...room.slots];[next[from],next[to]]=[next[to],next[from]];
     persistRoom({...room,slots:next});
   };
@@ -402,8 +404,19 @@ export function CollectionAlbum({
           <div className="boop-room-plaque">THE LITTLE MUSEUM <small>YOUR FAVOURITE DISCOVERIES</small></div>
           <div className="boop-room-shelves">{room.slots.map((slot,i)=>{
             const item=slot?byName.get(slot.name.toLowerCase()):null;
-            return <div key={i} draggable={Boolean(item)} onDragStart={e=>e.dataTransfer.setData('text/plain',String(i))}
-              onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain'));moveSlot(from,i);}}
+            return <div key={i} draggable={Boolean(item)}
+              onDragStart={event=>{
+                if(item)event.dataTransfer.setData(TROPHY_SLOT_DRAG_TYPE,String(i));
+              }}
+              onDragOver={event=>{
+                if(event.dataTransfer.types.includes(TROPHY_SLOT_DRAG_TYPE))event.preventDefault();
+              }}
+              onDrop={event=>{
+                const source=event.dataTransfer.getData(TROPHY_SLOT_DRAG_TYPE);
+                if(!source)return;
+                event.preventDefault();
+                moveSlot(Number(source),i);
+              }}
               className={`boop-trophy-slot ${slot?'has-art':''} frame-${slot?.frame||'classic'}`}>
               <button className="boop-trophy-pick" type="button" onClick={()=>chooseSlot(i)}
                 aria-label={item?`Change trophy ${i+1}: ${item.name}`:`Place trophy in slot ${i+1}`}>
