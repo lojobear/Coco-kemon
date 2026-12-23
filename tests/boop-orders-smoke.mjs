@@ -39,6 +39,31 @@ try{for(const width of [320,412,1440]){
  const state=await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('boop-game-progress');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;const read=db.transaction('saves','readonly').objectStore('saves').get('current');read.onsuccess=()=>{resolve(read.result.envelope);db.close();};read.onerror=()=>reject(read.error);};}));
  assert.equal(state.economy.orders.delivered.steam,1);assert.equal(state.economy.orders.delivered['storm wren'],1);assert.ok(state.economy.coins>10);
  const steam=state.crafting.find(item=>item.name==='Steam');assert.equal(steam.craftCount,3);assert.equal(steam.copyCounts.normal,3);assert.ok(steam.customSpriteUrl.startsWith('data:image/png'));
+ if (width === 320) {
+  await page.setViewportSize({width,height:440});
+  await trigger.click();
+  const deliver = dialog.locator('.boop-order-card').filter({hasText:'Glassblower'}).getByRole('button',{name:'Deliver copy',exact:true});
+  await deliver.scrollIntoViewIfNeeded();
+  assert.ok(await dialog.evaluate(el => el.scrollTop > 0), 'the delivery must start below the top of the dialog');
+  await page.evaluate(() => {
+   const transaction = IDBDatabase.prototype.transaction;
+   IDBDatabase.prototype.transaction = function (...args) {
+    if (this.name === 'boop-game-progress' && args[1] === 'readwrite') {
+     IDBDatabase.prototype.transaction = transaction;
+     throw new DOMException('Test order save failure', 'QuotaExceededError');
+    }
+    return transaction.apply(this,args);
+   };
+  });
+  await deliver.click();
+  const failure = dialog.getByRole('alert').filter({hasText:'Test order save failure'});
+  await failure.waitFor();
+  const [failureBox, visibleDialog] = await Promise.all([failure.boundingBox(), dialog.boundingBox()]);
+  assert.ok(failureBox.y >= visibleDialog.y && failureBox.y + failureBox.height <= visibleDialog.y + visibleDialog.height,
+   'the failed delivery message must be visible without scrolling');
+  assert.match(await dialog.locator('.boop-orders-balance').innerText(), /4 reputation/);
+  console.log('320px × 440px: a failed delivery reveals its error and preserves reputation');
+ }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);assert.deepEqual(errors,[]);
  console.log(`${width}px: three orders, delivery/replacement, reputation, recipe clues, cosmetic equip, reload, native back and saved artwork passed`);await page.close();
 }}finally{await browser.close();}
