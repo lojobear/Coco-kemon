@@ -44,7 +44,21 @@ try{
   assert.deepEqual(await names(),['Café Mug']);
   await page.getByRole('button',{name:'Trophy room',exact:true}).click();
   await page.getByRole('button',{name:'Place trophy in slot 1',exact:true}).click();
-  await page.getByRole('textbox',{name:'Search trophy items',exact:true}).fill('cafe mug');
+  const trophyPicker=page.getByRole('dialog',{name:'Select display collectible'});
+  const trophyCards=trophyPicker.locator('.boop-picker-item');
+  const trophySearch=trophyPicker.getByRole('textbox',{name:'Search trophy items',exact:true});
+  assert.equal(await trophyCards.count(),48);
+  const moreTrophies=trophyPicker.getByRole('button',{name:'Show more collectibles'});
+  await moreTrophies.press('Enter');
+  assert.ok(await trophyCards.count()>48);
+  const firstNewTrophy=trophyCards.nth(48).getByRole('button').first();
+  await page.waitForFunction(button=>document.activeElement===button,await firstNewTrophy.elementHandle());
+  await trophySearch.fill('no such trophy');
+  await trophyPicker.getByRole('status').filter({hasText:'No collectibles match this search.'}).waitFor();
+  assert.equal(await moreTrophies.count(),0);
+  await trophySearch.clear();
+  assert.equal(await trophyCards.count(),48);
+  await trophySearch.fill('cafe mug');
   await page.getByRole('button',{name:'Display normal Café Mug',exact:true}).waitFor();
   await page.getByRole('button',{name:'Close trophy picker',exact:true}).click();
   const saved=await page.evaluate(()=>new Promise((resolve,reject)=>{const opening=indexedDB.open('boop-game-progress',1);opening.onsuccess=()=>{const request=opening.result.transaction('saves').objectStore('saves').get('current');request.onsuccess=()=>{opening.result.close();resolve(request.result.envelope.crafting);};request.onerror=()=>reject(request.error);};opening.onerror=()=>reject(opening.error);}));assert.equal(saved.find(item=>item.name==='Cat Food').category,'Animals','display correction must not rewrite saved categories or pricing inputs');
@@ -73,6 +87,6 @@ try{
   await firstSlot.dragTo(secondSlot);
   await firstSlot.getByText('holo',{exact:true}).waitFor();
   await secondSlot.getByText('celestial',{exact:true}).waitFor();
-  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, category counts across pages, accent-tolerant search, and Trophy Room labels and drag-and-drop passed`);await page.close();
+  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, category counts across pages, accent-tolerant search, and Trophy Room picker pagination, labels and drag-and-drop passed`);await page.close();
  }
 }finally{await browser.close();}
