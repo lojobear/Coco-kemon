@@ -3,7 +3,7 @@ import { StudioShop } from './StudioShop';
 import { ElementValueBadge, ElementValuePanel, WalletBalance } from './ElementValue';
 import { elementValue, buildCollectionValueBook, type CollectionValueBook } from '../lib/elementValue';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { discoveryIdentity } from '../lib/unifiedCollection';
+import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { buildCollectionCategoryIndex, indexedCategory, collectionCategoryCounts } from '../lib/collectionCategories';
 import { mergeSharedDiscoveries } from '../lib/sharedDiscoveries';
 import { isProceduralDefault } from './ElementSprite';
@@ -40,10 +40,6 @@ const COLLECTOR_VARIANT_LABELS: Record<CollectorVariant, string> = {
 };
 const STICKER_PAGE_SIZE = 72;
 type AlbumFilter = 'all'|'shiny'|'celestial'|'holo'|'glitch'|'legendary'|'evolved';
-
-function searchableText(value: string): string {
-  return value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
-}
 
 function CollectibleArt({ item, variant = 'normal', animateStarter = false }: {item: InfiniteElement; variant?: CollectorVariant; animateStarter?: boolean}) {
   return <span className={`boop-album-art boop-album-art--${variant} boop-album-art--evolution-${evolutionFor(item).level}`}>

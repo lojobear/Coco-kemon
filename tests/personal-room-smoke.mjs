@@ -36,6 +36,7 @@ try{for(const width of [320,412,1440]){
   const crafting=Array.from({length:65},(_,index)=>({
    id:`room-find-${index}`,name:`Room Find ${String(index).padStart(2,'0')}`,emoji:'✨',discoveredAt:1700000000000+index,
   }));
+  crafting.push({id:'cafe-planter',name:'Café Planter',emoji:'🪴',discoveredAt:1699999999999});
   localStorage.setItem('coco_kemon_save_v2',JSON.stringify({
    version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},
    crafting,economy:{version:1,coins:0,sold:{}},
@@ -56,9 +57,13 @@ try{for(const width of [320,412,1440]){
  await search.fill('Room Find 00');
  await older.waitFor();
  assert.equal(await library.getByRole('button',{name:/^Place Room Find/}).count(),1);
+ await search.fill('  CAFE PLANTER  ');
+ const accented=library.getByRole('button',{name:'Place Café Planter',exact:true});
+ await accented.waitFor();
+ assert.equal(await older.count(),0);
  await search.clear();
  await loadMore.waitFor();
  assert.equal(await older.count(),0);
- console.log('412px: room library reveals older discoveries and resets pagination after search');
+ console.log('412px: room library reveals older discoveries, matches accented names and resets pagination after search');
  await library.close();
 }finally{await browser.close();}

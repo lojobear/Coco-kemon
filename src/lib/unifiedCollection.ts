@@ -8,6 +8,12 @@ import { canonicalCollectionCategory, categoryForDiscovery } from './collectionC
 export function discoveryIdentity(name: string): string {
   return name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 }
+
+/** Fold Latin accents for search without changing discovery identity or display names. */
+export function searchableText(value: string): string {
+  return value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase().trim();
+}
+
 function storedArtwork(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > 100000) return undefined;
   if (isSpriteReference(value) || /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return value;

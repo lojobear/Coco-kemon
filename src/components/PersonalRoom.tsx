@@ -15,7 +15,7 @@ import { nearestRoomPlacement, snapRoomPlacement, freeRoomPlacement, placementOp
 import { applyStudioFinish, roomAppearance, roomBackdrop, roomLightFilter } from '../lib/roomDesign';
 import { roomArtworkBounds } from '../lib/roomArtwork';
 import { nextRoomDiscovery, recentRoomFinds, ROOM_DISCOVERY_REQUEST, ROOM_DISPLAY_REQUEST } from '../lib/roomDiscoveryGoals';
-import { discoveryIdentity } from '../lib/unifiedCollection';
+import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { isAndroidNativeShell, sendToAndroid } from '../lib/nativeShell';
 import '../styles/personal-room.css';
 
@@ -60,8 +60,8 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
  const spriteOverrides=useMemo(()=>new Map(collection.flatMap(e=>e.customSpriteUrl?[[discoveryIdentity(e.name),e.customSpriteUrl] as const]:[])),[collection]);
  const discovered=useMemo(()=>roomDiscoveryProgress(collection),[collection]);
  const matchingDiscoveries = useMemo(() => {
-  const search = query.trim().toLowerCase();
-  return collection.filter(element => element.name.toLowerCase().includes(search))
+  const search = searchableText(query);
+  return collection.filter(element => !search || searchableText(element.name).includes(search))
    .sort((a, b) => (b.discoveredAt || b.firstCraftedAt || 0) - (a.discoveredAt || a.firstCraftedAt || 0)
     || a.name.localeCompare(b.name));
  }, [collection, query]);
