@@ -13,6 +13,7 @@ import {
   spriteInventoryItems, spriteInventoryState, type SpriteInventoryState,
 } from '../lib/missingSpriteInventory';
 import { scanSpriteReadiness } from '../lib/spriteScan';
+import { spriteVariantKey } from '../lib/spriteVariant';
 
 type View = 'needs' | 'all' | 'ready';
 type ScanStatus = Record<string, boolean>;
@@ -134,11 +135,20 @@ export function MissingSpritesList({
     return () => window.removeEventListener('oddkin-emoji-retry', refreshArt);
   }, [items]);
 
+  const tasksByVariant = useMemo(() => {
+    const index = new Map<string, ArtworkTask>();
+    for (const task of queue) {
+      const key = spriteVariantKey(task.name, task.shiny);
+      if (!index.has(key)) index.set(key, task);
+    }
+    return index;
+  }, [queue]);
+  const activeRequests = useMemo(() => new Set(requestKeys), [requestKeys]);
   const rows = useMemo(() =>
     items.map(item => ({
       item,
-      status: spriteInventoryState(item, scanned[item.key], queue, requestKeys.includes(item.key)),
-    })), [items, scanned, queue, requestKeys],
+      status: spriteInventoryState(item, scanned[item.key], tasksByVariant.get(item.key), activeRequests.has(item.key)),
+    })), [items, scanned, tasksByVariant, activeRequests],
   );
 
   const totals = useMemo(() => rows.reduce((counts, entry) => {
