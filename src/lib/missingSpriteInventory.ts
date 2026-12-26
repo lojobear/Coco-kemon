@@ -45,12 +45,11 @@ export function spriteInventoryItems(elements: readonly InfiniteElement[]): Spri
 export function spriteInventoryState(
   entry: SpriteInventoryItem,
   scanned: boolean | undefined,
-  pending: readonly ArtworkTask[],
+  task: ArtworkTask | undefined,
   requesting = false,
 ): SpriteInventoryStatus {
   if (entry.customArt) return { state: 'ready', label: 'Custom art saved' };
   if (scanned === true) return { state: 'ready', label: 'Sprite saved' };
-  const task = pending.find(item => spriteVariantKey(item.name, item.shiny) === entry.key);
   if (requesting) return { state: 'generating', label: 'Waiting for the image service' };
   if (task?.active) return { state: 'preparing', label: 'Checking or saving artwork' };
   if (task?.scheduled) return { state: 'queued', label: 'Queued for generation' };
