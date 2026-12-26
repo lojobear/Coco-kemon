@@ -17,7 +17,7 @@ test('includes live Foundry items and does not mark procedural art ready', () =>
   assert.deepEqual(elements.map(x => x.name), ['Water', 'Crystal', 'Lantern']);
   const crystal = spriteInventoryItems(elements).find(x => x.name === 'Crystal')!;
   assert.equal(crystal.customArt, false);
-  assert.equal(spriteInventoryState(crystal, false, []).state, 'missing');
+  assert.equal(spriteInventoryState(crystal, false, undefined).state, 'missing');
   assert.equal(spriteInventoryItems(elements).find(x => x.name === 'Lantern')!.customArt, true);
   assert.equal(craft.length, 1);
   assert.equal(materials[0].customSpriteUrl, placeholder);
