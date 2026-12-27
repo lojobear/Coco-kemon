@@ -98,7 +98,10 @@ export const BoopOrders=memo(function BoopOrders({state,blocked=false}:{state:Sn
     dialog.current?.scrollTo({top:0});
    }else setMessage('Board decoration equipped.');
   }
-  catch(error){setError(error instanceof Error?error.message:'Your order could not be saved. Please retry.');}
+  catch(error){
+   setError(error instanceof Error?error.message:'Your order could not be saved. Please retry.');
+   dialog.current?.scrollTo({top:0});
+  }
   finally{setBusy(false);}
  };
  return <div className="boop-orders-entry">
