@@ -334,8 +334,8 @@ html[data-boop-theme="workshop"] { background: #123c39; }
 
 @media (min-width: 700px) {
   #boop-app[data-palette="workshop"][data-view="infinite-craft"] {
-    background-size: max(100%, 800px) auto;
-    background-position: center top;
+    background-size: max(100%, 800px) auto !important;
+    background-position: center top !important;
   }
 
   #boop-app[data-palette="workshop"] .toybox-studio {
@@ -347,6 +347,14 @@ html[data-boop-theme="workshop"] { background: #123c39; }
   #boop-app[data-palette="workshop"] .boop-navigation {
     border-radius: 0 20px 0 0;
     border-right-color: #61a29a !important;
+  }
+
+  #boop-app[data-palette="workshop"] .boop-navigation .boop-nav-label {
+    color: var(--workshop-cream);
+  }
+
+  #boop-app[data-palette="workshop"] .boop-navigation .boop-profile-card {
+    color: var(--boop-ink);
   }
 }
 
