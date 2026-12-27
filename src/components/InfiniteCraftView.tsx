@@ -1183,7 +1183,7 @@ export function InfiniteCraftView() {
             </button>
             <div className="boop-result-info" role="status"><small className={spawnToast ? 'boop-board-toast' : undefined} title={spawnToast ?? undefined}>{spawnToast ?? (lastResult.isNew ? '✦ NEW DISCOVERY' : 'CREATED')}</small><strong>{lastResult.name}</strong><RarityBadges item={lastResult} compact showProgress={false}/><ElementValueBadge element={lastResult} valueBook={valueBook}/></div>
             <button onClick={()=>spawnOnCanvas(lastResult.name,lastResult.emoji,Boolean(lastResult.isShiny))} aria-label="Add another copy to board" title="Add another copy"><Plus size={17}/></button>
-            <button aria-label={`Decorate with ${lastResult.name}`} title="Display in your room" onClick={()=>{try{sessionStorage.setItem(ROOM_DISPLAY_REQUEST,lastResult.name);}catch{/* Room library still contains this discovery. */}setActiveTab('rooms');}}><Home size={17}/></button>
+            <button aria-label={`Place ${lastResult.name} in room`} title="Place in room" onClick={()=>{try{sessionStorage.setItem(ROOM_DISPLAY_REQUEST,lastResult.name);}catch{/* Room library still contains this discovery. */}setActiveTab('rooms');}}><Home size={17}/></button>
             <button aria-label="Dismiss result" onClick={()=>{setLastResult(null);setSpawnToast(null);}}><X size={16}/></button>
           </div>
           ) : spawnToast ? <p className="boop-board-toast craft-feedback-message" role="status" title={spawnToast}>{spawnToast}</p>

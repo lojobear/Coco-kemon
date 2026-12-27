@@ -23,11 +23,13 @@ const uid=()=>crypto.randomUUID();
 const DISCOVERY_PAGE_SIZE = 60;
 export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:()=>void}){
  const state=useOrderSnapshot(),reputation=orderReputation(state.wallet.orders??emptyOrderProgress());
- const [saved,setSaved]=useState(readPersonalRooms),[draft,setDraft]=useState(()=>saved),[editing,setEditing]=useState(false),[selected,setSelected]=useState(''),[query,setQuery]=useState(''),[tab,setTab]=useState<'sprites'|'decorations'|'styles'>('sprites'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[guides,setGuides]=useState(true);
+ const [saved,setSaved]=useState(readPersonalRooms),[draft,setDraft]=useState(()=>saved),[editing,setEditing]=useState(false),[selected,setSelected]=useState(''),[query,setQuery]=useState(''),[tab,setTab]=useState<'sprites'|'decorations'|'styles'>('sprites'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[guides,setGuides]=useState(false);
  const [freeMode,setFreeMode]=useState(false),[zoom,setZoom]=useState(100);
  const [fitRoom, setFitRoom] = useState(false);
  const [visibleDiscoveries, setVisibleDiscoveries] = useState(DISCOVERY_PAGE_SIZE);
  const discoveryList = useRef<HTMLDivElement>(null);
+ const discoverySearch = useRef<HTMLInputElement>(null);
+ const displayRequestConsumed = useRef(false);
  const roomViewport = useRef<HTMLDivElement>(null);
  const camera = useRef<HTMLDivElement>(null);
  const details = useRef<HTMLDivElement>(null);
@@ -50,7 +52,10 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
 
  const [history,setHistory]=useState<{past:PersonalRooms[];future:PersonalRooms[]}>({past:[],future:[]});
  const [preview,setPreview]=useState<{id:string;at:Placement|null;point:RoomPoint}|null>(null);
- const scene=useRef<HTMLDivElement>(null),drag=useRef<{id:string;pointerId:number;clientX:number;clientY:number;offsetX:number;offsetY:number;moved:boolean;at:Placement|null}|null>(null);
+ const scene=useRef<HTMLDivElement>(null),drag=useRef<{id:string;pointerId:number;clientX:number;clientY:number;offsetX:number;offsetY:number;moved:boolean;frame:number|null;client: { x:number; y:number }}|null>(null);
+ useEffect(() => () => {
+  if (drag.current?.frame != null) cancelAnimationFrame(drag.current.frame);
+ }, []);
  const room=draft.rooms.find(r=>r.id===draft.activeId)!,piece=room.pieces.find(p=>p.id===selected),dirty=JSON.stringify(draft)!==JSON.stringify(saved);
  const collection=useMemo(()=>Array.from(new Map(state.collection.map(e=>[discoveryIdentity(e.name),e] as const)).values()),[state.collection]);
  const elementByName=useMemo(()=>new Map(collection.map(e=>[discoveryIdentity(e.name),e])),[collection]);
@@ -85,7 +90,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
  const customize=(patch:Partial<RoomAppearance>)=>changeRoom(r=>({...r,appearance:{...roomAppearance(r),...patch}}));
  const undo=()=>{const previous=history.past.at(-1);if(!previous)return;setHistory(h=>({past:h.past.slice(0,-1),future:[draft,...h.future]}));setDraft(previous);setSelected('');setError('');};
  const redo=()=>{const next=history.future[0];if(!next)return;setHistory(h=>({past:[...h.past,draft],future:h.future.slice(1)}));setDraft(next);setSelected('');setError('');};
- const cancel=()=>{setDraft(saved);setEditing(false);setSelected('');setError('');setPreview(null);setZoom(100);resetHistory();};
+ const cancel=()=>{setDraft(saved);setEditing(false);setSelected('');setError('');if(drag.current?.frame!=null)cancelAnimationFrame(drag.current.frame);drag.current=null;setPreview(null);setZoom(100);resetHistory();};
  useEffect(()=>{const refresh=()=>{const next=readPersonalRooms();setSaved(next);setDraft(next);setEditing(false);setSelected('');setHistory({past:[],future:[]});setMessage('Room restored from your game save.');};window.addEventListener(SAVE_IMPORTED_EVENT,refresh);return()=>window.removeEventListener(SAVE_IMPORTED_EVENT,refresh);},[]);
  useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  useEffect(()=>{
@@ -102,24 +107,110 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
  };
  const leave=()=>{if(dirty&&!window.confirm('Discard unsaved room changes?'))return;onBack?.();};
  const beginEdit=(nextTab:'sprites'|'decorations'|'styles'='sprites')=>{setFreeMode(appearance.shell==='studio');setEditing(true);setTab(nextTab);setMessage('');};
- const add=(kind:RoomPiece['kind'],name:string)=>{
-  if(busy)return;if(room.pieces.length>=MAX_ROOM_PIECES){setError('This room holds 20 pieces. Remove one or use another room.');return;}
-  const added:RoomPiece={id:uid(),kind,name,variant:'normal',nickname:'',x:4,y:4,size:1,flipped:false};
-  const at=(freeMode?freeRoomPlacement(50+(room.pieces.length%5-2)*6,68+Math.floor(room.pieces.length/5)*5):null)??nearestRoomPlacement(added,'floor',room.pieces)??ROOM_SURFACES.flatMap(s=>nearestRoomPlacement(added,s.id,room.pieces)??[])[0];
-  if(!at){setError('There is no free spot for this piece. Remove a piece or use another room.');return;}
-  changeRoom(r=>({...r,pieces:[...r.pieces,{...added,...at}]}));setSelected(added.id);setMessage(freeMode?'Drag anywhere for precise placement.':'Tap a guide or drag to a surface.');requestAnimationFrame(()=>{if(window.innerWidth>900)return;const control=document.querySelector('.room-piece-controls'),scroller=document.querySelector('.boop-main'),stage=document.querySelector('.room-stage-column');if(control&&scroller&&stage)scroller.scrollTop+=control.getBoundingClientRect().top-scroller.getBoundingClientRect().top-stage.getBoundingClientRect().height-12;});
+ const add = (kind:RoomPiece['kind'], name:string, precise=freeMode) => {
+  if (busy) return;
+  if (room.pieces.length >= MAX_ROOM_PIECES) {
+   setError('This room holds 20 pieces. Remove one or use another room.');
+   return;
+  }
+  const added:RoomPiece={id:uid(),kind,name,variant:'normal',nickname:'',x:4,y:4,size:kind==='sprite'?1.2:1,flipped:false};
+  // Keep the first placement near the center of the playable floor.
+  const position = room.pieces.length;
+  const at=(precise?freeRoomPlacement([50,44,56,38,62][position%5],70+Math.floor(position/5)*5):null)
+   ??nearestRoomPlacement(added,'floor',room.pieces)
+   ??ROOM_SURFACES.flatMap(surface=>nearestRoomPlacement(added,surface.id,room.pieces)??[])[0];
+  if (!at) {
+   setError('There is no free spot for this piece. Remove a piece or use another room.');
+   return;
+  }
+  changeRoom(r=>({...r,pieces:[...r.pieces,{...added,...at}]}));
+  setSelected(added.id);
+  setMessage(`${kind==='sprite'?name:'Decoration'} placed. Drag it to move it.`);
  };
  useEffect(()=>{
-  let name='';try{name=sessionStorage.getItem(ROOM_DISPLAY_REQUEST)||'';sessionStorage.removeItem(ROOM_DISPLAY_REQUEST);}catch{/* Optional shortcut. */}
-  const found=collection.find(e=>discoveryIdentity(e.name)===discoveryIdentity(name));if(found){setEditing(true);setTab('sprites');setQuery(found.name);setMessage(`${found.name} is ready to display. Choose it below to place it in this room.`);}
- },[]);
- const put=(id:string,at:Placement|null)=>{if(!at){setError('No free spot there. Choose a highlighted surface or floor cell.');return;}updatePiece(id,{free:undefined,...at});setMessage('Piece placed. Save your room when you’re happy with it.');};
- const cursor=(clientX:number,clientY:number)=>{const b=scene.current?.getBoundingClientRect();return b?{left:(clientX-b.left)/b.width*100,top:(clientY-b.top)/b.height*100}:null;};
+  if (displayRequestConsumed.current) return;
+  let name='';
+  try { name=sessionStorage.getItem(ROOM_DISPLAY_REQUEST)||''; } catch { return; }
+  if (!name) return;
+  const found=elementByName.get(discoveryIdentity(name));
+  if (!found) return;
+  displayRequestConsumed.current=true;
+  try { sessionStorage.removeItem(ROOM_DISPLAY_REQUEST); } catch { /* Optional shortcut. */ }
+  const precise=appearance.shell==='studio';
+  setFreeMode(precise);
+  setEditing(true);
+  setTab('sprites');
+  add('sprite',found.name,precise);
+ },[elementByName]);
+
+ const openDiscoveries = (keyboard:boolean) => {
+  setTab('sprites');
+  requestAnimationFrame(()=>{
+   const input=discoverySearch.current;
+   input?.scrollIntoView({block:'end'});
+   if (keyboard) input?.focus({preventScroll:true});
+  });
+ };
+ const put = (id:string, at:Placement|null) => {
+  if (!at) {
+   setError(freeMode?'Drop inside the room.':'Choose an open spot on the floor or wall.');
+   return;
+  }
+  updatePiece(id,{free:undefined,...at});
+  setMessage('Piece moved.');
+ };
+ const cursor=(clientX:number,clientY:number)=>{
+  const box=scene.current?.getBoundingClientRect();
+  return box?.width && box.height ? {left:(clientX-box.left)/box.width*100,top:(clientY-box.top)/box.height*100}:null;
+ };
  const locate=(p:RoomPiece,left:number,top:number)=>freeMode?freeRoomPlacement(left,top):snapRoomPlacement(p,left,top,room.pieces);
  const tapAt=(clientX:number,clientY:number)=>{const at=cursor(clientX,clientY);if(piece&&at)put(piece.id,locate(piece,at.left,at.top));};
- const down=(e:PointerEvent<HTMLButtonElement>,p:RoomPiece)=>{if(!editing||busy||!e.isPrimary||e.button!==0)return;const at=cursor(e.clientX,e.clientY);if(!at)return;e.preventDefault();e.stopPropagation();setSelected(p.id);const origin=piecePoint(p,room.pieces);drag.current={id:p.id,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,offsetX:at.left-origin.left,offsetY:at.top-origin.top,moved:false,at:null};e.currentTarget.setPointerCapture(e.pointerId);};
- const move=(e:PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(!d||d.pointerId!==e.pointerId)return;if(Math.hypot(e.clientX-d.clientX,e.clientY-d.clientY)>5)d.moved=true;if(!d.moved)return;const p=room.pieces.find(p=>p.id===d.id),at=cursor(e.clientX,e.clientY);if(!p||!at)return;const point={left:at.left-d.offsetX,top:at.top-d.offsetY};d.at=locate(p,point.left,point.top);setPreview({id:d.id,at:d.at,point});};
- const finishDrag=(e:PointerEvent<HTMLButtonElement>)=>{const d=drag.current;if(d&&d.pointerId!==e.pointerId)return;drag.current=null;setPreview(null);if(d?.moved)put(d.id,d.at);};
+ const down=(e:PointerEvent<HTMLButtonElement>,p:RoomPiece)=>{
+  if(!editing||busy||drag.current||!e.isPrimary||e.button!==0)return;
+  const at=cursor(e.clientX,e.clientY);
+  if(!at)return;
+  e.preventDefault();
+  e.stopPropagation();
+  setSelected(p.id);
+  setError('');
+  const origin=piecePoint(p,room.pieces);
+  drag.current={
+   id:p.id,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,
+   offsetX:at.left-origin.left,offsetY:at.top-origin.top,moved:false,frame:null,client:{x:e.clientX,y:e.clientY},
+  };
+  e.currentTarget.setPointerCapture(e.pointerId);
+ };
+ const previewDrop=(current:NonNullable<typeof drag.current>,clientX:number,clientY:number)=>{
+  const p=room.pieces.find(item=>item.id===current.id),pointer=cursor(clientX,clientY);
+  if(!p||!pointer)return null;
+  const point={left:pointer.left-current.offsetX,top:pointer.top-current.offsetY};
+  const at=locate(p,point.left,point.top);
+  return {id:p.id,at,point:at?piecePoint({...p,free:undefined,...at},room.pieces):point};
+ };
+ const move=(e:PointerEvent<HTMLButtonElement>)=>{
+  const current=drag.current;
+  if(!current||current.pointerId!==e.pointerId)return;
+  if(Math.hypot(e.clientX-current.clientX,e.clientY-current.clientY)>5)current.moved=true;
+  if(!current.moved)return;
+  current.client={x:e.clientX,y:e.clientY};
+  if(current.frame!==null)return;
+  current.frame=requestAnimationFrame(()=>{
+   current.frame=null;
+   if(drag.current===current)setPreview(previewDrop(current,current.client.x,current.client.y));
+  });
+ };
+ const clearDrag=(pointerId:number)=>{
+  const current=drag.current;
+  if(!current||current.pointerId!==pointerId)return null;
+  if(current.frame!==null)cancelAnimationFrame(current.frame);
+  drag.current=null;
+  setPreview(null);
+  return current;
+ };
+ const finishDrag=(e:PointerEvent<HTMLButtonElement>)=>{
+  const current=clearDrag(e.pointerId);
+  if(current?.moved)put(current.id,previewDrop(current,e.clientX,e.clientY)?.at??null);
+ };
  const chooseSurface=(surface:RoomSurface)=>{if(piece){const at=nearestRoomPlacement(piece,surface,room.pieces);if(at)setFreeMode(false);put(piece.id,at);}};
  const adjustSize=(size:number)=>{if(!piece)return;const next={...piece,size};if(!placementOpen(next,next,room.pieces)){setError('That size would overlap another piece. Move it or choose a smaller size.');return;}updatePiece(piece.id,{size});};
  const nudge=(dx:number,dy:number)=>{if(!piece||busy)return;const p=piecePoint(piece,room.pieces);const at=freeRoomPlacement(Math.max(4,Math.min(96,p.left+dx)),Math.max(15,Math.min(94,p.top+dy)));if(at){setFreeMode(true);put(piece.id,at);}};
@@ -139,7 +230,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
    for(const p of [...room.pieces].sort((a,b)=>pieceDepth(a)-pieceDepth(b))){
     const img=root.querySelector<HTMLImageElement>(`[data-piece-id="${p.id}"] img`);if(!img?.complete||!img.naturalWidth)throw new Error('Wait for your sprite artwork to load, then export again.');
     const asset=await image(img.currentSrc||img.src),bounds=roomArtworkBounds(asset),point=piecePoint(p,room.pieces),box=1536*pieceWidth(p)/100,fit=box/Math.max(bounds.width,bounds.height),w=bounds.width*fit,h=bounds.height*fit;
-    if(appearance.shadows&&(!p.surface||p.surface==='floor')){ctx.save();ctx.translate(point.left/100*1536,point.top/100*1024);ctx.scale(1,.25);const shadow=ctx.createRadialGradient(0,0,0,0,0,box*.46);shadow.addColorStop(0,'rgba(0,0,0,.28)');shadow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=shadow;ctx.fillRect(-box*.46,-box*.46,box*.92,box*.92);ctx.restore();}
+    if(appearance.shadows&&(!p.surface||p.surface==='floor')){ctx.save();ctx.translate(point.left/100*1536,point.top/100*1024);ctx.scale(1,.25);const shadow=ctx.createRadialGradient(0,0,0,0,0,box*.46);shadow.addColorStop(0,'rgba(0,0,0,.34)');shadow.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=shadow;ctx.fillRect(-box*.46,-box*.46,box*.92,box*.92);ctx.restore();}
     ctx.save();ctx.imageSmoothingEnabled=p.rendering!=='pixel';ctx.filter=p.variant==='shiny'&&!img.closest('.boop-shiny-authored')?'sepia(.8) saturate(2.5) hue-rotate(162deg) contrast(1.12) brightness(1.08)':p.variant==='holo'?'hue-rotate(45deg) saturate(1.3)':p.variant==='glitch'?'hue-rotate(120deg)':p.variant==='celestial'?'drop-shadow(0px 0px 6px #ffda87)':'none';ctx.translate(point.left/100*1536,point.top/100*1024);ctx.rotate((p.rotation??0)*Math.PI/180);ctx.scale(p.flipped?-1:1,1);ctx.drawImage(asset,bounds.x,bounds.y,bounds.width,bounds.height,-w/2,-h,w,h);ctx.restore();
    }
    ctx.fillStyle='#f0f1f5';ctx.font='bold 30px sans-serif';ctx.fillText(`${room.name} · Boop`,48,1070);
@@ -155,12 +246,12 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
   <div ref={scene} style={editing ? { width: `${zoom}%` } : undefined} className={`room-scene ${editing?'is-editing':''} ${preview&&!preview.at?'invalid-drop':''}`} aria-label="Isometric room" onClick={e=>{if(editing&&selected&&!busy)tapAt(e.clientX,e.clientY);}}>
     <img className="room-backdrop" src={visibleImage} style={{filter:roomLightFilter(appearance.lighting)}} alt={appearance.shell==='studio'?'Custom isometric studio':`${style.name} isometric room`} draggable={false}/>
     {editing&&<span className="room-badge">{styleLoading?'Loading room style…':dirty?'Unsaved changes':'Editing room'}</span>}
-    {targets.map(at=>{const point=piecePoint({...piece!,free:undefined,...at},room.pieces);return <button key={`${at.surface}-${at.slot??`${at.x}-${at.y}`}`} type="button" tabIndex={-1} className={`room-placement-target ${at.surface==='floor'?'floor':'surface'}`} style={{left:`${point.left}%`,top:`${point.top}%`}} aria-label={`Place selected piece on ${at.surface==='floor'?`floor ${at.x},${at.y}`:`${ROOM_SURFACES.find(s=>s.id===at.surface)?.name} ${(at.slot??0)+1}`}`} onClick={e=>{e.stopPropagation();put(selected,at);}}><CirclePlus size={at.surface==='floor'?14:22}/></button>;})}
-    {[...room.pieces].sort((a,b)=>pieceDepth(a)-pieceDepth(b)).map(p=>{const activePreview=preview?.id===p.id?preview:null,dragging=!!activePreview,displayed=activePreview?.at?{...p,free:undefined,...activePreview.at}:p,at=activePreview?.point??piecePoint(displayed,room.pieces),element=elementByName.get(discoveryIdentity(p.name));return <button key={p.id} type="button" data-piece-id={p.id} aria-label={`${editing?'Select':'View'} ${p.nickname||p.name}`} aria-pressed={selected===p.id} className={`room-piece ${p.kind} ${p.rendering==='pixel'?'pixel-rendering':''} ${appearance.shadows&&(!displayed.surface||displayed.surface==='floor')?'has-contact-shadow':''} ${selected===p.id?'is-selected':''} ${preview?.id===p.id?'is-dragging':''} variant-${p.variant}`} style={{left:`${at.left}%`,top:`${at.top}%`,width:`${pieceWidth(displayed)}%`,zIndex:dragging?90000:Math.round(pieceDepth(displayed))}} onClick={e=>{e.stopPropagation();if(!busy)setSelected(p.id);}} onKeyDown={e=>{if(!editing||selected!==p.id||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey?3:.5;nudge(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0,e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0);}} onPointerDown={e=>down(e,p)} onPointerMove={move} onPointerUp={finishDrag} onPointerCancel={()=>{drag.current=null;setPreview(null);}} onLostPointerCapture={()=>{drag.current=null;setPreview(null);}}>
+    {!preview&&targets.map(at=>{const point=piecePoint({...piece!,free:undefined,...at},room.pieces);return <button key={`${at.surface}-${at.slot??`${at.x}-${at.y}`}`} type="button" tabIndex={-1} className={`room-placement-target ${at.surface==='floor'?'floor':'surface'}`} style={{left:`${point.left}%`,top:`${point.top}%`}} aria-label={`Place selected piece on ${at.surface==='floor'?`floor ${at.x},${at.y}`:`${ROOM_SURFACES.find(s=>s.id===at.surface)?.name} ${(at.slot??0)+1}`}`} onClick={e=>{e.stopPropagation();put(selected,at);}}><CirclePlus size={at.surface==='floor'?14:22}/></button>;})}
+    {[...room.pieces].sort((a,b)=>pieceDepth(a)-pieceDepth(b)).map(p=>{const activePreview=preview?.id===p.id?preview:null,dragging=!!activePreview,displayed=activePreview?.at?{...p,free:undefined,...activePreview.at}:p,at=activePreview?.point??piecePoint(displayed,room.pieces),element=elementByName.get(discoveryIdentity(p.name));return <button key={p.id} type="button" data-piece-id={p.id} aria-label={`${editing?'Select':'View'} ${p.nickname||p.name}`} aria-pressed={selected===p.id} className={`room-piece ${p.kind} ${p.rendering==='pixel'?'pixel-rendering':''} ${appearance.shadows&&(!displayed.surface||displayed.surface==='floor')?'has-contact-shadow':''} ${selected===p.id?'is-selected':''} ${preview?.id===p.id?'is-dragging':''} variant-${p.variant}`} style={{left:`${at.left}%`,top:`${at.top}%`,width:`${pieceWidth(displayed)}%`,zIndex:dragging?90000:Math.round(pieceDepth(displayed))}} onClick={e=>{e.stopPropagation();if(!busy)setSelected(p.id);}} onKeyDown={e=>{if(!editing||selected!==p.id||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const step=e.shiftKey?3:.5;nudge(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0,e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0);}} onPointerDown={e=>down(e,p)} onPointerMove={move} onPointerUp={finishDrag} onPointerCancel={event=>clearDrag(event.pointerId)} onLostPointerCapture={event=>clearDrag(event.pointerId)}>
      <span className="room-piece-art" style={{transform:`rotate(${p.rotation??0}deg) scaleX(${p.flipped?-1:1})`}}><RoomArtwork name={p.name} emoji={element?.emoji||''} kind={p.kind} variant={p.variant} animateStarter={!editing&&selected===p.id&&p.variant==='normal'}/></span>
      {selected===p.id&&!preview&&<span className="room-piece-caption">{p.nickname||element?.name||ROOM_REWARDS.find(r=>r.id===p.name)?.name}</span>}
     </button>;})}
-    {preview?.at&&<span className="room-drop-marker" style={{left:`${piecePoint({...room.pieces.find(p=>p.id===preview.id)!,free:undefined,...preview.at},room.pieces).left}%`,top:`${piecePoint({...room.pieces.find(p=>p.id===preview.id)!,free:undefined,...preview.at},room.pieces).top}%`}}/>}
+    {preview?.at&&<span className="room-drop-marker" aria-hidden="true" style={{left:`${preview.point.left}%`,top:`${preview.point.top}%`}}/>}
   </div>
  );
  return <CraftSprites.Provider value={spriteOverrides}><section className={`personal-room ${editing ? "is-editing" : "is-viewing"}`} aria-label="My room">
@@ -191,26 +282,31 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
     </div>
    )}
    <div className="room-feedback">
-  {message&&<p className="room-message" role="status">{message}</p>}{error&&<p className="room-error" role="alert">{error}</p>}{styleError&&<p className="room-error" role="alert">{styleError}<button onClick={()=>setStyleRetry(n=>n+1)}>Retry room style</button></p>}
+  {!editing&&message&&<p className="room-message" role="status">{message}</p>}{!editing&&error&&<p className="room-error" role="alert">{error}</p>}{styleError&&<p className="room-error" role="alert">{styleError}<button onClick={()=>setStyleRetry(n=>n+1)}>Retry room style</button></p>}
    </div>
   </div>
   <div ref={details} className="room-details" tabIndex={-1} role="region" aria-label="Room details">
-  <div className="room-selector"><label>Room<select aria-label="Choose room" disabled={editing||busy} value={draft.activeId} onChange={e=>void persist({...draft,activeId:e.target.value})}>{draft.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><span>{draft.rooms.length} / 3 rooms</span><button aria-label="New room" disabled={draft.rooms.length>=3||editing||busy} onClick={()=>{const id=uid();change({...draft,activeId:id,rooms:[...draft.rooms,{id,name:`My room ${draft.rooms.length+1}`,pieces:[]}]});setEditing(true);setSelected('');}}><Plus size={16}/><span>New room</span></button>{!editing && <div className="room-shop-entry"><StudioShop onPurchase={() => {
+  {!editing&&<div className="room-selector"><label>Room<select aria-label="Choose room" disabled={busy} value={draft.activeId} onChange={e=>void persist({...draft,activeId:e.target.value})}>{draft.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><span>{draft.rooms.length} / 3 rooms</span><button aria-label="New room" disabled={draft.rooms.length>=3||busy} onClick={()=>{const id=uid();change({...draft,activeId:id,rooms:[...draft.rooms,{id,name:`My room ${draft.rooms.length+1}`,pieces:[]}]});setFreeMode(false);setEditing(true);setTab('sprites');setQuery('');setSelected('');setMessage('');}}><Plus size={16}/><span>New room</span></button><div className="room-shop-entry"><StudioShop onPurchase={() => {
    const next = readPersonalRooms();
    setSaved(next);
    setDraft(next);
-  }}/></div>}</div>
+  }}/></div></div>}
   <div className="room-layout"><div className={`room-stage-column ${editing?'is-editing':''}`}>
    {editing&&<div className="room-canvas-tools"><button type="button" aria-pressed={freeMode} onClick={()=>setFreeMode(v=>!v)}>{freeMode?'Free placement':'Snap placement'}</button><label>Zoom <select aria-label="Room zoom" value={zoom} onChange={e=>setZoom(Number(e.target.value))}><option value={100}>100%</option><option value={125}>125%</option><option value={150}>150%</option><option value={200}>200%</option></select></label></div>}
    {editing && <div className={`room-editor-viewport ${zoom > 100 ? 'is-zoomed' : ''}`}>{roomScene}</div>}
-   {editing?<><div className="room-edit-toolbar"><button disabled={busy||!history.past.length} onClick={undo} aria-label="Undo room change"><Undo2 size={17}/><span>Undo</span></button><button disabled={busy||!history.future.length} onClick={redo} aria-label="Redo room change"><Redo2 size={17}/></button><button disabled={busy} aria-label="Placement guides" aria-pressed={guides} onClick={()=>setGuides(v=>!v)}><Grid3X3 size={17}/><span>Placement guides</span></button><button disabled={busy||!room.pieces.length} aria-label="Tidy room" onClick={()=>{const result=tidyRoomPieces(room.pieces);changeRoom(r=>({...r,pieces:result.pieces}));setMessage(result.unplaced.length?'Some pieces still need more room. Try a smaller size or another surface.':JSON.stringify(result.pieces)===JSON.stringify(room.pieces)?'Your room is already tidy.':'Pieces arranged into free spots. Undo restores your previous layout.');}}><Wand2 size={17}/></button><button className="room-primary room-mobile-save" disabled={busy||styleLoading||!!styleError} aria-label="Save room from editor" onClick={()=>void persist(draft)}><Check size={17}/>{busy?'Saving…':'Save'}</button></div><p className="room-hint">Drag a piece, tap a guide, or use the surface and position controls to place it on the floor or wall. Placing never uses a crafted copy.</p></>:<>
+   {editing?<><div className="room-edit-toolbar"><button className="room-add-discoveries" type="button" disabled={busy} onClick={event=>openDiscoveries(event.detail===0)}><Plus size={17}/>Add discovery</button><button disabled={busy||!history.past.length} onClick={undo} aria-label="Undo room change"><Undo2 size={17}/><span>Undo</span></button><button disabled={busy||!history.future.length} onClick={redo} aria-label="Redo room change"><Redo2 size={17}/></button><button disabled={busy} aria-label="Placement guides" title="Placement guides" aria-pressed={guides} onClick={()=>setGuides(v=>!v)}><Grid3X3 size={17}/><span>Placement guides</span></button><button className="room-primary room-mobile-save" disabled={busy||styleLoading||!!styleError} aria-label="Save room from editor" onClick={()=>void persist(draft)}><Check size={17}/>{busy?'Saving…':'Save'}</button></div><div className="room-stage-feedback">
+     {error?<p className="room-error" role="alert">{error}</p>:<p className="room-hint" role="status">{message||'Tap a discovery to add it. Drag it to move.'}</p>}
+    </div></>:<>
     <div className="room-discovery-loop"><div><small>YOUR NEXT CHAPTER</small><strong>{nextStyle?`${Math.max(0,nextStyle.discoveries-discovered.count)} more discoveries to unlock ${nextStyle.name}`:'A world of discoveries. A room that’s yours.'}</strong><p>{recipe?`Try ${recipe.first} + ${recipe.second}. Every new find can become room decor.`:'Explore new combinations, then bring your favorite finds home.'}</p></div>{onDiscover&&<button className="room-primary" onClick={discover}><FlaskConical size={18}/>Discover something new</button>}</div>
     {!room.pieces.length&&<div className="room-empty"><Home size={22}/><div><strong>Your room is ready for you.</strong><p>Choose any discovery to start decorating.</p></div><button onClick={()=>beginEdit()}>Start decorating</button></div>}
-    <section className="room-favorites"><h2>{featured.length?'Your favorite finds':'Fresh discoveries'}<small>{featured.length?`${featured.length} featured`:`${discovered.count} discovered`}</small></h2><div>{featured.length?featured.slice(0,6).map(p=><button key={p.id} onClick={()=>{beginEdit();setSelected(p.id);}}><CraftSprite name={p.name} emoji={collection.find(e=>e.name===p.name)?.emoji||''} idle={false}/><strong>{p.name}</strong><small>{p.nickname||'Featured discovery'}</small></button>):recent.map(e=><button key={e.id} onClick={()=>{beginEdit();add('sprite',e.name);}}><CraftSprite name={e.name} emoji={e.emoji} idle={false}/><strong>{e.name}</strong><small>Place in room</small></button>)}</div></section>
+    <section className="room-favorites"><h2>{featured.length?'Your favorite finds':'Fresh discoveries'}<small>{featured.length?`${featured.length} featured`:`${discovered.count} discovered`}</small></h2><div>{featured.length?featured.slice(0,6).map(p=><button key={p.id} onClick={()=>{beginEdit();setSelected(p.id);}}><CraftSprite name={p.name} emoji={collection.find(e=>e.name===p.name)?.emoji||''} idle={false}/><strong>{p.name}</strong><small>{p.nickname||'Featured discovery'}</small></button>):recent.map(e=><button key={e.id} onClick={()=>{beginEdit();add('sprite',e.name,appearance.shell==='studio');}}><CraftSprite name={e.name} emoji={e.emoji} idle={false}/><strong>{e.name}</strong><small>Place in room</small></button>)}</div></section>
    </>}
   </div><aside className="room-sidebar">
    {editing?<>
-    <div className="room-panel"><h2>Make it yours</h2><label>Room name<input aria-label="Room name" maxLength={40} value={room.name} disabled={busy} onChange={e=>changeRoom(r=>({...r,name:e.target.value}))}/></label><small>{room.pieces.length} / {MAX_ROOM_PIECES} pieces placed · {style.name}</small>{room.pieces.length>0&&<label>Selected piece<select aria-label="Select placed piece" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a piece…</option>{room.pieces.map((p,i)=><option key={p.id} value={p.id}>{p.nickname|| (p.kind==='sprite'?p.name:ROOM_REWARDS.find(d=>d.id===p.name)?.name)} · {i+1}</option>)}</select></label>}{draft.rooms.length>1&&<button disabled={busy} onClick={()=>{if(!window.confirm(`Delete ${room.name}? Save to confirm this change.`))return;const rooms=draft.rooms.filter(r=>r.id!==draft.activeId);change({...draft,rooms,activeId:rooms[0].id});setSelected('');}}><Trash2 size={15}/>Delete room</button>}</div>
+    <div className="room-panel room-picker"><div className="room-picker-tabs"><button disabled={busy} aria-pressed={tab==='sprites'} onClick={()=>setTab('sprites')}>Discoveries</button><button disabled={busy} aria-pressed={tab==='decorations'} onClick={()=>setTab('decorations')}>Decorations</button><button disabled={busy} aria-pressed={tab==='styles'} onClick={()=>setTab('styles')}>Styles</button></div>
+     {tab==='sprites'?<><label className="room-search"><Search size={16}/><input ref={discoverySearch} aria-label="Search room discoveries" placeholder="Find a discovery…" value={query} onChange={e=>{setQuery(e.target.value);setVisibleDiscoveries(DISCOVERY_PAGE_SIZE);}}/></label><div className="room-piece-library" ref={discoveryList}>{shown.map(e=><button key={e.id} aria-label={`Place ${e.name}`} disabled={busy||room.pieces.length>=MAX_ROOM_PIECES} onClick={()=>add('sprite',e.name)}><CraftSprite name={e.name} emoji={e.emoji} idle={false}/><span>{e.name}</span><Plus size={13}/></button>)}</div>{!shown.length&&<p>No discoveries match. Try another name.</p>}{remainingDiscoveries > 0 && <button type="button" onClick={showMoreDiscoveries}>Show more discoveries</button>}</>:tab==='decorations'?<div className="room-piece-library">{ROOM_REWARDS.map(d=>{const unlocked=unlockedRewardIds.has(d.id);return <button key={d.id} aria-label={`Place ${d.name}${!unlocked?`, ${roomRewardHint(d)}`:''}`} disabled={busy||!unlocked||room.pieces.length>=MAX_ROOM_PIECES} onClick={()=>add('decoration',d.id)}><img src={`/room/${d.id}.png`} alt=""/><span>{d.name}</span>{!unlocked?<small><LockKeyhole size={12}/>{roomRewardHint(d)}</small>:<Plus size={13}/>}</button>;})}</div>:<div className="room-style-picker">{ROOM_STYLES.map(s=><button key={s.id} disabled={busy||discovered.count<s.discoveries} aria-pressed={style.id===s.id} aria-label={`Use ${s.name}${discovered.count<s.discoveries?`, unlocks at ${s.discoveries} discoveries`:''}`} onClick={()=>changeRoom(r=>({...r,style:s.id,appearance:r.appearance?{...r.appearance,shell:'classic'}:undefined,name:r.name===style.name?s.name:r.name}))}><img src={s.image} alt="" loading="lazy"/><strong>{s.name}</strong><small>{discovered.count<s.discoveries?<><LockKeyhole size={12}/>{s.discoveries} discoveries</>:style.id===s.id?'Current style':s.description}</small></button>)}</div>}
+    </div>
+    <div className="room-panel"><h2>Room settings</h2><label>Room name<input aria-label="Room name" maxLength={40} value={room.name} disabled={busy} onChange={e=>changeRoom(r=>({...r,name:e.target.value}))}/></label><small>{room.pieces.length} / {MAX_ROOM_PIECES} pieces placed · {style.name}</small>{room.pieces.length>0&&<label>Selected piece<select aria-label="Select placed piece" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a piece…</option>{room.pieces.map((p,i)=><option key={p.id} value={p.id}>{p.nickname|| (p.kind==='sprite'?p.name:ROOM_REWARDS.find(d=>d.id===p.name)?.name)} · {i+1}</option>)}</select></label>}<button disabled={busy||!room.pieces.length} aria-label="Tidy room" onClick={()=>{const result=tidyRoomPieces(room.pieces);changeRoom(r=>({...r,pieces:result.pieces}));setMessage(result.unplaced.length?'Some pieces still need more room. Try a smaller size or another surface.':JSON.stringify(result.pieces)===JSON.stringify(room.pieces)?'Your room is already tidy.':'Pieces arranged into free spots. Undo restores your previous layout.');}}><Wand2 size={17}/>Tidy room</button>{draft.rooms.length>1&&<button disabled={busy} onClick={()=>{if(!window.confirm(`Delete ${room.name}? Save to confirm this change.`))return;const rooms=draft.rooms.filter(r=>r.id!==draft.activeId);change({...draft,rooms,activeId:rooms[0].id});setSelected('');}}><Trash2 size={15}/>Delete room</button>}</div>
     {piece&&<div className="room-panel room-piece-controls"><h2>{piece.kind==='sprite'?piece.name:ROOM_REWARDS.find(r=>r.id===piece.name)?.name}</h2><label>Nickname<input aria-label="Piece nickname" maxLength={32} value={piece.nickname} disabled={busy} onChange={e=>updatePiece(piece.id,{nickname:e.target.value})}/></label>
      {owned&&<label>Form<select aria-label="Piece form" value={piece.variant} disabled={busy} onChange={e=>updatePiece(piece.id,{variant:e.target.value as RoomPiece['variant']})}>{availableVariants(owned).map(v=><option key={v} value={v}>{v}</option>)}</select></label>}
      <label>Size · {Math.round(piece.size*100)}%<input aria-label="Piece size" type="range" min="0.35" max="2.5" step="0.05" value={piece.size} disabled={busy} onChange={e=>adjustSize(Number(e.target.value))}/></label>
@@ -242,9 +338,7 @@ export function PersonalRoom({onBack,onDiscover}:{onBack?:()=>void;onDiscover?:(
       {ownedFinishes.map(finish => <option key={finish.id} value={finish.id}>{finish.name}</option>)}
      </select></label>}
      {appearance.shell==='studio'&&<><div className="room-position"><label>Wall color<input aria-label="Wall color" type="color" value={appearance.wall} onChange={e=>customize({wall:e.target.value})}/></label><label>Floor color<input aria-label="Floor color" type="color" value={appearance.floor} onChange={e=>customize({floor:e.target.value})}/></label></div><label>Floor finish<select aria-label="Floor finish" value={appearance.pattern} onChange={e=>customize({pattern:e.target.value as RoomAppearance['pattern']})}><option value="planks">Wood planks</option><option value="tiles">Tiles</option><option value="plain">Solid</option></select></label><label className="room-checkbox"><input type="checkbox" checked={appearance.fixtures} onChange={e=>customize({fixtures:e.target.checked})}/> Built-in shelves and furniture</label><small>Hide the studio furniture for a blank canvas; your placed items stay put.</small></>}<label>Lighting<select aria-label="Room lighting" value={appearance.lighting} onChange={e=>customize({lighting:e.target.value as RoomAppearance['lighting']})}><option value="neutral">Natural</option><option value="warm">Warm glow</option><option value="cool">Cool light</option><option value="night">Night</option></select></label><label className="room-checkbox"><input type="checkbox" checked={appearance.shadows} onChange={e=>customize({shadows:e.target.checked})}/> Contact shadows</label><button type="button" disabled={busy} onClick={()=>changeRoom(r=>({...r,appearance:undefined}))}>Reset room finishes</button></div>
-    <div className="room-panel room-picker"><div className="room-picker-tabs"><button disabled={busy} aria-pressed={tab==='sprites'} onClick={()=>setTab('sprites')}>Discoveries</button><button disabled={busy} aria-pressed={tab==='decorations'} onClick={()=>setTab('decorations')}>Decorations</button><button disabled={busy} aria-pressed={tab==='styles'} onClick={()=>setTab('styles')}>Styles</button></div>
-     {tab==='sprites'?<><label className="room-search"><Search size={16}/><input aria-label="Search room discoveries" placeholder="Find a discovery…" value={query} onChange={e=>{setQuery(e.target.value);setVisibleDiscoveries(DISCOVERY_PAGE_SIZE);}}/></label><div className="room-piece-library" ref={discoveryList}>{shown.map(e=><button key={e.id} aria-label={`Place ${e.name}`} disabled={busy||room.pieces.length>=MAX_ROOM_PIECES} onClick={()=>add('sprite',e.name)}><CraftSprite name={e.name} emoji={e.emoji} idle={false}/><span>{e.name}</span><Plus size={13}/></button>)}</div>{!shown.length&&<p>No discoveries match. Try another name.</p>}{remainingDiscoveries > 0 && <button type="button" onClick={showMoreDiscoveries}>Show more discoveries</button>}</>:tab==='decorations'?<div className="room-piece-library">{ROOM_REWARDS.map(d=>{const unlocked=unlockedRewardIds.has(d.id);return <button key={d.id} aria-label={`Place ${d.name}${!unlocked?`, ${roomRewardHint(d)}`:''}`} disabled={busy||!unlocked||room.pieces.length>=MAX_ROOM_PIECES} onClick={()=>add('decoration',d.id)}><img src={`/room/${d.id}.png`} alt=""/><span>{d.name}</span>{!unlocked?<small><LockKeyhole size={12}/>{roomRewardHint(d)}</small>:<Plus size={13}/>}</button>;})}</div>:<div className="room-style-picker">{ROOM_STYLES.map(s=><button key={s.id} disabled={busy||discovered.count<s.discoveries} aria-pressed={style.id===s.id} aria-label={`Use ${s.name}${discovered.count<s.discoveries?`, unlocks at ${s.discoveries} discoveries`:''}`} onClick={()=>changeRoom(r=>({...r,style:s.id,appearance:r.appearance?{...r.appearance,shell:'classic'}:undefined,name:r.name===style.name?s.name:r.name}))}><img src={s.image} alt="" loading="lazy"/><strong>{s.name}</strong><small>{discovered.count<s.discoveries?<><LockKeyhole size={12}/>{s.discoveries} discoveries</>:style.id===s.id?'Current style':s.description}</small></button>)}</div>}
-    </div>
+
    </>:<>
     <div className="room-panel room-goals"><Sparkles size={23}/><h2>Discover. Decorate. Repeat.</h2><div><strong>{discovered.count} discoveries</strong><small>Every collected element is yours to display.</small></div><div><strong>{unlockedDecor} / {ROOM_REWARDS.length} decorations</strong><small>Unlock decor through discoveries or Orders.</small></div><div><strong>{Math.min(3,distinctDisplayed)} / 3 favorite finds displayed</strong><small>Make a room that tells your story.</small></div><button className="room-primary" onClick={()=>beginEdit()}><Pencil size={16}/>Arrange your room</button></div>
     <div className="room-panel"><Palette size={23}/><h2>{nextStyle?'Your next room style':'Every room style unlocked'}</h2><strong>{nextStyle?.name||'Keep making discoveries'}</strong><p>{nextStyle?`${nextStyle.discoveries-discovered.count} more unique discoveries to unlock`:'Try a different style without moving your pieces.'}</p>{nextStyle&&<progress aria-label="Next room style" value={discovered.count} max={nextStyle.discoveries}/>}<button onClick={()=>beginEdit('styles')}>Browse room styles</button><BoopOrders state={state}/><small>Orders reputation still unlocks your original decorations.</small></div>

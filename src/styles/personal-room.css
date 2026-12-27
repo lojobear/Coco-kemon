@@ -230,6 +230,12 @@
 }
 
 @media (max-width: 720px) {
+  /* Keep the floor edges on screen while retaining the room’s isometric proportions. */
+  .room-camera:not(.is-fit) .room-scene {
+    --room-portrait-width: min(max(100cqw, 150cqh), 164cqw);
+    width: var(--room-portrait-width);
+    margin-block-start: max(0px, calc(50cqh - var(--room-portrait-width) / 3));
+  }
   .is-viewing .room-topline { inset: 10px 12px auto; }
   .is-viewing .room-heading > div:first-child { inset: 37px 12px auto; }
   .is-viewing .room-heading h1 { font-size: clamp(21px, 6vw, 32px); }
@@ -303,3 +309,79 @@
 @media(max-width:900px){.room-editor-viewport.is-zoomed{max-height:36vh}.room-canvas-tools button{min-height:38px;padding:6px 10px}.room-canvas-tools select{padding:7px 9px}.room-stage-column.is-editing .room-hint{max-height:unset}.room-stage-column.is-editing{padding-bottom:5px}}
 
 .room-editor-viewport .room-scene{max-width:none;flex-shrink:0}.room-editor-viewport.is-zoomed .room-scene{border-radius:0}
+
+/* Keep the canvas and the controls for placing pieces together. */
+.personal-room.is-editing {
+  max-width: 1600px;
+  padding: 16px clamp(12px, 2.3vw, 32px) 32px;
+}
+.personal-room.is-editing .room-topline { margin-bottom: 8px; }
+.personal-room.is-editing .room-heading {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.personal-room.is-editing .room-heading h1 { margin: 0; }
+.personal-room.is-editing .room-actions { flex-direction: row; margin: 0; }
+.personal-room.is-editing .room-layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 310px); }
+.room-stage-column.is-editing { position: sticky; top: 0; align-self: start; }
+.room-editor-viewport { background: #161b2c; box-shadow: 0 10px 30px #0c122628; }
+.room-scene.is-editing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #090e2244, transparent 25%, transparent 85%, #090e2244);
+  pointer-events: none;
+}
+.room-edit-toolbar { align-items: center; }
+.personal-room .room-add-discoveries {
+  flex-shrink: 0;
+  border-color: #829bff;
+  background: #3456d7;
+  color: #fff;
+}
+#boop-app[data-palette="white"] .personal-room button.room-add-discoveries {
+  background: #3456d7;
+  color: #fff;
+}
+.room-stage-feedback { min-height: 40px; padding: 6px 2px 0; }
+.room-stage-feedback :is(.room-hint, .room-error) { margin: 0; }
+.room-stage-feedback .room-error { padding: 6px 9px; }
+.room-piece.has-contact-shadow::before {
+  background: radial-gradient(ellipse, rgb(0 0 0 / 34%), transparent 70%);
+}
+.room-scene.invalid-drop .room-piece.is-dragging { outline-color: #ffc4bc; }
+.room-drop-marker {
+  z-index: 91000;
+  width: clamp(20px, 4%, 36px);
+  height: 11px;
+  border-color: #e7ffac;
+  box-shadow: 0 0 0 2px #161c26, 0 0 11px #d9ff7580;
+}
+.room-scene.is-editing .room-placement-target.floor { opacity: .32; }
+
+@media (max-width: 900px) {
+  .personal-room.is-editing .room-actions .room-primary { display: none; }
+  .personal-room.is-editing .room-layout { grid-template-columns: minmax(0, 1fr); }
+  .personal-room.is-editing .room-sidebar { display: flex; }
+  .room-stage-column.is-editing {
+    margin-inline: -12px;
+    padding-inline: 8px;
+    border-radius: 0 0 18px 18px;
+  }
+  .room-editor-viewport { border-radius: 15px; }
+  .room-edit-toolbar { margin-top: 8px; gap: 5px; }
+  .personal-room .room-edit-toolbar button { min-height: 44px; padding-inline: 9px; }
+  .room-edit-toolbar>button[aria-label="Placement guides"] { margin-left: 0; }
+  .room-edit-toolbar>button:last-child { margin-left: auto; }
+  .room-stage-feedback { min-height: 32px; }
+}
+@media (max-width: 540px) {
+  .personal-room.is-editing { padding-top: 8px; }
+  .personal-room.is-editing .room-topline { display: none; }
+  .personal-room.is-editing .room-heading h1 { font-size: clamp(20px, 5.4vw, 28px); }
+  .personal-room.is-editing .room-heading { gap: 8px; margin-bottom: 8px; }
+  .personal-room.is-editing .room-actions>button:last-child { min-width: 0; }
+  .personal-room .room-edit-toolbar button { min-width: 39px; padding-inline: 7px; }
+  .personal-room .room-add-discoveries { gap: 4px; white-space: nowrap; }
+}
