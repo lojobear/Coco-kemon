@@ -21,16 +21,14 @@ test('inventory includes all Craft variants newest first and distinguishes custo
 
 test('saved images, pending jobs, and missing art have distinct statuses', () => {
   const [custom, regular, shiny, missing] = spriteInventoryItems(discoveries as any);
-  const pending: ArtworkTask[] = [
-    { name: 'Opal Dragon', shiny: true, lastError: 'Provider unavailable' },
-    { name: 'Opal Dragon', shiny: false, scheduled: true },
-  ];
-  assert.equal(spriteInventoryState(custom, undefined, pending).state, 'ready');
-  assert.equal(spriteInventoryState(regular, true, pending).state, 'ready');
-  assert.equal(spriteInventoryState(regular, false, pending).state, 'queued');
-  assert.equal(spriteInventoryState(shiny, false, pending).state, 'retry');
-  assert.equal(spriteInventoryState(missing, false, pending).state, 'missing');
-  assert.equal(spriteInventoryState(missing, undefined, pending).state, 'checking');
+  const failed: ArtworkTask = { name: 'Opal Dragon', shiny: true, lastError: 'Provider unavailable' };
+  const queued: ArtworkTask = { name: 'Opal Dragon', shiny: false, scheduled: true };
+  assert.equal(spriteInventoryState(custom, undefined, undefined).state, 'ready');
+  assert.equal(spriteInventoryState(regular, true, queued).state, 'ready');
+  assert.equal(spriteInventoryState(regular, false, queued).state, 'queued');
+  assert.equal(spriteInventoryState(shiny, false, failed).state, 'retry');
+  assert.equal(spriteInventoryState(missing, false, undefined).state, 'missing');
+  assert.equal(spriteInventoryState(missing, undefined, undefined).state, 'checking');
 });
 
 test('list does not generate artwork while checking stored files', async () => {
@@ -46,11 +44,11 @@ test('list does not generate artwork while checking stored files', async () => {
 test('queued, preparing, and actual image requests report distinct states', () => {
   const [sprite] = spriteInventoryItems([{ id: '1', name: 'Paper Castle' } as InfiniteElement]);
   const task = { name: sprite.name, shiny: false, scheduled: true };
-  assert.equal(spriteInventoryState(sprite, undefined, [task]).state, 'queued');
-  assert.equal(spriteInventoryState(sprite, undefined, [{ ...task, active: true }]).state, 'preparing');
-  assert.equal(spriteInventoryState(sprite, false, [task], true).state, 'generating');
-  assert.equal(spriteInventoryState(sprite, true, [task], true).state, 'ready');
-  assert.equal(spriteInventoryState(sprite, false, [{ ...task, scheduled: false, lastError: 'Timeout' }]).state, 'retry');
+  assert.equal(spriteInventoryState(sprite, undefined, task).state, 'queued');
+  assert.equal(spriteInventoryState(sprite, undefined, { ...task, active: true }).state, 'preparing');
+  assert.equal(spriteInventoryState(sprite, false, task, true).state, 'generating');
+  assert.equal(spriteInventoryState(sprite, true, task, true).state, 'ready');
+  assert.equal(spriteInventoryState(sprite, false, { ...task, scheduled: false, lastError: 'Timeout' }).state, 'retry');
 });
 
 test('missing sprite status displays the saved failure reason until the item is queued again', () => {
@@ -61,9 +59,9 @@ test('missing sprite status displays the saved failure reason until the item is 
     'The image provider reached a request limit. Try again later.',
   ]) {
     const failed = { ...task, lastError: reason };
-    assert.deepEqual(spriteInventoryState(sprite, false, [failed]), { state: 'retry', label: reason });
-    assert.equal(spriteInventoryState(sprite, false, [{ ...failed, scheduled: true }]).label, 'Queued for generation');
-    assert.equal(spriteInventoryState(sprite, true, [failed]).label, 'Sprite saved');
+    assert.deepEqual(spriteInventoryState(sprite, false, failed), { state: 'retry', label: reason });
+    assert.equal(spriteInventoryState(sprite, false, { ...failed, scheduled: true }).label, 'Queued for generation');
+    assert.equal(spriteInventoryState(sprite, true, failed).label, 'Sprite saved');
   }
-  assert.equal(spriteInventoryState(sprite, false, [{ ...task, lastError: '  ' }]).label, 'Ready to try again');
+  assert.equal(spriteInventoryState(sprite, false, { ...task, lastError: '  ' }).label, 'Ready to try again');
 });
