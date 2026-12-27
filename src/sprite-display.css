@@ -23,7 +23,7 @@
 }
 
 /* Follow the artwork's alpha edge on light surfaces. Room artwork has its own lighting. */
-:where(.boop-app[data-palette="white"]) img:where([data-boop-sprite-art], .boop-style-preview-sprite):not(:where(.boop-live-logo-art *, .boop-sprite-background *, .room-scene *)) {
+:where(.boop-app:is([data-palette="white"], [data-palette="workshop"])) img:where([data-boop-sprite-art], .boop-style-preview-sprite):not(:where(.boop-live-logo-art *, .boop-sprite-background *, .room-scene *)) {
   --boop-sprite-outline: drop-shadow(.65px 0 #000) drop-shadow(-.65px 0 #000)
     drop-shadow(0 .65px #000) drop-shadow(0 -.65px #000);
   filter: var(--boop-sprite-outline);

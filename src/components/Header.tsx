@@ -11,7 +11,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { BackgroundControls, type BackgroundControlsProps } from './BackgroundControls';
 
 const HEALTH_CACHE_TTL_MS = 60 * 1000;
-export type SiteTheme = 'light' | 'dark';
+export type SiteTheme = 'workshop' | 'light' | 'dark';
 type AiHealth = { hasAiKey: boolean; hasGroqKey: boolean; primaryProvider?: string; primaryModel?: string };
 let healthCache: { promise: Promise<AiHealth | null>; fetchedAt: number } | null = null;
 
@@ -86,7 +86,7 @@ export function Header({
       <div className="collection-header-inner">
         <div className="collection-brand">
           <LiveSpriteLogo/>
-          <button className="collection-brand-name" aria-label="Boop home" onClick={() => setActiveTab('rooms')}><BoopWordmark dark={siteTheme === 'dark'}/><small>Discover & decorate</small></button>
+          <button className="collection-brand-name" aria-label="Boop home" onClick={() => setActiveTab('rooms')}><BoopWordmark dark={siteTheme !== 'light'}/><small>Discover & decorate</small></button>
         </div>
         <form className="boop-header-search boop-search" role="search" onSubmit={event => { event.preventDefault(); onSearchCollection(query); }}><input aria-label="Search your collection" placeholder="Search your discoveries…" value={query} onChange={event => setQuery(event.target.value)} /><button aria-label="Search collection"><Search size={18} /></button></form>
         <span className="boop-level-tag">Level {String(progression.level).padStart(2, '0')}</span>
@@ -120,7 +120,8 @@ export function Header({
             <div className="boop-settings-appearance">
               <label htmlFor="boop-site-theme">Appearance</label>
               <select id="boop-site-theme" className="boop-settings-control" value={siteTheme}
-                onChange={event => onThemeChange(event.target.value === 'dark' ? 'dark' : 'light')}>
+                onChange={event => onThemeChange(event.target.value as SiteTheme)}>
+                <option value="workshop">Miniature Workshop</option>
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
               </select>

@@ -1187,7 +1187,7 @@ export function InfiniteCraftView() {
             <button aria-label="Dismiss result" onClick={()=>{setLastResult(null);setSpawnToast(null);}}><X size={16}/></button>
           </div>
           ) : spawnToast ? <p className="boop-board-toast craft-feedback-message" role="status" title={spawnToast}>{spawnToast}</p>
-          : <p>{roomGoal?`Discover ${roomGoal} for your room.`:activeProcedure?.id==='MIX'?'Combine discoveries. Bring your favorites home.':'Tap one or two elements, then Apply.'}</p>}
+          : <p className={!roomGoal && activeProcedure?.id === 'MIX' ? 'craft-board-tagline' : undefined}>{roomGoal?`Discover ${roomGoal} for your room.`:activeProcedure?.id==='MIX'?'Combine discoveries. Bring your favorites home.':'Tap one or two elements, then Apply.'}</p>}
         </div>
       </header>
       <section className="boop-board-layout" data-decoration={orderState.wallet.orders?.decoration??'plain'} aria-label="Discover crafting board">

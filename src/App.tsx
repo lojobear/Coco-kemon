@@ -69,14 +69,15 @@ function GameContent() {
     try { localStorage.setItem(BACKGROUND_KEY, JSON.stringify(preferences)); } catch { /* Apply for this session. */ }
   }, []);
 
-  const [siteTheme, setSiteTheme] = useState<SiteTheme>(() =>
-    document.documentElement.dataset.boopTheme === 'dark' ? 'dark' : 'light',
-  );
+  const [siteTheme, setSiteTheme] = useState<SiteTheme>(() => {
+    const theme = document.documentElement.dataset.boopTheme;
+    return theme === 'light' || theme === 'dark' ? theme : 'workshop';
+  });
   const changeSiteTheme = (theme: SiteTheme) => {
     setSiteTheme(theme);
     document.documentElement.dataset.boopTheme = theme;
-    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', `only ${theme}`);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#15171b' : '#ffffff');
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme === 'dark' ? 'only dark' : 'only light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#15171b' : theme === 'light' ? '#ffffff' : '#123c39');
     try {
       localStorage.setItem('boop-site-theme', theme);
     } catch {
@@ -168,7 +169,7 @@ function GameContent() {
   }, [nativeShell, activeTab]);
 
   return (
-    <div id="boop-app" data-palette={siteTheme === 'dark' ? 'charcoal' : 'white'} data-background={background.background} data-theme="quark-light" className="boop-app boop-toybox h-[100dvh] max-h-[100dvh] w-full collection-app bg-white text-neutral-900 flex flex-col justify-between overflow-hidden selection:bg-neutral-900 selection:text-white">
+    <div id="boop-app" data-palette={siteTheme === 'dark' ? 'charcoal' : siteTheme === 'light' ? 'white' : 'workshop'} data-view={activeTab} data-background={background.background} data-theme="quark-light" className="boop-app boop-toybox h-[100dvh] max-h-[100dvh] w-full collection-app bg-white text-neutral-900 flex flex-col justify-between overflow-hidden selection:bg-neutral-900 selection:text-white">
       {background.background === 'sprites' && <Suspense fallback={null}><SpriteBackground rotation={background.rotation} /></Suspense>}
       {/* Top Header */}
       {!nativeChrome && <Header

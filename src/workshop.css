@@ -1,0 +1,372 @@
+/* Miniature Workshop. Keep the illustrated surfaces separate from the movable board world. */
+html[data-boop-theme="workshop"] { background: #123c39; }
+
+#boop-app[data-palette="workshop"] {
+  --workshop-teal: #123c39;
+  --workshop-cream: #ffedce;
+  --workshop-peach: #ffab73;
+  --workshop-blue: #194bc4;
+  --workshop-art: url('/workshop/header.webp');
+  --workshop-cap: linear-gradient(#fff0cf, #ffd29a);
+  --workshop-edge: inset 0 2px #fff3d3cc, 0 4px #a4542c, 0 6px 6px #592a2450;
+  --boop-canvas: #f6e8d6;
+  --boop-surface: #fff5e5;
+  --boop-ink: #172e30;
+  --boop-muted: #4e6261;
+  --boop-line: #dfc8ab;
+  --boop-forest: var(--workshop-blue);
+  --boop-lime: #ffd29a;
+  --boop-sage: #f5dfc2;
+  --boop-lavender: #e4ebe3;
+  --basic-accent: var(--workshop-blue);
+  --basic-focus: var(--workshop-blue);
+}
+
+#boop-app[data-palette="workshop"] :is(.collection-header, .boop-navigation) {
+  background: var(--workshop-teal) !important;
+  color: var(--workshop-cream);
+}
+
+#boop-app[data-palette="workshop"] .collection-header {
+  padding-block: 7px !important;
+}
+
+#boop-app[data-palette="workshop"] :is(.collection-brand small, .craft-board-tagline) {
+  display: none !important;
+}
+
+#boop-app[data-palette="workshop"] .collection-brand-name {
+  justify-content: center;
+}
+
+#boop-app[data-palette="workshop"] .boop-secret-wordmark {
+  width: 78px;
+  height: auto;
+}
+
+#boop-app[data-palette="workshop"] .boop-secret-wordmark g {
+  fill: var(--workshop-cream);
+}
+
+#boop-app[data-palette="workshop"] .header-actions > button {
+  background: var(--workshop-cap) !important;
+  color: var(--workshop-teal) !important;
+  border-radius: 50%;
+  box-shadow: inset 0 2px #fff3d3, 0 2px #ac6545;
+  min-width: 44px !important;
+  min-height: 44px;
+}
+
+#boop-app[data-palette="workshop"] .boop-navigation {
+  border-top: 2px solid #61a29a !important;
+  border-radius: 22px 22px 0 0;
+  box-shadow: inset 0 3px #ffffff19;
+}
+
+#boop-app[data-palette="workshop"] .boop-navigation .boop-nav-items button {
+  color: var(--workshop-cream) !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-navigation .boop-nav-items button[aria-current="page"] {
+  background: linear-gradient(#ffc694, var(--workshop-peach)) !important;
+  color: #1b312d !important;
+  box-shadow: inset 0 2px #ffebce, inset 0 -4px #ae5f37, 0 3px 6px #071e1b;
+}
+
+#boop-app[data-palette="workshop"] .boop-navigation .boop-nav-items button[aria-current="page"] span::after {
+  background: currentColor !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-navigation .boop-nav-items button[aria-current="page"] svg {
+  color: currentColor !important;
+}
+
+#boop-app[data-palette="workshop"] :is(.boop-navigation, .collection-header) button:focus-visible {
+  outline-color: #ffd29a;
+}
+
+#boop-app[data-palette="workshop"][data-view="infinite-craft"] {
+  background: var(--workshop-art) right top / auto 205px no-repeat, var(--workshop-teal) !important;
+}
+
+#boop-app[data-palette="workshop"][data-view="infinite-craft"] :is(.collection-header, .boop-main, .toybox-studio) {
+  background: transparent !important;
+}
+
+#boop-app[data-palette="workshop"] .toybox-studio {
+  gap: 9px;
+  padding: 4px 10px 10px;
+}
+
+#boop-app[data-palette="workshop"] .craft-compact-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, auto) auto;
+  gap: 4px 8px;
+  min-height: 102px;
+  align-items: center;
+  padding: 0 8px 6px;
+}
+
+#boop-app[data-palette="workshop"] .craft-compact-header h1 {
+  position: relative;
+  margin-right: 12px;
+  color: var(--workshop-cream);
+  font-size: clamp(35px, 9vw, 57px);
+  font-weight: 900;
+  letter-spacing: -.045em;
+  text-shadow: 0 3px #072a28;
+}
+
+#boop-app[data-palette="workshop"] .craft-compact-header h1::after {
+  content: '';
+  position: absolute;
+  left: 9%;
+  bottom: -5px;
+  width: 73%;
+  height: 8px;
+  border-top: 5px solid var(--workshop-peach);
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+
+#boop-app[data-palette="workshop"] .craft-compact-header .craft-boards-trigger {
+  max-width: 135px;
+  width: 100%;
+}
+
+#boop-app[data-palette="workshop"] .craft-feedback-row {
+  grid-column: 1 / -1;
+  height: 52px;
+}
+
+#boop-app[data-palette="workshop"] .craft-feedback-row > :is(p, .craft-feedback-error) {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: #123c39ed !important;
+  color: var(--workshop-cream);
+}
+
+#boop-app[data-palette="workshop"] .craft-feedback-error button {
+  color: var(--boop-ink);
+}
+
+#boop-app[data-palette="workshop"] :is(.craft-boards-trigger, .boop-orders-trigger, .craft-tools-trigger, .toybox-mat-tools button) {
+  color: #32261a;
+  border-color: #9a4e2d;
+  background: var(--workshop-cap) !important;
+  box-shadow: var(--workshop-edge);
+}
+
+#boop-app[data-palette="workshop"] :is(.toybox-random, .toybox-mat-tools button:last-child) {
+  color: #fff7e8 !important;
+  border-color: #426bba !important;
+  background: linear-gradient(#2d63dc, #163d9d) !important;
+  box-shadow: inset 0 2px #85aef4, 0 4px #102960, 0 6px 8px #592a2450 !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-layout {
+  --workshop-board-fill: linear-gradient(#ffac77, #e58958);
+  background: var(--workshop-board-fill) !important;
+  border: 2px solid #ffc48c;
+  border-radius: 30px 30px 20px 20px;
+  min-height: 300px;
+  box-shadow: inset 0 3px #ffe2b1, inset 0 -6px #bc643b, 0 5px 0 #864027, 0 8px 10px #03222180;
+}
+
+#boop-app[data-palette="workshop"]:not([data-background="sprites"]) .boop-board-layout[data-decoration="plain"] .boop-board-viewport {
+  background: center / 410px auto url('/workshop/mat.webp'), #e99662 !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-viewport {
+  margin: 50px 9px 64px;
+  border: 2px solid #b76541;
+  border-radius: 19px;
+  box-shadow: inset 0 4px 9px #7f352d80, 0 2px #ffd098;
+  background: #cb8258 !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-world {
+  background-color: transparent !important;
+}
+
+#boop-app[data-palette="workshop"][data-background="sprites"] :is(.boop-board-layout, .boop-board-viewport) {
+  background: #d78c5b6b !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-layout .boop-tile-select > span:last-child {
+  width: fit-content;
+  min-width: 55%;
+  background: var(--workshop-cap);
+  box-shadow: 0 2px #ac6545;
+  padding-inline: 10px;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-item.is-selected .boop-tile-select {
+  background: linear-gradient(#e7ad78, #ffe1af);
+  border: 2px solid #fff1d0;
+  box-shadow: inset 0 5px 9px #9b592e70, 0 4px #ad6338, 0 7px 9px #642c2360;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-layout .boop-board-item .craft-emoji {
+  width: 59px !important;
+  height: 59px !important;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-item img[data-boop-sprite-art] {
+  image-rendering: pixelated;
+}
+
+#boop-app[data-palette="workshop"] .boop-board-item .boop-tile-action {
+  background: var(--workshop-cap);
+}
+
+#boop-app[data-palette="workshop"] .boop-board-item.is-pinned .boop-tile-pin {
+  background: var(--workshop-blue);
+}
+
+#boop-app[data-palette="workshop"] .toybox-mat-tools {
+  bottom: 11px;
+  gap: 8px;
+}
+
+#boop-app[data-palette="workshop"] .toybox-mat-tools button:disabled {
+  opacity: .65;
+}
+
+#boop-app[data-palette="workshop"] .craft-composer {
+  padding: 8px 10px 3px;
+  border: 2px solid #ffc38a;
+  border-radius: 18px;
+  background: linear-gradient(#ffaa74, #de8756);
+  box-shadow: inset 0 2px #ffe2b1, inset 0 -4px #a95732, 0 4px #743f2a;
+}
+
+#boop-app[data-palette="workshop"] .craft-ingredient-slots {
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--workshop-cream);
+  box-shadow: inset 0 3px 6px #a35334aa;
+}
+
+#boop-app[data-palette="workshop"] .craft-ingredient-slot > button:first-child {
+  min-height: 47px;
+  font-size: 13px;
+  background: var(--workshop-cap);
+  box-shadow: 0 3px #c18756;
+}
+
+#boop-app[data-palette="workshop"] .craft-slot-clear { top: 1px; }
+
+#boop-app[data-palette="workshop"] .toybox-primary-actions {
+  padding: 0 8px 7px;
+  border-radius: 16px;
+  background: #9c4b2f;
+  box-shadow: inset 0 4px 6px #652723ad;
+}
+
+#boop-app[data-palette="workshop"] .craft-composer .toybox-combine {
+  min-height: 51px;
+  border: 1px solid #719af4;
+  border-radius: 16px;
+  color: #fff5df;
+  font-size: 23px;
+  background: linear-gradient(#3266dd, #1441b4);
+  box-shadow: inset 0 2px #87acff, inset 0 -5px #102f83, 0 5px #132043;
+}
+
+#boop-app[data-palette="workshop"] .craft-composer .toybox-combine:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px #87acff, inset 0 -3px #173573, 0 2px #132043;
+}
+
+#boop-app[data-palette="workshop"] .craft-composer .toybox-combine:disabled {
+  border-color: #65759e;
+  color: #fff0dc;
+  background: linear-gradient(#506897, #2b3f69);
+}
+
+#boop-app[data-palette="workshop"] .craft-procedure-controls {
+  border-color: #ae5f37;
+  padding: 0;
+}
+
+#boop-app[data-palette="workshop"] .craft-procedure-drawer > summary span {
+  color: #1d385a;
+}
+
+#boop-app[data-palette="workshop"] :is(.boop-orders-mobile-count, .boop-orders-reputation, .boop-orders-balance, .boop-order-reward) {
+  color: #7b401c !important;
+}
+
+/* The other tabs use warm work surfaces and the same illustrated teal chrome. */
+#boop-app[data-palette="workshop"] :is(.boop-album-header, .boop-profile-hero, .boop-lab-content > .boop-screen-intro) {
+  border: 1px solid #cb9c70;
+  border-radius: 20px;
+  padding: 14px;
+  background: linear-gradient(90deg, #fff1d9 0%, #fff1d9 50%, #fff1d990), var(--workshop-art) right center / auto 100%, var(--workshop-teal);
+  box-shadow: 0 3px #dbba94;
+}
+
+#boop-app[data-palette="workshop"] :is(.boop-profile-hero, .boop-lab-content > .boop-screen-intro) {
+  background: linear-gradient(90deg, #fff1d9 0%, #fff1d9ed 62%, #fff1d977), var(--workshop-art) right center / auto 100%, var(--workshop-teal);
+}
+
+#boop-app[data-palette="workshop"] .boop-sticker-card {
+  box-shadow: 0 3px #dcb891, 0 6px 14px #744d2520;
+}
+
+#boop-app[data-palette="workshop"] .personal-room.is-viewing :is(.room-heading h1, .room-hint) {
+  color: var(--workshop-cream);
+}
+
+#boop-app[data-palette="workshop"] .personal-room.is-viewing .room-viewport button:not(.room-piece) {
+  background: #123c39ee !important;
+  border-color: #69a7a0 !important;
+  color: var(--workshop-cream) !important;
+}
+
+#boop-app[data-palette="workshop"] .personal-room.is-viewing .room-viewport button.room-primary {
+  background: var(--workshop-cap) !important;
+  border-color: #edb785 !important;
+  color: var(--boop-ink) !important;
+}
+
+@media (min-width: 700px) {
+  #boop-app[data-palette="workshop"][data-view="infinite-craft"] {
+    background-size: max(100%, 800px) auto;
+    background-position: center top;
+  }
+
+  #boop-app[data-palette="workshop"] .toybox-studio {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  #boop-app[data-palette="workshop"] .boop-navigation {
+    border-radius: 0 20px 0 0;
+    border-right-color: #61a29a !important;
+  }
+}
+
+@media (max-height: 760px) {
+  #boop-app[data-palette="workshop"] .craft-compact-header { min-height: 86px; }
+  #boop-app[data-palette="workshop"] .craft-feedback-row { height: 48px; }
+  #boop-app[data-palette="workshop"] .boop-board-layout { min-height: 280px; }
+}
+
+@media (max-width: 360px) {
+  #boop-app[data-palette="workshop"] .boop-board-viewport { margin-inline: 4px; }
+  #boop-app[data-palette="workshop"] .boop-board-layout .boop-board-item .craft-emoji {
+    width: 50px !important;
+    height: 50px !important;
+  }
+
+  #boop-app[data-palette="workshop"] .craft-ingredient-slot:has(.craft-slot-clear) > button:first-child {
+    padding-inline: 5px 34px;
+  }
+
+  #boop-app[data-palette="workshop"] .craft-slot-clear { right: -4px; }
+
+}
