@@ -39,6 +39,7 @@ const COLLECTOR_VARIANT_LABELS: Record<CollectorVariant, string> = {
   glitch: '⟡ Glitch',
 };
 const STICKER_PAGE_SIZE = 72;
+const TROPHY_PICKER_PAGE_SIZE = 48;
 type AlbumFilter = 'all'|'shiny'|'celestial'|'holo'|'glitch'|'legendary'|'evolved';
 
 function searchableText(value: string): string {
@@ -90,6 +91,8 @@ export function CollectionAlbum({
   const [viewVariant,setViewVariant]=useState<CollectorVariant>('normal');
   const [slotPicker,setSlotPicker]=useState<number|null>(null);
   const [pickerSearch,setPickerSearch]=useState('');
+  const [pickerLimit,setPickerLimit]=useState(TROPHY_PICKER_PAGE_SIZE);
+  const pickerGrid=useRef<HTMLDivElement>(null);
   const [frame,setFrame]=useState<FrameStyle>('classic');
   const [galleryNotice,setGalleryNotice]=useState('');
   const [exporting,setExporting]=useState(false);
@@ -150,6 +153,7 @@ export function CollectionAlbum({
   const passportStats=useMemo(()=>passportTotals(passport),[passport]);
   const passportQuery = searchableText(passportSearch);
   const pickerQuery = searchableText(pickerSearch);
+  const pickerMatches = slotPicker===null ? [] : catalog.filter(item=>searchableText(item.name).includes(pickerQuery));
   const filteredPages = passport.filter(page => {
     if (passportFilter === 'incomplete' && (page.complete || !page.count)) return false;
     if (passportFilter === 'completed' && !page.complete) return false;
@@ -269,7 +273,14 @@ export function CollectionAlbum({
     setFrame(current?.frame||'classic');
     setViewVariant(current?.variant||'normal');
     setPickerSearch('');
+    setPickerLimit(TROPHY_PICKER_PAGE_SIZE);
     setSlotPicker(index);
+  };
+  const showMoreTrophies=()=>{
+    setPickerLimit(limit=>limit+TROPHY_PICKER_PAGE_SIZE);
+    requestAnimationFrame(()=>{
+      pickerGrid.current?.children.item(pickerLimit)?.querySelector<HTMLButtonElement>('button')?.focus();
+    });
   };
   const assign=(item:InfiniteElement,variant:CollectorVariant)=>{
     if(slotPicker===null)return;
@@ -522,15 +533,16 @@ export function CollectionAlbum({
     {slotPicker!==null&&<div className="boop-album-modal-backdrop" onClick={()=>setSlotPicker(null)}>
       <section className="boop-trophy-picker" role="dialog" aria-modal="true" aria-label="Select display collectible" onClick={e=>e.stopPropagation()}>
         <div className="boop-trophy-picker-head"><div><small>DISPLAY SLOT {slotPicker+1}</small><h2>Choose a collectible</h2></div><button aria-label="Close trophy picker" onClick={()=>setSlotPicker(null)}><X/></button></div>
-        <label className="boop-album-search"><Search size={18}/><input aria-label="Search trophy items" placeholder="Search your collection…" value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)}/></label>
+        <label className="boop-album-search"><Search size={18}/><input aria-label="Search trophy items" placeholder="Search your collection…" value={pickerSearch} onChange={e=>{setPickerSearch(e.target.value);setPickerLimit(TROPHY_PICKER_PAGE_SIZE);}}/></label>
         <div className="boop-picker-options"><span>Frame</span>{(['classic','gold','holo'] as const).map(v=><button key={v} aria-pressed={frame===v} onClick={()=>setFrame(v)}>{v}</button>)}</div>
-        <div className="boop-trophy-picker-grid">{catalog.filter(item=>searchableText(item.name).includes(pickerQuery)).slice(0,160).map(item=>
+        <div className="boop-trophy-picker-grid" ref={pickerGrid}>{pickerMatches.slice(0,pickerLimit).map(item=>
           <div className="boop-picker-item" key={item.id}><CollectibleArt item={item}/>
             <strong>{item.name}</strong>
             <div>{availableVariants(item).map(variant=><button key={variant} onClick={()=>assign(item,variant)}
               aria-label={`Display ${variant} ${item.name}`}>{variant==='normal'?'Place':COLLECTOR_VARIANT_LABELS[variant]}</button>)}</div>
           </div>)}</div>
-        {catalog.length>160&&<p className="boop-album-footnote">Use search to find items beyond the first 160.</p>}
+        {!pickerMatches.length&&<p role="status" className="boop-album-empty">{pickerQuery?'No collectibles match this search.':'Discover an item to place it here.'}</p>}
+        {pickerMatches.length>pickerLimit&&<button type="button" className="boop-album-load" onClick={showMoreTrophies}>Show more collectibles <ChevronRight size={15}/></button>}
       </section>
     </div>}
   </CraftSprites.Provider>;
