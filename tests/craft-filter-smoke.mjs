@@ -4,8 +4,16 @@ const output=process.env.BOOP_AUDIT_OUTPUT||'/tmp/boop-craft-filters';await mkdi
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
 try{for(const width of [320,412,1440]){
  const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>localStorage.setItem('coco_kemon_save_v2',JSON.stringify({version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},crafting:[{id:'cat',name:'Cat',emoji:'🐈',category:'Animals',rarityTier:'rare',unlockedShiny:true,craftCount:2,discoveredAt:Date.now()}],economy:{version:1,coins:0,sold:{}}})));
+ await page.addInitScript(()=>localStorage.setItem('coco_kemon_save_v2',JSON.stringify({version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},crafting:[{id:'cat',name:'Cat',emoji:'🐈',category:'Animals',rarityTier:'rare',unlockedShiny:true,craftCount:2,discoveredAt:Date.now()},{id:'cafe-mug',name:'Café Mug',emoji:'☕',category:'Objects',discoveredAt:1}],economy:{version:1,coins:0,sold:{}}})));
  await page.goto(craftEntryURL(process.env.BOOP_BASE_URL||'http://127.0.0.1:3000'),{waitUntil:'networkidle'});
+ await page.getByRole('button',{name:'Open element library',exact:true}).click();
+ const search=page.getByRole('textbox',{name:'Search ingredients',exact:true});
+ await search.fill('CAFE MUG');
+ await page.getByRole('button',{name:'Inspect Café Mug',exact:true}).waitFor({timeout:4000});
+ await search.fill('cafe\u0301 mug');
+ await page.getByRole('button',{name:'Inspect Café Mug',exact:true}).waitFor({timeout:4000});
+ await search.fill('');
+ await page.getByRole('button',{name:'Close ingredients',exact:true}).click();
  const trigger=page.getByRole('button',{name:'Filters & tools',exact:true});const panel=page.getByRole('dialog',{name:'Filters & tools',exact:true});
  await trigger.click();assert.ok(await panel.isVisible());
  const source=page.getByLabel('Random spawn source',{exact:true}),category=page.getByLabel('Random spawn category',{exact:true}),rarity=page.getByLabel('Random spawn rarity',{exact:true});
@@ -35,5 +43,5 @@ try{for(const width of [320,412,1440]){
   await page.getByRole('button',{name:'Close ingredients',exact:true}).click();
  }
  await trigger.click();await page.evaluate(()=>window.dispatchEvent(new Event('boop-native-back')));assert.ok(await panel.isHidden());assert.deepEqual(errors,[]);
- console.log(`${width}px: organized sections, modal bounds, Escape/focus, cross-page and reload persistence, empty category retention and reset passed`);await page.close();
+ console.log(`${width}px: accented ingredient search, organized sections, modal bounds, Escape/focus, cross-page and reload persistence, empty category retention and reset passed`);await page.close();
 }}finally{await browser.close();}

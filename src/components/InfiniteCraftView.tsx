@@ -42,7 +42,7 @@ import { buildCollectionCategoryIndex, indexedCategory } from '../lib/collection
 import { planAdvancedFusion, applyAdvancedFusion, type FusionPlan } from '../lib/advancedFusion';
 import { AdvancedFusionModal } from './AdvancedFusionModal';
 import { queueCraftElementsSave, flushQueuedCraftSave, readCraftElements, SAVE_IMPORTED_EVENT, SAVE_CHANGED_EVENT } from '../lib/saveData';
-import { discoveryIdentity } from '../lib/unifiedCollection';
+import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { isProceduralDefault } from './ElementSprite';
 import { mergeSharedDiscoveries } from '../lib/sharedDiscoveries';
 import { sound } from '../lib/audio';
@@ -603,10 +603,10 @@ export function InfiniteCraftView() {
 
   const filteredElements = useMemo(() => {
     let list = sanitizeElements(sharedElements);
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    const q = searchableText(searchQuery);
+    if (q) {
       list = list.filter(el => {
-        if (el.name.toLowerCase().includes(q)) return true;
+        if (searchableText(el.name).includes(q)) return true;
         const hasShiny = Boolean(el.unlockedShiny || el.isShiny);
         if (q === 'shiny' && hasShiny) return true;
         const mastery = getElementMastery(el.craftCount || 0);
