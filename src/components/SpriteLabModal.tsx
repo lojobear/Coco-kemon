@@ -193,7 +193,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     setUploading(true);
     rerollNonce.current += 1;
     const variation = `${mode}-${Date.now().toString(36)}-${rerollNonce.current}`;
-    setStatus(mode === 'reroll' ? 'Generating a fresh 3D miniature…' : 'Rebuilding this sprite as a 3D miniature…');
+    const styleLabel = SPRITE_ART_STYLES[DEFAULT_SPRITE_ART_STYLE].label;
+    setStatus(`Generating a fresh ${styleLabel} sprite…`);
     try {
       const sprite = await upgradeElementEmoji(target.name, variation);
       // The generated art must become the selected item's active sprite. Previously
@@ -201,8 +202,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
       // kept winning and made both buttons appear broken.
       await persistSprite(target, sprite);
       setStatus(mode === 'reroll'
-        ? `${target.name} rerolled with a new 3D miniature.`
-        : `${target.name} upgraded to a 3D miniature.`);
+        ? `${target.name} rerolled in ${styleLabel}.`
+        : `${target.name} upgraded to ${styleLabel}.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Sprite generation failed.');
     } finally {

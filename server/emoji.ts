@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { generateGeminiImage, publicFailure, ApiFailure, type GeminiImageResult } from './gemini.js';
 import { emojiKey } from '../src/lib/emojiGeometry.js';
-import { cachedWork } from './persistentCache.js';
+import { cachedWork, readPersistentJson } from './persistentCache.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
 import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
 import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
@@ -13,7 +13,8 @@ export const BOLD_FURNI_SPRITE_ENGINE_VERSION = 'v21-bold-isometric-furni:furni'
 export const DETAILED_FURNI_SPRITE_ENGINE_VERSION = 'v20-detailed-isometric-furni:furni';
 export const LEGACY_FURNI_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:furni`;
 export const CLASSIC_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:classic`;
-export const SPRITE_ENGINE_VERSION = 'v32-arcade-32bit:arcade';
+export const ARCADE_SPRITE_ENGINE_VERSION = 'v32-arcade-32bit:arcade';
+export const SPRITE_ENGINE_VERSION = `v33-boop-collectible:${DEFAULT_SPRITE_ART_STYLE}`;
 export const STARTER_PIXEL_SPRITE_ENGINE_VERSION = 'boop-starter-pixel-v1';
 export const TACTICAL_SPRITE_ENGINE_VERSION = `${BOOP_MINI_REFERENCE_VERSION}:tactics`;
 
@@ -134,10 +135,22 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
       const variation = typeof req.body?.variation === 'string' ? req.body.variation.trim().slice(0, 64) : '';
       // Different identity at *all* cache layers, so a shiny cannot reuse or
       // overwrite the normal sprite even if both are generated concurrently.
-      const cacheKey = `${SPRITE_ENGINE_VERSION}:${shiny ? 'shiny:' : ''}${key}`;
+      const spriteKey = `${shiny ? 'shiny:' : ''}${key}`;
+      const cacheKey = `${SPRITE_ENGINE_VERSION}:${spriteKey}`;
       const pendingKey = regenerate ? `${cacheKey}:regenerate:${style}:${variation || 'fresh'}` : cacheKey;
 
+      let responseStyle = style;
+      let engineVersion = SPRITE_ENGINE_VERSION;
       let image = regenerate ? undefined : completed.get(cacheKey);
+      if (!regenerate && !image) {
+        const legacyCacheKey = `${ARCADE_SPRITE_ENGINE_VERSION}:${spriteKey}`;
+        const legacy = await readPersistentJson<GeminiImageResult>('element-sprite-v9', legacyCacheKey);
+        if (legacy) {
+          image = validBase64Image(legacy);
+          responseStyle = 'arcade';
+          engineVersion = ARCADE_SPRITE_ENGINE_VERSION;
+        }
+      }
       if (!image) {
         if (!regenerate) {
           // Default art is generated once per engine version and then reused from Cloudflare's
@@ -176,11 +189,11 @@ export function registerEmojiRoute(app: Express, generateImage: ImageGenerator =
         mimeType: image.mimeType,
         provenance: `${image.model.startsWith('@cf/') ? 'cloudflare-workers-ai'
           : image.model.startsWith('runware:') ? 'runware-flux'
-            : image.model === 'muse_image' ? 'runway-muse' : 'gemini-native-image'}-${isPixelSpriteStyle(style) ? 'pixel-art' : 'sprite-art'}`,
+            : image.model === 'muse_image' ? 'runway-muse' : 'gemini-native-image'}-${isPixelSpriteStyle(responseStyle) ? 'pixel-art' : 'sprite-art'}`,
         model: image.model,
-        engineVersion: SPRITE_ENGINE_VERSION,
+        engineVersion,
         shiny,
-        style,
+        style: responseStyle,
       });
     } catch (error) {
       const failure = publicFailure(error);

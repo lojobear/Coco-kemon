@@ -3,7 +3,7 @@ import { cloudflareNeuronUsage } from './cloudflareNeuronUsage.js';
 import { emojiKey } from '../src/lib/emojiGeometry.js';
 import { readPersistentJson } from './persistentCache.js';
 import { publicFailure, ApiFailure, type GeminiImageResult } from './gemini.js';
-import { SPRITE_ENGINE_VERSION } from './emoji.js';
+import { ARCADE_SPRITE_ENGINE_VERSION, SPRITE_ENGINE_VERSION } from './emoji.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
 import { BOOP_DAILY_IMAGE_NEURON_LIMIT, getImageNeuronsUsed } from './imageSpendingGuard.js';
 
@@ -32,7 +32,10 @@ const validImage = (v: unknown): v is GeminiImageResult => {
 };
 async function findRecoveryArt(name: string, shiny: boolean) {
   const result = await readPersistentJson<GeminiImageResult>(CACHE_NAMESPACE, serverSpriteKey(name, shiny));
-  return validImage(result) ? result : null;
+  if (validImage(result)) return result;
+  const legacyKey = `${ARCADE_SPRITE_ENGINE_VERSION}:${recoveryKey(name, shiny)}`;
+  const legacy = await readPersistentJson<GeminiImageResult>(CACHE_NAMESPACE, legacyKey);
+  return validImage(legacy) ? legacy : null;
 }
 /** Legacy clients can check shared art without adding generation jobs. */
 export async function lookupRecoveryBatch(values: unknown) {

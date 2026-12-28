@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { registerEmojiRoute } from '../server/emoji';
+import { ARCADE_SPRITE_ENGINE_VERSION, registerEmojiRoute } from '../server/emoji';
+import { setPersistentCacheBinding } from '../server/cacheBinding';
 import { emojiKey, renderEmojiDrawing } from '../src/lib/emojiGeometry';
 import { generateGeminiImage } from '../server/gemini';
 
@@ -62,7 +63,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
   let lastPrompt = '';
   registerEmojiRoute(app, async prompt => {
     lastPrompt = prompt;
-    assert.match(prompt, /ART STYLE ID: arcade|ART STYLE ID: monstermenu/);
+    assert.match(prompt, /ART STYLE ID: collectible|ART STYLE ID: monstermenu/);
     calls++;
     await new Promise(r => setTimeout(r, 20));
     return fakeImage;
@@ -82,8 +83,8 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     const firstReply = await replies[0].json() as any;
     const secondReply = await replies[1].json() as any;
     assert.deepEqual(firstReply, secondReply);
-    assert.equal(firstReply.engineVersion, 'v32-arcade-32bit:arcade');
-    assert.equal(firstReply.style, 'arcade');
+    assert.equal(firstReply.engineVersion, 'v33-boop-collectible:collectible');
+    assert.equal(firstReply.style, 'collectible');
     assert.equal(firstReply.provenance, 'gemini-native-image-pixel-art');
     assert.equal(firstReply.mimeType, 'image/png');
     assert.equal(firstReply.imageBase64, fakeImage.data);
@@ -92,7 +93,7 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
 
     const refreshed = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(refreshed.status, 200);
-    assert.equal((await refreshed.json()).style, 'arcade');
+    assert.equal((await refreshed.json()).style, 'collectible');
     assert.equal(calls, 2);
     const repeated = await post('Moon Rock', { regenerate: true, variation: 'reroll-a' });
     assert.equal(repeated.status, 200);
@@ -105,11 +106,25 @@ test('endpoint generates once for simultaneous and repeated canonical names', as
     assert.match(lastPrompt, /readable handheld roster pixel icon/);
     assert.equal(calls, 4, 'A different style uses a separate preview cache entry');
     assert.equal((await post('Moon Rock', { style: 'monstermenu' })).status, 400);
-    assert.equal((await (await post('Moon Rock')).json()).style, 'arcade');
+    assert.equal((await (await post('Moon Rock')).json()).style, 'collectible');
     assert.equal((await post('')).status, 400);
     assert.equal((await post({ bad: true })).status, 400);
     assert.equal(calls, 4);
+
+    const existingKey = `element-sprite-v9:${ARCADE_SPRITE_ENGINE_VERSION}:wooden wagon`;
+    setPersistentCacheBinding({
+      get: async key => key === existingKey ? fakeImage : null,
+      put: async () => assert.fail('reusing existing art must not write a new cache entry'),
+    });
+    const existing = await post('Wooden Wagon');
+    assert.equal(existing.status, 200);
+    const artwork = await existing.json();
+    assert.equal(artwork.style, 'arcade');
+    assert.equal(artwork.engineVersion, ARCADE_SPRITE_ENGINE_VERSION);
+    assert.equal(artwork.imageBase64, fakeImage.data);
+    assert.equal(calls, 4, 'cached Arcade artwork must not cause generation');
   } finally {
+    setPersistentCacheBinding(undefined);
     server.closeAllConnections();
     await new Promise<void>(r => server.close(() => r()));
   }
