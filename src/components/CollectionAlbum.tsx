@@ -2,7 +2,7 @@ import { displayConceptName } from '../lib/conceptMeaning';
 import { StudioShop } from './StudioShop';
 import { ElementValueBadge, ElementValuePanel, WalletBalance } from './ElementValue';
 import { elementValue, buildCollectionValueBook, type CollectionValueBook } from '../lib/elementValue';
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { buildCollectionCategoryIndex, indexedCategory, collectionCategoryCounts } from '../lib/collectionCategories';
 import { mergeSharedDiscoveries } from '../lib/sharedDiscoveries';
@@ -84,6 +84,8 @@ export function CollectionAlbum({
   const [sort,setSort]=useState<'recent'|'az'|'crafted'|'value'|'category'>('recent');
   const [visible,setVisible]=useState(STICKER_PAGE_SIZE);
   const [selected,setSelected]=useState<InfiniteElement|null>(null);
+  const detailsDialog=useRef<HTMLDialogElement>(null);
+  const detailsClose=useRef<HTMLButtonElement>(null);
   const [viewVariant,setViewVariant]=useState<CollectorVariant>('normal');
   const [slotPicker,setSlotPicker]=useState<number|null>(null);
   const [pickerSearch,setPickerSearch]=useState('');
@@ -112,6 +114,29 @@ export function CollectionAlbum({
     return byName;
   }, [materials]);
   const shared=useMemo(()=>mergeSharedDiscoveries(elements,materials,oddkinCollection),[elements,materials,oddkinCollection]);
+
+  const hasSelectedItem = selected !== null;
+  useLayoutEffect(() => {
+    const dialog = detailsDialog.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    detailsClose.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [hasSelectedItem]);
+
+  useEffect(() => {
+    const handleBack = (event: Event) => {
+      if (!detailsDialog.current?.open) return;
+      event.stopImmediatePropagation();
+      setSelected(null);
+    };
+    window.addEventListener('boop-native-back', handleBack, true);
+    return () => window.removeEventListener('boop-native-back', handleBack, true);
+  }, []);
 
   useEffect(()=>setQuery(initialSearch),[initialSearch]);
   useEffect(()=>{
@@ -452,9 +477,11 @@ export function CollectionAlbum({
       </Suspense>}
     </section>
 
-    {selected&&<div className="boop-album-modal-backdrop" role="presentation" onClick={()=>setSelected(null)}>
-      <section className="boop-album-detail" role="dialog" aria-modal="true" aria-label={`${selected.name} collectible details`} onClick={e=>e.stopPropagation()}>
-        <button className="boop-album-close" aria-label="Close details" onClick={()=>setSelected(null)}><X size={21}/></button>
+    {selected&&<dialog ref={detailsDialog} className="boop-album-modal-backdrop" aria-label={`${selected.name} collectible details`}
+      onCancel={event=>{event.preventDefault();setSelected(null);}}
+      onClick={event=>{if(event.target===event.currentTarget)setSelected(null);}}>
+      <section className="boop-album-detail">
+        <button ref={detailsClose} className="boop-album-close" aria-label="Close details" onClick={()=>setSelected(null)}><X size={21}/></button>
         <div className="boop-album-detail-hero">
           <div ref={spinSource} style={{display:'contents'}}><CollectibleArt item={selected} variant={viewVariant} animateStarter={!spinning}/></div>
           <div><span className="boop-album-kicker">COLLECTION STICKER</span><h2>{selected.name}</h2><p>{selected.explanation||'A curious new object for your collection.'}</p><RarityBadges item={selected}/></div>
@@ -524,7 +551,7 @@ export function CollectionAlbum({
         <div className="boop-album-odds"><Star size={16}/> Published odds per craft: {rarityInfo(selected.rarityTier).label} {rarityChanceLabel(selected.rarityTier)} · Shiny 1 in {SHINY_ODDS.toLocaleString()} · Celestial 1 in {CELESTIAL_ODDS.toLocaleString()} · Holo 1 in {HOLO_ODDS.toLocaleString()} · Glitch 1 in {GLITCH_ODDS.toLocaleString()}. Rolls are independent; the rarest tier is retained.</div>
         <button className="boop-album-primary" onClick={()=>{setSelected(null);setTab('room');chooseSlot(room.slots.findIndex(slot=>!slot)>=0?room.slots.findIndex(slot=>!slot):0);}}><Trophy size={16}/> Display in trophy room</button>
       </section>
-    </div>}
+    </dialog>}
 
     {slotPicker!==null&&<div className="boop-album-modal-backdrop" onClick={()=>setSlotPicker(null)}>
       <section className="boop-trophy-picker" role="dialog" aria-modal="true" aria-label="Select display collectible" onClick={e=>e.stopPropagation()}>
