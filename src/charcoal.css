@@ -27,7 +27,7 @@ html[data-boop-theme="dark"] :is(body,#root) {background:#15171b;color:#f0f1f5;}
  background:var(--boop-surface)!important;color:var(--boop-ink)!important;border-color:var(--boop-line)!important;
 }
 #boop-app[data-palette="charcoal"] dialog::backdrop {background:#050609b8;backdrop-filter:blur(4px);}
-#boop-app[data-palette="charcoal"] .boop-settings-dialog {background:transparent!important;}
+#boop-app[data-palette="charcoal"] :is(.boop-settings-dialog, dialog.boop-album-modal-backdrop) {background:transparent!important;}
 #boop-app[data-palette="charcoal"] :is(.craft-tools-section,.craft-tools-dialog .boop-board-more-panel) {background:transparent!important;}
 #boop-app[data-palette="charcoal"] :is(button,.boop-pad-slot.is-filled,.boop-profile-stats>div,.boop-profile-stats>span,.boop-bot-stats>span,.boop-bot-recent>span,.boop-bot-inventory>span,.boop-smart-odds,.boop-feature-pick,.boop-fusion-picker label) {background-color:var(--dark-raised)!important;}
 #boop-app[data-palette="charcoal"] :is(.boop-board-layout,.boop-board-viewport,.boop-board-world) {background:var(--dark-board)!important;background-image:none!important;}

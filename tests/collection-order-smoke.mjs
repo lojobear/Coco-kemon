@@ -12,6 +12,7 @@ try{
  for(const width of [412,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(items=>{localStorage.setItem('coco_kemon_save_v2',JSON.stringify({version:3,savedAt:1,foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},crafting:items,economy:{version:1,coins:0,sold:{}}}));},items);
+  if(width===1440)await page.addInitScript(()=>localStorage.setItem('boop-site-theme','dark'));
   await page.goto(craftEntryURL(process.env.BOOP_BASE_URL||'http://127.0.0.1:3000'),{waitUntil:'networkidle'});
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Collection',exact:true}).click();
   const cards=page.locator('.boop-sticker-card');const names=()=>cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label').replace('Inspect collectible ','')));
@@ -42,6 +43,27 @@ try{
   await page.getByRole('textbox',{name:'Search collectibles',exact:true}).fill(' CAFE mug ');
   await page.getByRole('button',{name:'Inspect collectible Café Mug',exact:true}).waitFor();
   assert.deepEqual(await names(),['Café Mug']);
+  const mugSticker=page.getByRole('button',{name:'Inspect collectible Café Mug',exact:true});
+  const mugDetails=page.getByRole('dialog',{name:'Café Mug collectible details',exact:true});
+  await mugSticker.press('Enter');
+  await mugDetails.waitFor();
+  assert.equal(await mugDetails.evaluate(dialog=>getComputedStyle(dialog).backgroundColor),'rgba(0, 0, 0, 0)','the overlay keeps the Collection visible in either theme');
+  const closeDetails=mugDetails.getByRole('button',{name:'Close details',exact:true});
+  assert.ok(await closeDetails.evaluate(button=>button===document.activeElement),'keyboard focus moves into collectible details');
+  await page.keyboard.press('Tab');
+  assert.ok(await mugDetails.evaluate(dialog=>dialog.contains(document.activeElement)),'Tab stays in collectible details');
+  await page.keyboard.press('Escape');
+  await mugDetails.waitFor({state:'hidden'});
+  assert.ok(await mugSticker.evaluate(button=>button===document.activeElement),'Escape restores focus to the sticker');
+  await mugSticker.press('Enter');
+  await mugDetails.waitFor();
+  await page.evaluate(()=>window.dispatchEvent(new Event('boop-native-back')));
+  await mugDetails.waitFor({state:'hidden'});
+  assert.ok(await mugSticker.evaluate(button=>button===document.activeElement),'Android Back restores focus to the sticker');
+  await mugSticker.click();
+  await mugDetails.waitFor();
+  await page.mouse.click(2,2);
+  await mugDetails.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'Trophy room',exact:true}).click();
   await page.getByRole('button',{name:'Place trophy in slot 1',exact:true}).click();
   const trophyPicker=page.getByRole('dialog',{name:'Select display collectible'});
@@ -87,6 +109,6 @@ try{
   await firstSlot.dragTo(secondSlot);
   await firstSlot.getByText('holo',{exact:true}).waitFor();
   await secondSlot.getByText('celestial',{exact:true}).waitFor();
-  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, category counts across pages, accent-tolerant search, and Trophy Room picker pagination, labels and drag-and-drop passed`);await page.close();
+  assert.deepEqual(errors,[]);console.log(`${width}px: global newest/A–Z/most-crafted, pagination, explicit category grouping, filtered newest, category counts across pages, accent-tolerant search, collectible dialog keyboard and Back behavior, and Trophy Room picker pagination, labels and drag-and-drop passed`);await page.close();
  }
 }finally{await browser.close();}
