@@ -17,7 +17,7 @@ import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, clearFinishedArtwork } from '
 import { MissingSpritesList } from './MissingSpritesList';
 import { spriteVariantKey } from '../lib/spriteVariant';
 import { spriteLabInventoryElements } from '../lib/spriteLabInventory';
-import { discoveryIdentity } from '../lib/unifiedCollection';
+import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { DEFAULT_SPRITE_ART_STYLE, SPRITE_ART_STYLES, isPixelSpriteStyle, type SpriteArtStyle } from '../lib/spriteArtStyles';
 import { alphaBounds } from '../lib/miniSpriteStyle';
 
@@ -72,10 +72,10 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     [craftElements, materials, oddkinCollection],
   );
   const items = useMemo<LabDisplayItem[]>(() => {
-    const normalizedQuery = discoveryIdentity(query);
+    const normalizedQuery = searchableText(discoveryIdentity(query));
     return catalog.flatMap(entry => {
       if (filter !== 'all' && !entry.sources.includes(filter)) return [];
-      if (normalizedQuery && !discoveryIdentity(entry.name).includes(normalizedQuery)) return [];
+      if (normalizedQuery && !searchableText(discoveryIdentity(entry.name)).includes(normalizedQuery)) return [];
       const target: LabItem | undefined =
         filter === 'material' && entry.material
           ? { type: 'material', id: entry.material.id, name: entry.name, sprite: entry.material.customSpriteUrl, item: entry.material }
