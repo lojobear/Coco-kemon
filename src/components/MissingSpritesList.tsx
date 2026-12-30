@@ -14,6 +14,7 @@ import {
 } from '../lib/missingSpriteInventory';
 import { scanSpriteReadiness } from '../lib/spriteScan';
 import { spriteVariantKey } from '../lib/spriteVariant';
+import { searchableText } from '../lib/unifiedCollection';
 
 type View = 'needs' | 'all' | 'ready';
 type ScanStatus = Record<string, boolean>;
@@ -157,9 +158,9 @@ export function MissingSpritesList({
   }, { ready: 0, queued: 0, preparing: 0, generating: 0, retry: 0, missing: 0, checking: 0 } as Record<SpriteInventoryState, number>), [rows]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = searchableText(search);
     return rows.filter(({ item, status }) =>
-      (!q || item.name.toLowerCase().includes(q)) &&
+      (!q || searchableText(item.name).includes(q)) &&
       (view === 'all' || (view === 'ready' ? status.state === 'ready' : status.state !== 'ready'))
     );
   }, [rows, search, view]);
