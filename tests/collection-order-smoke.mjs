@@ -16,7 +16,11 @@ try{
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Collection',exact:true}).click();
   const cards=page.locator('.boop-sticker-card');const names=()=>cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label').replace('Inspect collectible ','')));
   await cards.first().waitFor();assert.deepEqual(await names(),expected.slice(0,72));
-  await page.getByRole('button',{name:'Show more stickers',exact:false}).click();assert.deepEqual((await names()).filter(name=>expected.includes(name)),expected);
+  const moreStickers=page.getByRole('button',{name:'Show more stickers',exact:false});
+  await moreStickers.press('Enter');
+  assert.deepEqual((await names()).filter(name=>expected.includes(name)),expected);
+  const firstNewSticker=page.getByRole('button',{name:`Inspect collectible ${expected[72]}`,exact:true});
+  assert.ok(await firstNewSticker.evaluate(button=>button===document.activeElement),'keyboard pagination focuses the first newly shown sticker');
   await page.locator('.boop-album-refine > summary').click();const sort=page.getByRole('combobox',{name:'Sort collectibles'});const category=page.getByRole('combobox',{name:'Collection category'});
   await sort.selectOption('az');const az=await names();assert.deepEqual(az,[...az].sort((a,b)=>a.localeCompare(b)));assert.ok(az.indexOf('Biochar')<az.indexOf('Cat Food'));
   await sort.selectOption('crafted');assert.deepEqual(await names(),[...items].sort((a,b)=>b.craftCount-a.craftCount).slice(0,72).map(item=>item.name));
@@ -26,7 +30,11 @@ try{
   assert.equal(await technology.getByText('30 matching',{exact:true}).count(),1);
   const firstPageRobots=await robotCards.count();
   assert.ok(firstPageRobots>0&&firstPageRobots<30,'category total should include stickers on later pages');
-  await page.getByRole('button',{name:'Show more stickers',exact:false}).click();
+  const firstPageNames=await names();
+  await moreStickers.press('Space');
+  const focusedSticker=await page.evaluate(()=>document.activeElement?.getAttribute('aria-label'));
+  assert.ok(focusedSticker?.startsWith('Inspect collectible '));
+  assert.ok(!firstPageNames.includes(focusedSticker.replace('Inspect collectible ','')),'grouped pagination focuses a newly shown sticker');
   assert.equal(await robotCards.count(),30);
   assert.equal(await technology.getByText('30 matching',{exact:true}).count(),1);
   const search=page.getByRole('textbox',{name:'Search collectibles'});
