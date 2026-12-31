@@ -2,7 +2,7 @@ import { displayConceptName } from '../lib/conceptMeaning';
 import { StudioShop } from './StudioShop';
 import { ElementValueBadge, ElementValuePanel, WalletBalance } from './ElementValue';
 import { elementValue, buildCollectionValueBook, type CollectionValueBook } from '../lib/elementValue';
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { discoveryIdentity, searchableText } from '../lib/unifiedCollection';
 import { buildCollectionCategoryIndex, indexedCategory, collectionCategoryCounts } from '../lib/collectionCategories';
 import { mergeSharedDiscoveries } from '../lib/sharedDiscoveries';
@@ -53,7 +53,7 @@ function CollectorCard({item,index,onOpen,onReplace,uploading=false,valueBook}: 
 }) {
   const evo=evolutionFor(item);
   const variant = elementValue(item,'best',valueBook).variant;
-  return <div className="boop-sticker-entry"><button className={`boop-sticker-card is-${variant}`} type="button" onClick={onOpen} aria-label={`Inspect collectible ${displayConceptName(item)}`}>
+  return <div className="boop-sticker-entry"><button className={`boop-sticker-card is-${variant}`} type="button" data-collection-id={item.id} onClick={onOpen} aria-label={`Inspect collectible ${displayConceptName(item)}`}>
     <span className="boop-sticker-index">#{String(index+1).padStart(3,'0')}</span>
     <CollectibleArt item={item} variant={variant}/>
     <span className="boop-sticker-name">{displayConceptName(item)}</span>
@@ -83,6 +83,8 @@ export function CollectionAlbum({
   const [categoryFilter,setCategoryFilter]=useState('all');
   const [sort,setSort]=useState<'recent'|'az'|'crafted'|'value'|'category'>('recent');
   const [visible,setVisible]=useState(STICKER_PAGE_SIZE);
+  const albumPage=useRef<HTMLElement>(null);
+  const nextStickerToFocus=useRef<string|null>(null);
   const [selected,setSelected]=useState<InfiniteElement|null>(null);
   const [viewVariant,setViewVariant]=useState<CollectorVariant>('normal');
   const [slotPicker,setSlotPicker]=useState<number|null>(null);
@@ -198,6 +200,12 @@ export function CollectionAlbum({
     });
   },[shown,visible,categoryCounts,sort,categoryIndex]);
   useEffect(()=>setVisible(STICKER_PAGE_SIZE),[query,sort,filter,categoryFilter]);
+  useLayoutEffect(()=>{
+    const id=nextStickerToFocus.current;
+    nextStickerToFocus.current=null;
+    if(id===null)return;
+    albumPage.current?.querySelector<HTMLButtonElement>(`button[data-collection-id="${CSS.escape(id)}"]`)?.focus();
+  },[visible]);
   useEffect(()=>{
     if(categoryFilter!=='all' && !categoryCounts.some(entry=>entry.name===categoryFilter))setCategoryFilter('all');
   },[categoryCounts,categoryFilter]);
@@ -316,7 +324,7 @@ export function CollectionAlbum({
   const spinning = Boolean(selected && spinTarget?.id === selected.id && spinTarget.variant === viewVariant);
   useEffect(() => { setSpinTarget(null); }, [selected?.id, viewVariant]);
   return <CraftSprites.Provider value={custom}>
-    <section className="boop-album-page">
+    <section ref={albumPage} className="boop-album-page">
       <header className="boop-album-header">
         <div className="boop-album-title"><span className="boop-album-mark"><BookOpen size={23}/></span>
           <div><small>YOUR PERSONAL COLLECTION</small><h1>Collection.</h1><p>A little museum of everything you've discovered.</p></div>
@@ -371,7 +379,10 @@ export function CollectionAlbum({
           </section>
         )}</div>
           :<div className="boop-album-empty">No stickers match these filters. Choose another category or finish.</div>}
-        {shown.length>visible&&<button className="boop-album-load" onClick={()=>setVisible(n=>n+STICKER_PAGE_SIZE)}>Show more stickers <ChevronRight size={15}/></button>}
+        {shown.length>visible&&<button type="button" className="boop-album-load" onClick={event=>{
+          if(event.detail===0)nextStickerToFocus.current=shown[visible]?.id??null;
+          setVisible(n=>n+STICKER_PAGE_SIZE);
+        }}>Show more stickers <ChevronRight size={15}/></button>}
       </>}
       {tab==='sets'&&<>
         <div className="boop-passport-header">
