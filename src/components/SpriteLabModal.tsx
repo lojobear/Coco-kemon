@@ -1,3 +1,4 @@
+import { arcadeOriginal, loadArcadeOriginal } from '../lib/arcadeOriginals';
 import { fileToSprite, persistSpriteEdit } from '../lib/customSpriteUpload';
 import { resolveSpriteSource } from '../lib/spriteAssets';
 import { PROFILE_SPRITES_UPDATED } from '../lib/profileSprites';
@@ -224,6 +225,19 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     }
   };
 
+  const previewOriginal = async (target: LabDisplayItem) => {
+    if (uploading) return;
+    setUploading(true);
+    setStylePreview(null);
+    try {
+      const sprite = await loadArcadeOriginal(artSubject(target));
+      setStylePreview({ target, sprite, style: 'arcade' });
+      setStatus('Original artwork ready. Apply to save it or cancel to keep your sprite.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Original artwork unavailable.');
+    } finally { setUploading(false); }
+  };
+
   const previewStyle = async (target: LabDisplayItem) => {
     if (uploading) return;
     setUploading(true);
@@ -325,6 +339,8 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
               <div className="boop-artwork-settings" style={{display:'grid',gap:8}}>
                 <label htmlFor="boop-art-style">Change art style</label>
                 <select id="boop-art-style" value={artStyle} disabled={uploading} onChange={event => { setArtStyle(event.target.value as SpriteArtStyle); setStylePreview(null); }} className="boop-secondary" style={{width:'100%',minHeight:44}}>{[false,true].map(pixel => <optgroup key={String(pixel)} label={pixel?'Pixel art styles':'Smooth 3D styles'}>{(Object.keys(SPRITE_ART_STYLES) as SpriteArtStyle[]).filter(style=>isPixelSpriteStyle(style)===pixel).map(style => <option key={style} value={style}>{SPRITE_ART_STYLES[style].label}</option>)}</optgroup>)}</select>
+                {artStyle === 'arcade' && selected.type !== 'oddkin' && arcadeOriginal(artSubject(selected)) &&
+                  <button type="button" className="boop-secondary" disabled={uploading} onClick={() => void previewOriginal(selected)}>Preview original art (free)</button>}
                 <small>{SPRITE_ART_STYLES[artStyle].description} · Uses one image generation request.</small>
                 <button type="button" className="boop-primary" disabled={uploading} onClick={() => void previewStyle(selected)}><Sparkles size={16}/>Preview new style</button>
                 <button type="button" className="boop-secondary" disabled={uploading} onClick={()=>void previewMaskRepair(selected)}>Remove magenta mask (free)</button>

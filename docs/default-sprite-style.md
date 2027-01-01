@@ -1,7 +1,13 @@
 # Default sprite style
 
-**Arcade 32-bit** (`arcade`) is the default for new discoveries, shiny variants and rerolls without an explicit style. The visual reference is Mentos Geyser. Carry over its silhouette, dark plum outline, warm upper-left light, stepped material shading and square highlights. Choose the pose, colours and effects for each subject independently.
+Arcade 32-bit uses the Mentos Geyser art direction for new discoveries and rerolls. The sprite prompt describes the subject, camera, light, silhouette and material edges. Each request stays independent so unrelated discoveries do not inherit the bottle or candy.
 
-After removing the background, the client fits the artwork into a centered 60px area on a transparent 64×64 canvas and snaps alpha to fully transparent or opaque. Other art styles keep their own sizing.
+## Original artwork
 
-Existing saved art and the shared generation cache remain in place. To refresh an older sprite, choose Arcade 32-bit in Sprite Lab and reroll it. The reference image is never sent to the generator.
+The five transparent PNGs in `public/arcade` are 512×512 display assets. New standard discoveries with an exact match use this artwork without a generation request. Local saves, profile artwork, manual edits and rerolls still take priority. Shiny artwork has its own cache.
+
+To put one of these originals on a previously saved item, open Sprites, select Arcade 32-bit and choose **Preview original art (free)**. Use **Apply style** to save or **Cancel** to leave the existing artwork intact.
+
+## Generated artwork
+
+The client removes the background at 512px before fitting the subject to a 192×192 transparent grid. It sharpens small details, groups colours into a 96-colour palette and adds dark plum ink to bright edges. If the PNG exceeds the inline save limit, it uses 128×128. Existing saved sprites keep their bytes and all other styles retain their sizing. The provider, daily allowance and number of requests per generation remain unchanged.

@@ -1,3 +1,4 @@
+import { arcadeOriginal } from '../lib/arcadeOriginals';
 import { SpriteImage } from './SpriteImage';
 import { livingSpriteMotion } from '../lib/livingSpriteMotion';
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -88,6 +89,7 @@ export function ElementSprite({ name, custom, fallback, className = '', alt = ''
   const url = (isShiny && ownShiny ? art?.url : undefined)
     || custom
     || (art?.key === key || (isShiny && art?.key === normalKey) ? art?.url : undefined)
+    || arcadeOriginal(name)
     || toyboxDefault
     || (temporary?.key === key ? temporary.url : undefined);
   const useStarterFrames = animateStarter && !isShiny && toyboxDefault !== undefined && url === toyboxDefault;

@@ -1,3 +1,4 @@
+import { arcadeOriginal } from './arcadeOriginals';
 import { repairSpriteMask } from './spriteMask';
 import { DEFAULT_SPRITE_ART_STYLE, isPixelSpriteStyle, isSpriteArtStyle, spriteStyleSize, type SpriteArtStyle } from './spriteArtStyles';
 import { spriteAssets, trackSpriteSync } from './spriteAssets';
@@ -6,7 +7,7 @@ import { spriteVariantKey, spriteProfileKey } from './spriteVariant';
 import { requestJson } from './api';
 import { chooseSpriteCandidate, refineGeneratedSprite, scoreSprite, SPRITE_BEST_OF } from './spriteRefine';
 import { removeEdgeConnectedBackground, tidyGeneratedSpritePixels, removeMagentaMask, assertTransparentSprite } from './spritePixelCleanup';
-import { composeFurniStylePixels, composeMonsterMenuPixels, composeOutlinedPixelSprite, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE, alphaBounds } from './miniSpriteStyle';
+import { finishArcadePixels, composeFurniStylePixels, composeMonsterMenuPixels, composeOutlinedPixelSprite, composePartyMenuPixels, composeMiniSpritePixels, composeStarterStylePixels, MINI_CANVAS_SIZE, alphaBounds } from './miniSpriteStyle';
 
 const ELEMENT_SPRITE_CACHE_PREFIX = 'pixelimage-v9-2p5d:';
 const LEGACY_NATIVE_IMAGE_V8_CACHE_PREFIX = 'pixelimage-v8:';
@@ -172,10 +173,10 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   pixelContext.clearRect(0, 0, logicalSize, logicalSize);
   if (style === 'arcade' && sourcePixels) {
     // Filter the keyed artwork once before snapping alpha to the final pixel grid.
-    // Point sampling at 512 -> 64 can miss narrow contours and small highlights.
+    // Preserve glints and thin parts while leaving room for the ink contour.
     const bounds = alphaBounds(sourcePixels.data, sourceSize, sourceSize);
     if (!bounds) throw new Error('The image has no usable sprite silhouette.');
-    const fit = (logicalSize - 4) / Math.max(bounds.width, bounds.height);
+    const fit = Math.round(logicalSize * 0.92) / Math.max(bounds.width, bounds.height);
     const w = Math.max(1, Math.round(bounds.width * fit));
     const h = Math.max(1, Math.round(bounds.height * fit));
     pixelContext.imageSmoothingEnabled = true;
@@ -217,10 +218,21 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   }
   tidyGeneratedSpritePixels(sampled.data, logicalSize, logicalSize);
   removeMagentaMask(sampled.data, logicalSize, logicalSize);
+  if (style === 'arcade') finishArcadePixels(sampled.data, logicalSize);
   assertTransparentSprite(sampled.data, logicalSize, logicalSize);
   if (style !== 'classic' && style !== 'boop') {
     pixelContext.putImageData(sampled, 0, 0);
-    return pixels.toDataURL('image/png');
+    const encoded = pixels.toDataURL('image/png');
+    if (style !== 'arcade' || encoded.length <= 100000) return encoded;
+    // Noisy model results can exceed the inline limit on signed-out devices.
+    // A 128px RGBA PNG fits even with incompressible pixels.
+    const compact = document.createElement('canvas');
+    compact.width = compact.height = 128;
+    const ctx = compact.getContext('2d');
+    if (!ctx) throw new Error('Could not prepare artwork for storage.');
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pixels, 0, 0, compact.width, compact.height);
+    return compact.toDataURL('image/png');
   }
   const composed = style === 'boop'
     ? composeStarterStylePixels(sampled.data, logicalSize, logicalSize)
@@ -317,6 +329,11 @@ export function getElementEmoji(name: string, upgrade = false, variation = '', g
         console.warn('Saved sprite unavailable, checking image generation:', error);
       }
     }
+
+    // Named art is ready even for cache-only lookups. Saved art and explicit
+    // rerolls retain priority, and shiny requests never reuse an ordinary asset.
+    const original = !upgrade && !isShiny && style === 'arcade' && arcadeOriginal(name);
+    if (original) return original;
 
     // Viewing a collection must not exhaust the daily Workers AI image allocation.
     // Only a new discovery or an explicit Sprite Lab action requests new artwork.

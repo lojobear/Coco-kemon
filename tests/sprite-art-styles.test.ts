@@ -26,7 +26,7 @@ test('the default uses the Arcade 32-bit preset and grid', () => {
   const prompt = buildSpritePrompt('Fire Truck', 'reroll', true);
   assert.equal(readPromptArtStyle(prompt), 'arcade');
   assert.match(prompt, /Detailed 32-bit arcade game inventory sprite/);
-  assert.match(prompt, /64x64-style pixel grid/);
+  assert.match(prompt, /192x192-style pixel grid/);
   assert.match(prompt, /punchy contrast/);
   assert.match(prompt, /clean stepped pixel clusters/);
   assert.match(prompt, /Square transparent PNG/);
@@ -79,7 +79,7 @@ test('Classic Boop and Party Menu remain selectable', () => {
   assert.doesNotMatch(full, /#FF00FF|BOOP v19/);
   assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(full, /side-view/);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),64);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),192);
   assert.equal(spriteStyleSize('party'),32);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);

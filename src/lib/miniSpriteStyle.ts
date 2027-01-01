@@ -94,6 +94,10 @@ function composeSpritePixels(pixels:Uint8ClampedArray,width:number,height:number
     const b=((top+y)*size+left+x)*4;
     output[b]=pixels[a];output[b+1]=pixels[a+1];output[b+2]=pixels[a+2];output[b+3]=255;
   }
+  return mapSpritePalette(output, maxColors);
+}
+
+function mapSpritePalette(output: Uint8ClampedArray, maxColors: number) {
   const palette=spritePalette(output,maxColors);
   if(!palette.length)throw new Error('Generated sprite has no visible foreground');
   for(let i=0;i<output.length;i+=4) {
@@ -164,4 +168,59 @@ export function composeFurniStylePixels(pixels: Uint8ClampedArray, width: number
     size, footprintWidth: footprint, footprintHeight: footprint,
     centerX: size / 2, bottom: Math.round((size + footprint) / 2), maxColors: 64,
   });
+}
+
+/** Refine only freshly generated Arcade pixels. Work from an immutable mask so
+ * new ink never expands into a second ring or bridges adjacent highlights. */
+export function finishArcadePixels(pixels: Uint8ClampedArray, size: number): void {
+  if (pixels.length !== size * size * 4) throw new Error('Invalid Arcade canvas.');
+  const source = pixels.slice();
+  const stride = size * 4;
+  const offsets = [-stride, -4, 4, stride];
+  for (let y = 1; y < size - 1; y++) {
+    for (let x = 1; x < size - 1; x++) {
+      const i = y * stride + x * 4;
+      if (!source[i+3]) {
+        pixels.fill(0, i, i+4);
+        continue;
+      }
+      let neighbors = 0, red = 0, green = 0, blue = 0;
+      for (const delta of offsets) {
+        const j = i + delta;
+        if (!source[j+3]) continue;
+        neighbors++;
+        red += source[j]; green += source[j+1]; blue += source[j+2];
+      }
+      // Restore contrast lost during minification. Limit the change around
+      // metal glints and preserve neutral white, grey and black materials.
+      if (neighbors) {
+        const mean = (source[i] + 2*source[i+1] + source[i+2]) / 4;
+        const local = (red + 2*green + blue) / (4*neighbors);
+        const contrast = Math.max(-16, Math.min(16, (mean-local)*0.42));
+        for (let c=0;c<3;c++) pixels[i+c] = source[i+c] + contrast + (source[i+c]-mean)*0.10;
+      }
+      pixels[i+3] = 255;
+    }
+  }
+  // Reserve one colour for tiny glints that a weighted palette can merge away.
+  mapSpritePalette(pixels, 95);
+  for (let y = 2; y < size - 2; y++) {
+    for (let x = 2; x < size - 2; x++) {
+      const i = y * stride + x * 4;
+      if (source[i+3]) {
+        if (Math.min(source[i], source[i+1], source[i+2]) >= 245) pixels.fill(255, i, i+3);
+        continue;
+      }
+      // Extend only bright, uninked edges. Preserve narrow openings and
+      // leave existing dark outlines at their drawn thickness.
+      if ((source[i-1] && source[i+7]) || (source[i-stride+3] && source[i+stride+3])) continue;
+      for (const delta of offsets) {
+        const j = i + delta;
+        if (source[j+3] && source[j] + 2*source[j+1] + source[j+2] > 240) {
+          pixels.set([38, 13, 45, 255], i);
+          break;
+        }
+      }
+    }
+  }
 }

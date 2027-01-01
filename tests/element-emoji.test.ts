@@ -213,6 +213,10 @@ test('client deduplicates, persists normalized high-resolution art, and supports
     const first = await import('../src/lib/elementEmoji.ts' + '?native-first');
     // Rendering ungenerated inventory entries is free: no request to image AI.
     assert.equal(await first.getElementEmoji('Not Yet Discovered', false, '', false), '');
+    assert.equal(await first.getElementEmoji('Mentos Geyser'), '/arcade/mentos-geyser.png');
+    assert.equal(await first.getElementEmoji('Crush (drink)', false, '', false), '/arcade/crush-drink.png');
+    assert.equal(await first.getElementEmoji('Crush (drink)', false, '', false, true), '');
+    assert.equal(records.size, 0);
     assert.equal(calls, 0);
     const [a, b] = await Promise.all([
       first.getElementEmoji('Moon Rock'),

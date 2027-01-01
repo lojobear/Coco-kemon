@@ -39,13 +39,13 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
       : meaning || spriteSubjectDirection(key);
     return [
       `ART STYLE ID: ${style}`,
-      `Create a highly detailed 2.5D pixel sprite of ${JSON.stringify(key)}. ${subject}`,
+      `Create a highly detailed 2.5D pixel sprite of ${JSON.stringify(key)}. One iconic subject, isolated on a perfectly flat #FF00FF background for removal. ${subject}`,
       styleDirection(style),
-      'Exaggerate the two features that identify this discovery at a glance. Show actions at their peak with a clear source and a sweeping shape. Keep effects specific to the subject. For hybrids, integrate both ideas into the same form. Preserve living anatomy. Only add faces to objects when the subject design calls for one.',
+      'Give the two defining features room to read at thumbnail size. Freeze actions at peak motion with a sweeping silhouette, separated splash or impact accents only where appropriate. Leave clear gaps between parts. For hybrids integrate both ideas in a single form. Preserve anatomy and add faces only when called for.',
       shiny ? SHINY_SPRITE_DIRECTION : geyser
         ? 'Dark cola, cherry-red label, amber spray with ivory foam and white mints shaded ice blue.'
         : spriteColorDirection(key),
-      `Square transparent PNG. Use a ${size}x${size}-style pixel grid with nearest-neighbour scaling. Center the whole silhouette at 92% of the canvas on its longest axis. Keep clear margins on every side. If alpha is unavailable use flat #FF00FF for removal. No lettering, logos, frame, floor, cast shadow, scenery or unrelated props.`,
+      `Square transparent PNG. Use a ${size}x${size}-style pixel grid with nearest-neighbour scaling. Center the whole silhouette at 92% of the canvas on its longest axis. Keep clear margins on every side. Leave the key colour entirely outside the artwork. No lettering, logos, frame, floor, cast shadow, scenery or unrelated props.`,
       variation ? `Variation token: ${JSON.stringify(variation)}. Draw the same subject afresh with a different pose or identifying detail.` : '',
     ].filter(Boolean).join('\n');
   }
