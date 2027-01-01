@@ -23,14 +23,14 @@ export function LiveSpriteLogo(){
     for(const event of [SAVE_CHANGED_EVENT,SAVE_IMPORTED_EVENT,PROFILE_SPRITES_UPDATED])window.addEventListener(event,refresh);
     return()=>{for(const event of [SAVE_CHANGED_EVENT,SAVE_IMPORTED_EVENT,PROFILE_SPRITES_UPDATED])window.removeEventListener(event,refresh);};
   },[]);
-  const advance=useRef<()=>void>(()=>undefined);
-  advance.current=()=>{
+  const advance=useRef<(refreshId?:string)=>void>(()=>undefined);
+  advance.current=(refreshId)=>{
     if(loading.current||document.hidden||latest.current.showName)return;
     const version=revision.current;loading.current=true;
     void (async()=>{
       const candidates=[...latest.current.pool];
       for(let attempt=0;attempt<8&&candidates.length;attempt++){
-        const id=nextLogoName(candidates,displayRef.current.id);
+        const id=attempt===0&&refreshId ? refreshId : nextLogoName(candidates,displayRef.current.id);
         const index=candidates.findIndex(item=>discoveryIdentity(item.name)===id);
         const [item]=candidates.splice(index,1);
         try{
@@ -54,7 +54,7 @@ export function LiveSpriteLogo(){
       setPreviousUrl(null);
       setDisplay({id:'',name:'Boop',url:'/icon.svg',source:''});
       advance.current();
-    }else if((item.customSpriteUrl||'')!==displayRef.current.source)advance.current();
+    }else if((item.customSpriteUrl||'')!==displayRef.current.source)advance.current(displayRef.current.id);
     return()=>{revision.current++;};
   },[pool]);
   useEffect(()=>{

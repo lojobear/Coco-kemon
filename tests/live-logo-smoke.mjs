@@ -19,6 +19,19 @@ try{for(const width of [320,412,1440]){
  await page.screenshot({path:`${output}/logo-${width}.png`});
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Profile',exact:true}).click();await page.getByRole('button',{name:'Boop home',exact:true}).click();await page.getByRole('region',{name:'My room',exact:true}).waitFor();
  if(width===1440){
+  const currentLogo=await name();
+  const replacementArt=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=32;canvas.height=32;
+   const context=canvas.getContext('2d');context.fillStyle='#178a43';context.fillRect(2,2,28,28);
+   return canvas.toDataURL('image/png');
+  });
+  const replacementSave={version:3,savedAt:Date.now(),foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},
+   crafting:[{id:'tea',name:'Tea',emoji:'🍵',customSpriteUrl:replacementArt,discoveredAt:10},{id:'cat',name:'Cat',emoji:'🐈',customSpriteUrl:replacementArt,discoveredAt:11}],
+   economy:{version:1,coins:0,sold:{}}};
+  await page.getByRole('button',{name:'Settings and tools',exact:true}).click();
+  await page.locator('.boop-settings-dialog input[type=file]').setInputFiles({name:'replacement-logo-save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(replacementSave))});
+  await page.waitForFunction(art=>document.querySelector('.boop-live-logo-button img:last-child')?.getAttribute('src')===art,replacementArt,{polling:100,timeout:10000});
+  assert.equal(await name(),currentLogo,'refreshing saved artwork keeps the currently displayed discovery');
   await page.getByRole('button',{name:'Settings and tools',exact:true}).click();
   const backup={version:3,savedAt:Date.now(),foundry:{materials:[],oddkinCollection:[],processes:[],experiments:[],habitats:[]},crafting:[],economy:{version:1,coins:0,sold:{}}};
   await page.locator('.boop-settings-dialog input[type=file]').setInputFiles({name:'empty-logo-save.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
