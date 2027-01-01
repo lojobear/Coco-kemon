@@ -26,7 +26,7 @@ test('the default uses the Arcade 32-bit preset and grid', () => {
   const prompt = buildSpritePrompt('Fire Truck', 'reroll', true);
   assert.equal(readPromptArtStyle(prompt), 'arcade');
   assert.match(prompt, /Detailed 32-bit arcade game inventory sprite/);
-  assert.match(prompt, /160x160-style pixel grid/);
+  assert.match(prompt, /64x64-style pixel grid/);
   assert.match(prompt, /punchy contrast/);
   assert.match(prompt, /clean stepped pixel clusters/);
   assert.match(prompt, /Square transparent PNG/);
@@ -34,6 +34,23 @@ test('the default uses the Arcade 32-bit preset and grid', () => {
   assert.match(prompt, /reroll/);
   assert.equal(isPixelSpriteStyle('overworld'), true);
   assert.equal(isPixelSpriteStyle('bdsp'), false);
+});
+
+test('Arcade carries the geyser lighting and composition across subjects without copying its props', () => {
+  const geyser = buildSpritePrompt('mentos geyser');
+  assert.match(geyser, /cola bottle/);
+  assert.match(geyser, /Three round mint discs/);
+  assert.match(geyser, /amber spray/);
+  for (const prompt of [geyser, buildSpritePrompt('Clock Tower'), buildSpritePrompt('Fox', 'fresh', true)]) {
+    assert.match(prompt, /inky aubergine outline/);
+    assert.match(prompt, /Warm upper-left light/);
+    assert.match(prompt, /tiny square highlights/);
+    assert.match(prompt, /92%/);
+    assert.doesNotMatch(prompt, /generous margins|160x160/);
+  }
+  assert.doesNotMatch(buildSpritePrompt('Clock Tower'), /cola bottle|mint discs|amber spray/i);
+  assert.doesNotMatch(buildSpritePrompt('Mentos Geyser', '', true), /cherry-red label/);
+  assert.match(buildSpritePrompt('Steam'), /curl of water vapor/);
 });
 
 test('Boop Collectible is selectable with an outlined isometric 112-pixel prompt', () => {
@@ -62,7 +79,7 @@ test('Classic Boop and Party Menu remain selectable', () => {
   assert.doesNotMatch(full, /#FF00FF|BOOP v19/);
   assert.match(full, /SHINY \/ ALTERNATE COLORWAY/);
   assert.match(full, /side-view/);
-  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),160);
+  assert.equal(spriteStyleSize(DEFAULT_SPRITE_ART_STYLE),64);
   assert.equal(spriteStyleSize('party'),32);
   assert.equal(spriteStyleSize('boop'),32);
   assert.equal(isSpriteArtStyle('glossy'), false);

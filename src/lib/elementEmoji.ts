@@ -170,7 +170,21 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   if (!pixelContext) throw new Error('Could not process generated pixel art.');
   pixelContext.imageSmoothingEnabled = false;
   pixelContext.clearRect(0, 0, logicalSize, logicalSize);
-  pixelContext.drawImage(source, 0, 0, logicalSize, logicalSize);
+  if (style === 'arcade' && sourcePixels) {
+    // Filter the keyed artwork once before snapping alpha to the final pixel grid.
+    // Point sampling at 512 -> 64 can miss narrow contours and small highlights.
+    const bounds = alphaBounds(sourcePixels.data, sourceSize, sourceSize);
+    if (!bounds) throw new Error('The image has no usable sprite silhouette.');
+    const fit = (logicalSize - 4) / Math.max(bounds.width, bounds.height);
+    const w = Math.max(1, Math.round(bounds.width * fit));
+    const h = Math.max(1, Math.round(bounds.height * fit));
+    pixelContext.imageSmoothingEnabled = true;
+    pixelContext.imageSmoothingQuality = 'high';
+    pixelContext.drawImage(source, bounds.left, bounds.top, bounds.width, bounds.height,
+      Math.round((logicalSize - w) / 2), Math.round((logicalSize - h) / 2), w, h);
+  } else {
+    pixelContext.drawImage(source, 0, 0, logicalSize, logicalSize);
+  }
   // Every modern Android WebView supports pixel access. The canvas capability
   // guard is a graceful fallback for test shims and older embedded browsers.
   if (typeof pixelContext.getImageData !== 'function' || typeof pixelContext.putImageData !== 'function'
@@ -196,6 +210,11 @@ export async function normalizeGeneratedImage(imageBase64: string, mimeType: str
   }
   const sampled = pixelContext.getImageData(0, 0, logicalSize, logicalSize);
   removeMagentaMask(sampled.data, logicalSize, logicalSize);
+  if (style === 'arcade') {
+    for (let i = 3; i < sampled.data.length; i += 4) {
+      sampled.data[i] = sampled.data[i] >= 90 ? 255 : 0;
+    }
+  }
   tidyGeneratedSpritePixels(sampled.data, logicalSize, logicalSize);
   removeMagentaMask(sampled.data, logicalSize, logicalSize);
   assertTransparentSprite(sampled.data, logicalSize, logicalSize);

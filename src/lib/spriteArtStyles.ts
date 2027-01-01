@@ -56,7 +56,11 @@ export const SPRITE_ART_STYLES = {
     description: 'Two-tone print with carved highlights and sharp edges',
     prompt: 'Original 64x64 pixel icon styled as a small carved ink print. Use exactly two opaque colours: deep indigo for bold ink areas and warm ivory for sparse carved highlights. Keep the shape instantly recognizable, with a few short stepped marks to suggest texture. Let true openings show through transparently. No paper rectangle, badge rim, lettering, drop shadow or gradients.',
   },
-  arcade: { label: 'Arcade 32-bit', description: 'Bold arcade shading and punchy colours', prompt: 'Detailed 32-bit arcade game inventory sprite, punchy contrast, clean stepped pixel clusters, saturated colours, dramatic readable highlights, no blurred gradients.' },
+  arcade: {
+    label: 'Arcade 32-bit',
+    description: 'Chunky 64px collectibles with dark plum outlines, warm light and bright square highlights',
+    prompt: 'Detailed 32-bit arcade game inventory sprite. Show one bold silhouette in a slightly elevated three-quarter view. Use a continuous inky aubergine outline, thinner coloured interior lines and clean stepped pixel clusters. Warm upper-left light, saturated local hues, punchy contrast, cool deep shadows and 3–5 shades per material. Place tiny square highlights on reflective edges. Keep matte surfaces broad and simple. No blur, gradients, dithering or soft glow.',
+  },
   micro: { label: 'Micro 8-bit', description: 'Tiny 32px icons with a restricted palette', prompt: '32x32 original 8-bit pixel inventory icon, 4–8 colours, bold clusters, minimal detail, no gradients or antialiasing.' },
   gameboy: { label: 'Monochrome Handheld', description: 'Four green-gray shades, retro handheld look', prompt: 'Original classic monochrome handheld game sprite, four distinct olive-green and charcoal shades, crisp 48x48 pixel grid, strong silhouette, no extra colours.' },
   advance: { label: 'GBA-style Pixel', description: 'Colourful 64px handheld RPG art', prompt: 'Original 64x64 handheld RPG inventory icon with a rich but limited palette, crisp local-colour outlines, readable clusters, vibrant highlights and stepped shadows.' },
@@ -86,6 +90,6 @@ export function readPromptArtStyle(prompt: string): SpriteArtStyle {
   const value = prompt.match(/^ART STYLE ID: ([a-z]+)$/m)?.[1];
   return isSpriteArtStyle(value) ? value : 'classic';
 }
-export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { collectible:112, overworld:96, party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:160, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
+export const PIXEL_STYLE_SIZES: Partial<Record<SpriteArtStyle, number>> = { collectible:112, overworld:96, party:32, toybox:192, original:96, boop:32, classic:112, retro:64, hd:192, handheld:96, monstermenu:32, sticker:96, blueprint:96, stamp:64, arcade:64, micro:32, gameboy:48, advance:64, furni:128, dungeon:96, cozy:64, tactics:128, neon:96, dither:96, storybook:128, metal:96 };
 export function isPixelSpriteStyle(style: SpriteArtStyle): boolean { return PIXEL_STYLE_SIZES[style] !== undefined; }
 export function spriteStyleSize(style: SpriteArtStyle):number { return PIXEL_STYLE_SIZES[style] ?? 512; }

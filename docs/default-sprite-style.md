@@ -1,5 +1,7 @@
 # Default sprite style
 
-**Isometric Furni** (`furni`) is the shared default for standard and shiny artwork, rerolls without a style choice, and Sprite Lab’s initial selection. This art direction uses detailed 2:1 isometric pixel art on a 112px canvas.
+**Arcade 32-bit** (`arcade`) is the default for new discoveries, shiny variants and rerolls without an explicit style. The visual reference is Mentos Geyser. Carry over its silhouette, dark plum outline, warm upper-left light, stepped material shading and square highlights. Choose the pose, colours and effects for each subject independently.
 
-The server uses the Isometric Furni cache version for default artwork. Saved sprites keep their current artwork. Boop Starter Pixel remains available as a 32px style alongside Classic Boop and the other choices.
+After removing the background, the client fits the artwork into a centered 60px area on a transparent 64×64 canvas and snaps alpha to fully transparent or opaque. Other art styles keep their own sizing.
+
+Existing saved art and the shared generation cache remain in place. To refresh an older sprite, choose Arcade 32-bit in Sprite Lab and reroll it. The reference image is never sent to the generator.

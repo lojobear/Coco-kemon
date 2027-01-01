@@ -31,6 +31,24 @@ const SHINY_SPRITE_DIRECTION = [
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
   const steamSubject = key.toLowerCase() === 'steam' ? 'A pale blue curl of water vapor from boiling water.' : '';
+  if (style === 'arcade') {
+    const size = spriteStyleSize(style);
+    const geyser = /^mentos geyser$/i.test(key.trim());
+    const subject = geyser
+      ? 'An upright cola bottle with a swooping stripe on its label fills the lower half. A narrow jet erupts from the open neck into two broad curling sprays capped with foam. Three round mint discs tumble through the air.'
+      : steamSubject || spriteSubjectDirection(key);
+    return [
+      `ART STYLE ID: ${style}`,
+      `Create a highly detailed 2.5D pixel sprite of ${JSON.stringify(key)}. ${subject}`,
+      styleDirection(style),
+      'Exaggerate the two features that identify this discovery at a glance. Show actions at their peak with a clear source and a sweeping shape. Keep effects specific to the subject. For hybrids, integrate both ideas into the same form. Preserve living anatomy and keep ordinary objects faceless.',
+      shiny ? SHINY_SPRITE_DIRECTION : geyser
+        ? 'Dark cola, cherry-red label, amber spray with ivory foam and white mints shaded ice blue.'
+        : spriteColorDirection(key),
+      `Square transparent PNG. Use a ${size}x${size}-style pixel grid with nearest-neighbour scaling. Center the whole silhouette at 92% of the canvas on its longest axis. Keep clear margins on every side. If alpha is unavailable use flat #FF00FF for removal. No lettering, logos, frame, floor, cast shadow, scenery or unrelated props.`,
+      variation ? `Variation token: ${JSON.stringify(variation)}. Draw the same subject afresh with a different pose or identifying detail.` : '',
+    ].filter(Boolean).join('\n');
+  }
   if (style === 'bdsp') {
     return [
       `ART STYLE ID: ${style}`,
