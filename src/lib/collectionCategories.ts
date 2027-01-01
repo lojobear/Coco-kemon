@@ -265,7 +265,7 @@ const EMOJI_SHELVES:Record<string,string>={
  * No AI, no data writes, and no automatic singleton shelves. */
 export function categoryForDiscovery(item:CategorizedDiscovery):string {
  const name=normalizedName(item.name||'');
- const qualified=qualifiedConceptName(name,[item.explanation,item.recipe?.first,item.recipe?.second].filter(Boolean).join(' '));
+ const qualified=qualifiedConceptName(name,item);
  const sense=meaningCategory(qualified);
  if(sense)return sense;
  const known=exact.get(name);

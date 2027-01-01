@@ -80,6 +80,20 @@ export const PLAYFUL_RECIPE_ENTRIES = [
   ['Music','Wind','Wind Chime','🎐','function','Wind makes hanging chimes produce Music.'],
   ['Human','Music','Joy','😊','comedy','Music can make a Human feel joy.'],
   ['Cloud','Joy','Cloud Nine','☁️','wordplay','Joy so intense it feels like floating on a Cloud is cloud nine.'],
+  ['Fruit','Sun','Orange','🍊','food','Sun ripens this citrus Fruit to a brilliant orange.'],
+  ['Water','Geyser','Soda','🥤','food','The bubbling Water of a Geyser suggests a fizzy soda.'],
+  ['Metal','Tool','Hammer','🔨','function','A Tool with a heavy Metal head makes a hammer.'],
+  ['Stone','Mountain','Rock','🪨','geography','A loose piece of Mountain Stone is a rock.'],
+  ['Human','Joy','Love','❤️','comedy','The Joy of being with another Human can turn into love.'],
+  ['Love','Magnet','Attraction','🧲','wordplay','Love pulls people together like a Magnet.'],
+  ['Metal','Battery','Magnet','🧲','physics','A Battery can power a coil around a Metal core to make an electromagnet.'],
+  ['Steam','Steam','Pressure','💨','physics','More Steam in a closed space builds pressure.'],
+  ['Orange','Soda','Crush (drink)','🥤','brand','Orange flavour and fizzy Soda make Orange Crush.'],
+  ['Hammer','Rock','Crush (action)','🔨','function','A blow from a Hammer can crush a Rock into fragments.'],
+  ['Love','Attraction','Crush (romance)','💕','language','A little Love and a sudden Attraction can start a crush.'],
+  ['Pressure','Car','Crush (compaction)','🚗','physics','A scrapyard press applies Pressure to flatten a Car into scrap.'],
+  ['Crush (drink)','Ice','Orange Slush','🍧','food','Blending orange Crush with Ice makes a bright, fizzy slush.'],
+  ['Crush (action)','Ice','Crushed Ice','🧊','function','Crush the Ice into small chips.'],
 ] as const;
 
 export const PLAYFUL_RECIPES = Object.fromEntries(PLAYFUL_RECIPE_ENTRIES.map(([a,b,result,emoji,connection,explanation]) => [

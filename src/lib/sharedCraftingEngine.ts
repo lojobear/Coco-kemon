@@ -1,4 +1,4 @@
-import { qualifiedConceptName } from './conceptMeaning';
+import { pairConceptName } from './conceptMeaning';
 import { addCraftCopy } from './elementCopies';
 /**
  * One two-ingredient crafting engine shared by Craft's board and Foundry MIX.
@@ -37,7 +37,7 @@ export async function resolveSharedPair(
       typeof result.isNew !== 'boolean') {
     throw new Error('The AI produced an invalid or overlong element name. Please retry.');
   }
-  return { ...result, result: qualifiedConceptName(result.result, `${result.explanation || ''} ${first} ${second}`) };
+  return { ...result, result: pairConceptName(result, first, second) };
 }
 
 export interface SharedPairRolls {
@@ -71,7 +71,7 @@ export function applySharedPairDiscovery(
   timestamp = Date.now(),
   procedure?: DiscoveryRecipe['procedure'],
 ): { elements: InfiniteElement[]; main: InfiniteElement; bonus?: InfiniteElement; isNew: boolean } {
-  const name = qualifiedConceptName(outcome.result, `${outcome.explanation || ''} ${first} ${second}`);
+  const name = pairConceptName(outcome, first, second);
   const emoji = outcome.emoji || '✨';
   const normalized = discoveryIdentity(name);
   const recipe: DiscoveryRecipe = { first, second, ...(procedure ? { procedure } : {}) };

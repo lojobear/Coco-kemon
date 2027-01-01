@@ -22,6 +22,22 @@ export const SPRITE_SHAPE_DIRECTION = 'Build the silhouette from the named subje
  * visual subject before asking an image model to draw the sprite.
  * An activity must never be silently depicted as a coloured cube or tile.
  */
+const SENSE_ART = new Map([
+  ['crush (drink)', 'An upright chilled orange soda bottle with bright citrus slices on its unlettered label, bubbles in the liquid and beads of condensation.'],
+  ['crush (action)', 'A heavy hammer striking a rock at the instant it splits, with jagged stone chips flying from the impact.'],
+  ['crush (romance)', 'A blushing heart with shy eyes, rosy cheeks and a tiny second heart floating above it.'],
+  ['crush (compaction)', 'A crumpled car compressed by a scrapyard press, with buckled doors and tilted wheels still visible.'],
+]);
+
+export function senseArtDirection(name: string): string {
+  const key = name.trim().toLowerCase();
+  const specific = SENSE_ART.get(key);
+  if (specific) return specific;
+  const match = key.match(/^(.+) \(([^()]{1,48})\)$/u);
+  if (!match) return '';
+  return `Show only the ${JSON.stringify(match[2])} meaning of ${JSON.stringify(match[1])}. The parentheses clarify the subject. Never draw the words. Depict an action at its defining moment, an object by its identifying shape, or a feeling as a visual metaphor.`;
+}
+
 export function spriteSubjectDirection(name: string): string {
   const value = name.trim().toLowerCase();
   if (/acoustic lantern|sound lantern|sonic lantern/i.test(value))

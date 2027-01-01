@@ -67,7 +67,7 @@ const DISCOVERY_RESPONSE_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          result: { type: 'string', description: 'Recognizable independent concept. HARD LIMIT 1, 2 or 3 words; hyphens count as word separators. Never splice parent words.' },
+          result: { type: 'string', description: 'Recognizable independent concept. Use 1 to 3 words plus a short parenthetical meaning only for ambiguous names. Hyphens separate words. Never splice parent words.' },
           emoji: { type: 'string', description: 'One expressive emoji for the discovery.' },
           connection: { type: 'string', enum: DISCOVERY_CONNECTIONS, description: 'Best descriptive route label only; this label must never limit what the actual result can be.' },
           explanation: { type: 'string', description: 'One concise player-facing sentence explaining the causal bridge from both inputs to the result.' },
@@ -279,7 +279,7 @@ QUALITY CHECK:
   "Breakfast Food" + "Turkish Delight" must NOT become "Breakfast Delight".
   Think of what they DO together instead (e.g., the established morning
   ritual of serving Turkish delight with Turkish coffee).
-- Every result name MUST be 1–3 words. Hyphenated words count separately.
+- Every base name MUST be 1–3 words, excluding a short meaning in parentheses. Hyphenated words count separately.
   Do not shorten four-word phrases into awkward three-word hybrids.
 - Privately evaluate at least four distinct semantic connections before naming
   a candidate. Prefer real outcomes with a specific use, process, context or

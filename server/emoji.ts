@@ -3,7 +3,7 @@ import { generateGeminiImage, publicFailure, ApiFailure, type GeminiImageResult 
 import { emojiKey } from '../src/lib/emojiGeometry.js';
 import { cachedWork } from './persistentCache.js';
 import { clientId, takeAiBudget } from './rateLimit.js';
-import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, spriteSubjectDirection } from './spriteStyle.js';
+import { BOOP_SPRITE_ART_STYLE, SPRITE_SHAPE_DIRECTION, spriteColorDirection, spriteSubjectDirection, senseArtDirection } from './spriteStyle.js';
 import { DEFAULT_SPRITE_ART_STYLE, isSpriteArtStyle, isPixelSpriteStyle, spriteStyleSize, styleDirection, type SpriteArtStyle } from '../src/lib/spriteArtStyles.js';
 import { BOOP_MINI_REFERENCE_VERSION } from './spriteReference.js';
 
@@ -30,18 +30,18 @@ const SHINY_SPRITE_DIRECTION = [
 ].join('\n');
 
 export function buildSpritePrompt(key: string, variation = '', shiny = false, style: SpriteArtStyle = DEFAULT_SPRITE_ART_STYLE): string {
-  const steamSubject = key.toLowerCase() === 'steam' ? 'A pale blue curl of water vapor from boiling water.' : '';
+  const meaning = key.toLowerCase() === 'steam' ? 'A pale blue curl of water vapor from boiling water.' : senseArtDirection(key);
   if (style === 'arcade') {
     const size = spriteStyleSize(style);
     const geyser = /^mentos geyser$/i.test(key.trim());
     const subject = geyser
       ? 'An upright cola bottle with a swooping stripe on its label fills the lower half. A narrow jet erupts from the open neck into two broad curling sprays capped with foam. Three round mint discs tumble through the air.'
-      : steamSubject || spriteSubjectDirection(key);
+      : meaning || spriteSubjectDirection(key);
     return [
       `ART STYLE ID: ${style}`,
       `Create a highly detailed 2.5D pixel sprite of ${JSON.stringify(key)}. ${subject}`,
       styleDirection(style),
-      'Exaggerate the two features that identify this discovery at a glance. Show actions at their peak with a clear source and a sweeping shape. Keep effects specific to the subject. For hybrids, integrate both ideas into the same form. Preserve living anatomy and keep ordinary objects faceless.',
+      'Exaggerate the two features that identify this discovery at a glance. Show actions at their peak with a clear source and a sweeping shape. Keep effects specific to the subject. For hybrids, integrate both ideas into the same form. Preserve living anatomy. Only add faces to objects when the subject design calls for one.',
       shiny ? SHINY_SPRITE_DIRECTION : geyser
         ? 'Dark cola, cherry-red label, amber spray with ivory foam and white mints shaded ice blue.'
         : spriteColorDirection(key),
@@ -52,7 +52,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
   if (style === 'bdsp') {
     return [
       `ART STYLE ID: ${style}`,
-      `SUBJECT: ${JSON.stringify(key)}. ${steamSubject || spriteSubjectDirection(key)}`,
+      `SUBJECT: ${JSON.stringify(key)}. ${meaning || spriteSubjectDirection(key)}`,
       styleDirection(style),
       'Keep distinctive anatomy, real materials and the natural local palette unless a shiny variant was requested. For hybrids, keep the main silhouette and integrate the second idea into it; do not add unrelated props.',
       'OUTPUT: One fully visible, centered subject, occupying about 78% of the square on its longest axis with clear margins. Transparent PNG; if native alpha is unavailable use only perfectly flat #FF00FF for removal. No floor, cast shadow, pedestal, scenery, border, lettering, logos or watermarks. Image only.',
@@ -64,7 +64,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
     return [
       `ART STYLE ID: ${style}`,
       styleDirection(style).replace('[SUBJECT]', () => JSON.stringify(key)),
-      steamSubject ? `SUBJECT: ${steamSubject}` : '',
+      meaning ? `SUBJECT: ${meaning}` : '',
       shiny ? SHINY_SPRITE_DIRECTION : '',
       variation ? `Variation token: ${JSON.stringify(variation)}. Draw a fresh pose or angle of this same subject.` : '',
     ].filter(Boolean).join('\n');
@@ -75,7 +75,7 @@ export function buildSpritePrompt(key: string, variation = '', shiny = false, st
       : pixel ? `Create a highly detailed 2.5D pixel sprite of this exact subject: ${JSON.stringify(key)}.` : `Create one premium inventory sprite for this exact subject: ${JSON.stringify(key)}.`,
     `SHAPE PRIORITY: ${SPRITE_SHAPE_DIRECTION}`,
     style !== 'classic' ? `ART STYLE ID: ${style}\nART DIRECTION: ${styleDirection(style)}\nThis art direction replaces all default pixel-art styling. One isolated object centered with generous margins on uniform #FF00FF magenta for transparency; no background scene, floor, text, frame or cast shadow.` : '',
-    `SUBJECT DESIGN: ${steamSubject || spriteSubjectDirection(key)}`,
+    `SUBJECT DESIGN: ${meaning || spriteSubjectDirection(key)}`,
     `SUBJECT-BASED PALETTE: ${spriteColorDirection(key)}`,
     pixel ? 'DESIGN BRIEF: For hybrids, keep the primary subject recognizable and express the secondary concept through material, colour, or small accents. Show edible surfaces for foods and natural contours for living things. Use texture and highlights appropriate to the actual material. Match detail density to the selected style and keep it readable at inventory size.' : '',
     pixel ? `RENDER: One coherent subject in a three-quarter view where appropriate, showing depth and structure. Use a crisp ${spriteStyleSize(style)}x${spriteStyleSize(style)}-style pixel grid, enlarged with nearest-neighbour scaling. Draw deliberate square pixel clusters, stepped highlights and shadows, sharp edges and a readable silhouette; no smooth gradients or antialiasing.` : '',

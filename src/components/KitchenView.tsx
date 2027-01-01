@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, ChefHat, CirclePause, Play, Plus, RotateCcw, Sparkles } from 'lucide-react';
 import { COOKING_ACTIONS, PRESET_IDEAS, STARTING_INGREDIENTS } from '../lib/kitchen/catalog';
 import { createCraftingPlan } from '../lib/kitchen/originalPlanner';
-import { collectKitchenStep, runKitchenStep, sourceInventory, validKitchenPlan, validKitchenRecipe, type KitchenRecipe } from '../lib/kitchen/engine';
+import { kitchenDiscoveryName, collectKitchenStep, runKitchenStep, sourceInventory, validKitchenPlan, validKitchenRecipe, type KitchenRecipe } from '../lib/kitchen/engine';
 import { readCraftElements, saveCraftElements, SAVE_IMPORTED_EVENT, getSaveError } from '../lib/saveData';
 import { requestJson } from '../lib/api';
 import { getElementEmoji } from '../lib/elementEmoji';
@@ -53,7 +53,7 @@ export function KitchenView({ visible }: { visible: boolean }) {
   const tools = useMemo(() => COOKING_ACTIONS.filter(t => toolCategory === 'all' || t.category === toolCategory), [toolCategory]);
   const active = recipe?.steps[completed];
   const done = !!recipe && completed === recipe.steps.length;
-  const finalElement = done ? elements.find(el => el.name.toLowerCase() === recipe.steps.at(-1)!.outputName.toLowerCase()) : undefined;
+  const finalElement = done ? elements.find(el => el.name.toLowerCase() === kitchenDiscoveryName(recipe.steps.at(-1)!).toLowerCase()) : undefined;
   const makePlan = async (requestedGoal = goal) => {
     if (lock.current || !requestedGoal.trim()) return;
     lock.current = true; setPlanning(true); setError(''); stop.current = false;
@@ -86,8 +86,8 @@ export function KitchenView({ visible }: { visible: boolean }) {
         if (getSaveError()) throw new Error(getSaveError()!);
         // Each completed recipe may create one new AI sprite for its final result;
         // recipe timelines and the full kitchen gallery only display cached art.
-        if (count === recipe.steps.length - 1 && !known.some(el => el.name.toLowerCase() === step.outputName.toLowerCase())) {
-          void getElementEmoji(step.outputName).catch(() => undefined);
+        if (count === recipe.steps.length - 1 && !known.some(el => el.name.toLowerCase() === kitchenDiscoveryName(step).toLowerCase())) {
+          void getElementEmoji(kitchenDiscoveryName(step)).catch(() => undefined);
         }
         count++; setCompleted(count); saveDraft(recipe, count);
         // Let the completed step paint before the next real local state transition.
@@ -118,8 +118,8 @@ export function KitchenView({ visible }: { visible: boolean }) {
         <progress aria-label="Recipe completion" max={recipe.steps.length} value={completed} />
         <div className="kitchen-run-controls">{running ? <button onClick={() => { stop.current = true; }}> <CirclePause size={17} /> Pause</button> : <><button disabled={done || planning} onClick={() => void execute(true)}><Play size={17} />{completed ? 'Continue recipe' : 'Run recipe'}</button><button disabled={done || planning} className="kitchen-secondary" onClick={() => void execute(false)}>Next step <ArrowRight size={16} /></button></>}</div>
         <ol className="kitchen-timeline">{recipe.steps.map((step,index) => <li key={`${index}:${step.outputName}`} className={index < completed ? 'complete' : index === completed ? 'current' : ''}>
-          <span className="kitchen-step-number">{index < completed ? <Check size={16} /> : index+1}</span><div><span className="kitchen-tool-name">{step.toolName.replaceAll('_',' ')}</span><h3>{step.outputName}</h3><p className="kitchen-inputs">{step.inputs.join(' + ')}</p><p>{step.explanation}</p></div>
-          {index < completed && <ElementSprite name={step.outputName} custom={elements.find(el => el.name.toLowerCase() === step.outputName.toLowerCase())?.customSpriteUrl} fallback={step.outputEmoji} className="kitchen-step-art" />}
+          <span className="kitchen-step-number">{index < completed ? <Check size={16} /> : index+1}</span><div><span className="kitchen-tool-name">{step.toolName.replaceAll('_',' ')}</span><h3>{kitchenDiscoveryName(step)}</h3><p className="kitchen-inputs">{step.inputs.join(' + ')}</p><p>{step.explanation}</p></div>
+          {index < completed && <ElementSprite name={kitchenDiscoveryName(step)} custom={elements.find(el => el.name.toLowerCase() === kitchenDiscoveryName(step).toLowerCase())?.customSpriteUrl} fallback={step.outputEmoji} className="kitchen-step-art" />}
         </li>)}</ol>
       </section> : <section className="kitchen-panel kitchen-empty"><ChefHat size={40} /><h2>Anything starts somewhere.</h2><p>Choose an idea above to see its materials, tools, and step-by-step recipe.</p><span>Your next Boop creation starts here</span></section>}
       {done && <section className="kitchen-panel kitchen-finished"><span className="kitchen-eyebrow">CREATION COMPLETE</span><ElementSprite name={recipe.goal} custom={finalElement?.customSpriteUrl} fallback={recipe.steps.at(-1)?.outputEmoji} className="kitchen-result-art" /><h2>{recipe.goal}</h2><p>{recipe.finalDescription}</p><p className="kitchen-note">Saved to your shared discoveries. Use it in Foundry or Craft.</p><button onClick={() => setActiveTab('foundry')}>Use in Foundry <ArrowRight size={17} /></button><button className="kitchen-secondary" onClick={() => setActiveTab('sprite-lab')}>Customize sprite</button></section>}

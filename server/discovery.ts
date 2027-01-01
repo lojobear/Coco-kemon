@@ -1,5 +1,6 @@
 import type { Material, Oddkin, Process } from '../src/types.js';
 import { record, text, color } from '../src/lib/validation.js';
+import { pairConceptName } from '../src/lib/conceptMeaning.js';
 import { validNewElementName } from '../src/lib/infiniteCraftData.js';
 
 export type ConceptConnection =
@@ -455,7 +456,8 @@ export function normalizeDiscoveryCandidates(raw: unknown, first: string, second
       ? route as ConceptConnection : connections[route] || 'function';
     const emoji = typeof entry.emoji === 'string' && entry.emoji.trim() ? entry.emoji.trim() : '✨';
     const candidate: Candidate = {
-      result: result.trim(), emoji, connection, explanation: explanation.trim(),
+      result: pairConceptName({result, category: entry.category, connection, explanation, description: entry.description}, first, second),
+      emoji, connection, explanation: explanation.trim(),
     };
     for (const key of ['coherence', 'surprise', 'inputFit', 'recognizability', 'chainPotential', 'novelty'] as const) {
       const score = entry[key];
@@ -530,7 +532,7 @@ function scoreCandidate(candidate: Candidate, first: string, second: string, rou
 
   // Penalize dead-end generic mashups and odd formatting.
   if (resultWords.some(word => GENERIC_TERMS.has(word))) score -= 18;
-  if (/[^\p{L}\p{N}\s'’&+.-]/u.test(candidate.result)) score -= 6;
+  if (/[^\p{L}\p{N}\s'’&+.-]/u.test(candidate.result.replace(/\s+\([^()]+\)$/, ''))) score -= 6;
   if (/^(super|mega|ultra|magic|mystic|cosmic|quantum|neo|proto)\s+/i.test(candidate.result)) score -= 8;
   if (/(matrix|core|shard|essence|orb)$/i.test(candidate.result) && !(mentionsFirst && mentionsSecond)) score -= 8;
 
@@ -557,7 +559,7 @@ export function chooseConcept(parsed: unknown, first: string, second: string): C
   if (!Array.isArray(parsed.candidates)) {
     if (!text(parsed.result) || !validNewElementName(parsed.result) || !text(parsed.emoji) || parsed.emoji.length > 32) return;
     const fallback: Candidate = {
-      result: parsed.result.trim(),
+      result: pairConceptName({ ...parsed, result: parsed.result }, first, second),
       emoji: parsed.emoji.trim(),
       explanation: text(parsed.explanation) ? parsed.explanation.trim() : `${first} and ${second} combine into ${parsed.result.trim()}.`,
       connection: text(parsed.connection) && CONNECTIONS.has(parsed.connection as ConceptConnection) ? parsed.connection as ConceptConnection : 'science',
@@ -586,7 +588,11 @@ export function chooseConcept(parsed: unknown, first: string, second: string): C
   }
 
   // Accept a broad candidate set; ranking is fully server-side.
-  const rawCandidates: unknown[] = parsed.candidates.slice(0, 10);
+  // Qualify before ranking so the registry and inherited traits use the same identity as saves.
+  const rawCandidates: unknown[] = parsed.candidates.slice(0, 10).map((item: unknown) =>
+    record(item) && text(item.result)
+      ? { ...item, result: pairConceptName({ ...item, result: item.result }, first, second) }
+      : item);
   const rejected: Array<{ result: string; reason: string }> = [];
   const candidates = rawCandidates.filter((c: unknown): c is Candidate => {
     if (candidateIsValid(c, first, second)) return true;

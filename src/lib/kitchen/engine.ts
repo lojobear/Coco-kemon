@@ -1,5 +1,6 @@
 import type { CraftingPlan, PlannedCraftingStep } from './originalPlanner';
 import type { InfiniteElement } from '../infiniteCraftData';
+import { qualifiedConceptName } from '../conceptMeaning.js';
 import { categoryForDiscovery } from '../collectionCategories.js';
 export type KitchenRecipe = CraftingPlan & { goal: string; source: 'local' | 'ai'; createdAt: number };
 const key = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -24,7 +25,15 @@ export function runKitchenStep(step: PlannedCraftingStep, available: Set<string>
   return new Set([...available, key(step.outputName)]);
 }
 export function sourceInventory(plan: CraftingPlan) { return new Set(plan.sourceMaterials.map(key)); }
-export function collectKitchenStep(elements: InfiniteElement[], step: PlannedCraftingStep, recipe?: KitchenRecipe): InfiniteElement[] {
+// Keep the original step names in the executable plan so downstream inputs still match.
+export function kitchenDiscoveryName(step: PlannedCraftingStep): string {
+  return qualifiedConceptName(step.outputName, {
+    explanation: step.explanation, description: step.inputs.join(' '), category: step.category,
+  });
+}
+
+export function collectKitchenStep(elements: InfiniteElement[], source: PlannedCraftingStep, recipe?: KitchenRecipe): InfiniteElement[] {
+  const step = { ...source, outputName: kitchenDiscoveryName(source) };
   const existing = elements.find(el => key(el.name) === key(step.outputName));
   if (existing) return recipe ? elements.map(el => el.id === existing.id ? { ...el, kitchenRecipe: recipe } : el) : elements;
   const element: InfiniteElement = {

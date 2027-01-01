@@ -56,7 +56,11 @@ export function acceptProcessResponse(raw: string, prompt: string): string | nul
       const material = parsed.material;
       if (!shortText(material.displayName)) return null;
       const name = qualifiedConceptName(material.displayName,
-        `${parsed.explanation || ''} ${material.discoveryExplanation || ''} ${contract.inputs.join(' ')}`);
+        {
+          explanation: [parsed.explanation, material.discoveryExplanation].join(' '),
+          description: material.description, category: material.category,
+          recipe: {first: contract.inputs[0], second: contract.inputs[1] || ''},
+        });
       if (!validNewElementName(name) || banned.has(normalizeElementName(name)) || banned.has(normalizeElementName(material.displayName))) return null;
       if (!shortText(material.discoveryExplanation) && !shortText(parsed.explanation)) return null;
       return validMaterial({ ...material, displayName: name, canonicalName: name.toUpperCase(), id: 'generated',

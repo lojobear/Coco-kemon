@@ -17,6 +17,7 @@ import { ARTWORK_QUEUE_EVENT, artworkQueueEntries, clearFinishedArtwork } from '
 import { MissingSpritesList } from './MissingSpritesList';
 import { spriteVariantKey } from '../lib/spriteVariant';
 import { spriteLabInventoryElements } from '../lib/spriteLabInventory';
+import { qualifiedConceptName } from '../lib/conceptMeaning';
 import { discoveryIdentity } from '../lib/unifiedCollection';
 import { DEFAULT_SPRITE_ART_STYLE, SPRITE_ART_STYLES, isPixelSpriteStyle, type SpriteArtStyle } from '../lib/spriteArtStyles';
 import { alphaBounds } from '../lib/miniSpriteStyle';
@@ -30,6 +31,16 @@ type LabDisplayItem = LabItem & {
   sourceTypes: SpriteSourceType[];
   sharedSprite?: string;
 };
+
+// A legacy item can have an unqualified save key. Only use its inferred sense
+// for the preview request, then apply it to the selected record explicitly.
+function artSubject(target: LabDisplayItem): string {
+  if (target.type === 'craft') return qualifiedConceptName(target.name, target.item);
+  if (target.type === 'material') return qualifiedConceptName(target.name, {
+    explanation: target.item.discoveryExplanation, description: target.item.description, category: target.item.category,
+  });
+  return target.name;
+}
 
 export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => void; embedded?: boolean }) {
   const { materials, oddkinCollection, exportSaveData, importSaveData, setActiveTab } = useGame();
@@ -193,16 +204,19 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     setUploading(true);
     rerollNonce.current += 1;
     const variation = `${mode}-${Date.now().toString(36)}-${rerollNonce.current}`;
-    setStatus(mode === 'reroll' ? 'Generating a fresh 3D miniature…' : 'Rebuilding this sprite as a 3D miniature…');
+    setStatus(mode === 'reroll' ? 'Generating a fresh sprite…' : 'Rebuilding this sprite in the default style…');
     try {
-      const sprite = await upgradeElementEmoji(target.name, variation);
+      const subject = artSubject(target);
+      const sprite = subject === target.name
+        ? await upgradeElementEmoji(target.name, variation)
+        : await getElementEmoji(subject, true, variation, true, false, DEFAULT_SPRITE_ART_STYLE, true);
       // The generated art must become the selected item's active sprite. Previously
       // it only updated the hidden cache, so any existing custom/procedural sprite
       // kept winning and made both buttons appear broken.
       await persistSprite(target, sprite);
       setStatus(mode === 'reroll'
-        ? `${target.name} rerolled with a new 3D miniature.`
-        : `${target.name} upgraded to a 3D miniature.`);
+        ? `${target.name} rerolled with fresh artwork.`
+        : `${target.name} upgraded with new artwork.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Sprite generation failed.');
     } finally {
@@ -218,7 +232,7 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     setStatus(`Generating ${SPRITE_ART_STYLES[style].label} preview for ${target.name}…`);
     try {
       const variation = `style-${Date.now().toString(36)}-${++rerollNonce.current}`;
-      const sprite = await getElementEmoji(target.name, true, variation, true, false, style, true);
+      const sprite = await getElementEmoji(artSubject(target), true, variation, true, false, style, true);
       setStylePreview({ target, sprite, style });
       setStatus('Preview ready. Apply it to replace the current artwork, or cancel.');
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Style generation failed.'); }
@@ -250,8 +264,10 @@ export function SpriteLabModal({ onClose, embedded = false }: { onClose?: () => 
     setUploading(true);
     setStatus(`Checking cached artwork and requesting an AI sprite for ${target.name}…`);
     try {
-      const art = await retryElementEmoji(target.name);
+      const subject = artSubject(target);
+      const art = await retryElementEmoji(subject);
       if (!art) throw new Error('No sprite was returned. Please try again later.');
+      if (subject !== target.name) await persistSprite(target, art);
       clearFinishedArtwork(target.name);
       setStatus(`${target.name} artwork is ready and saved to your sprite cache.`);
     } catch (error) {
