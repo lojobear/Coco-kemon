@@ -54,10 +54,17 @@ export default function SpriteTurntable({ image, name }: { image: HTMLImageEleme
     let frame = 0, previous = 0, closed = false;
     let renderer: ReturnType<typeof createSpriteTurntable> | undefined;
     let observer: ResizeObserver | undefined;
-    const contextLost = (e: Event) => {e.preventDefault();cancelAnimationFrame(frame);frame=0;setReady(false);setState('3D paused because the graphics connection was lost.');};
+    let visibilityObserver: IntersectionObserver | undefined;
+    let inView = typeof IntersectionObserver === 'undefined';
+    const stopDrawing = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previous = 0;
+    };
+    const contextLost = (e: Event) => {e.preventDefault();stopDrawing();setReady(false);setState('3D paused because the graphics connection was lost.');};
     const draw = (now: number) => {
       frame = 0;
-      if (!renderer || closed || document.hidden) {previous=0;return;}
+      if (!renderer || closed || document.hidden || !inView) {previous=0;return;}
       const p = pose.current;
       if (playing.current && !drag.current && previous) p.yaw += Math.min(50,now-previous)*.00055;
       renderer.draw(p.yaw,p.tilt,p.zoom);
@@ -65,13 +72,22 @@ export default function SpriteTurntable({ image, name }: { image: HTMLImageEleme
       if (playing.current && !drag.current) frame=requestAnimationFrame(draw);
     };
     const schedule = () => {
-      if (!frame && renderer && !document.hidden) {previous=0;frame=requestAnimationFrame(draw);}
+      if (!frame && renderer && !document.hidden && inView) {previous=0;frame=requestAnimationFrame(draw);}
     };
     const resize = () => {
       const size = Math.max(1,Math.min(520,Math.round(node.clientWidth*window.devicePixelRatio)));
       if (node.width !== size || node.height !== size) {node.width=size;node.height=size;}
       schedule();
     };
+    if (typeof IntersectionObserver !== 'undefined') {
+      const minimumVisibleRatio = .001;
+      visibilityObserver = new IntersectionObserver(entries => {
+        inView = entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= minimumVisibleRatio);
+        if (inView) schedule();
+        else stopDrawing();
+      }, { threshold: minimumVisibleRatio });
+      visibilityObserver.observe(node);
+    }
     const recover = () => setRetry(n=>n+1);
     node.addEventListener('webglcontextlost',contextLost);
     node.addEventListener('webglcontextrestored',recover);
@@ -93,7 +109,7 @@ export default function SpriteTurntable({ image, name }: { image: HTMLImageEleme
     };
     void build();
     return () => {
-      closed=true;cancelAnimationFrame(frame);observer?.disconnect();renderer?.dispose();
+      closed=true;stopDrawing();observer?.disconnect();visibilityObserver?.disconnect();renderer?.dispose();
       node.removeEventListener('webglcontextlost',contextLost);
       node.removeEventListener('webglcontextrestored',recover);
       document.removeEventListener('visibilitychange',schedule);

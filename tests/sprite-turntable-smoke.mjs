@@ -50,6 +50,24 @@ try {
   await autoSpin.tap();
   assert.equal(await autoSpin.getAttribute('aria-pressed'),'true','touch activates the control exactly once');
   await canvas.scrollIntoViewIfNeeded();
+  await page.waitForFunction(old=>window.turntablePose.angles?.[0]!==old,initial.angles[0]);
+  await page.setViewportSize({width:412,height:500});
+  await details.evaluate(dialog=>{dialog.scrollTop=dialog.scrollHeight;});
+  await page.waitForFunction(()=>document.querySelector('.boop-turntable canvas').getBoundingClientRect().bottom
+    <= document.querySelector('.boop-album-detail').getBoundingClientRect().top);
+  const nextFrames=()=>page.evaluate(()=>new Promise(resolve=>{
+    let remaining=5;
+    const tick=()=>{if(--remaining===0)resolve();else requestAnimationFrame(tick);};
+    requestAnimationFrame(tick);
+  }));
+  await nextFrames();
+  const offscreen=await pose();
+  await nextFrames();
+  assert.deepEqual(await pose(),offscreen,'auto-spin pauses when the canvas is clipped out of the dialog');
+  assert.equal(await autoSpin.getAttribute('aria-pressed'),'true','offscreen pause preserves the auto-spin setting');
+  await page.setViewportSize({width:412,height:915});
+  await canvas.scrollIntoViewIfNeeded();
+  await page.waitForFunction(old=>window.turntablePose.angles?.[0]!==old,offscreen.angles[0]);
   const box=await canvas.boundingBox();
   const x=Math.round(box.x+box.width*.27), y=Math.round(box.y+box.height*.46);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -70,5 +88,5 @@ try {
   await open('Fire');
   assert.equal(await page.getByRole('region',{name:'Water 3D preview'}).count(),0);
   assert.deepEqual(errors,[]);
-  console.log('412px: touch drag and post-drag zoom, keyboard reset, reduced motion, close and reopen passed.');
+  console.log('412px: touch drag and post-drag zoom, keyboard reset, offscreen pause and resume, reduced motion, close and reopen passed.');
 } finally {await browser.close();}
